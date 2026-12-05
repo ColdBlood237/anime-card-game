@@ -22,6 +22,13 @@ Every match starts with a vote, then follows three phases, in this order.
   card from every series.
 - A universe is a value of the cards' `anime` field, so every card of one series must use
   exactly the same `anime` text.
+- **Options:** Naruto, One Piece, Dragon Ball (the series with 10+ cards) and Multiverse.
+  The list is in `src/shared/Universes.luau`; add a series there once it has enough cards.
+- Players have **15 seconds** to vote; the vote ends early once everyone has voted.
+  Players can change their vote until then.
+- **Most votes wins. A tie is broken at random** between the tied universes. **No votes
+  at all means Multiverse.**
+- If a player stands up or leaves during the match, the match is cancelled.
 
 ### 1. Auction: bid for cards
 
@@ -117,11 +124,8 @@ and art without permission, after a complaint from the rights holder. Keep card 
 Not decided yet. Do not invent answers in code: ask, then record the decision here.
 
 - **Game name.**
-- **Universe vote:** which series appear as vote options? A series needs enough cards for
-  a full match: today only Naruto and One Piece have 10, Dragon Ball has 6, several have
-  1–3. Should small series be grouped or hidden until they have more cards? How long does
-  the vote last? What happens on a tie (likely in 1v1: random pick between the votes?) or
-  when nobody votes (Multiverse?)?
+- **Universe vote:** how many cards must a series have to be a vote option (depends on the
+  number of cards per match)? Should small series be grouped?
 - **Random draw:** purely random, or a fixed mix of tiers (e.g. at least one S card) so
   matches are not lopsided? Can the same card appear twice in one match (no, presumably)?
 - **Auction:** how many cards are auctioned per match, and how many does each player end
@@ -136,5 +140,6 @@ Not decided yet. Do not invent answers in code: ask, then record the decision he
   category, rounds)? Is the battle animated or just a result screen? What happens on a
   draw?
 - **Hub:** how many tables? Can people watch a match at a table?
-- **Leaving:** what happens if a player disconnects or leaves during a match?
+- **Leaving:** for now the match is cancelled when a player stands up or leaves. Once
+  matches have stakes, should the player who stays win instead?
 - **Rewards:** does winning give anything (coins, stats) that is saved between sessions?
