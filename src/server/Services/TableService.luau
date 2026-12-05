@@ -1,6 +1,7 @@
 --!strict
 -- Card tables: shows a "Sit & Play" prompt on every free seat of each table, seats the
--- player who uses it, and tracks who is waiting at each table.
+-- player who uses it, and tracks who is waiting at each table. When a table is full it
+-- starts a match (MatchService); when someone stands up or leaves, it cancels it.
 --
 -- Tables are built in Studio: a Model tagged "GameTable" with one Seat part per chair
 -- (named Seat1, Seat2, ...). Players can only sit through the prompt, not by walking
@@ -10,6 +11,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local MatchService = require(script.Parent.MatchService)
 
 local TABLE_TAG = "GameTable"
 -- Extra studs allowed on top of the prompt distance, for movement during network lag.
@@ -41,7 +43,7 @@ local function getSeatedPlayer(seat: Seat): Player?
 	return nil
 end
 
--- Returns the players seated at a table. Used later to start a match.
+-- Returns the players seated at a table.
 function TableService.GetSeatedPlayers(tableModel: Model): { Player }
 	local seated = {}
 	for _, seat in getSeats(tableModel) do
@@ -63,8 +65,10 @@ local function onTableChanged(tableModel: Model)
 	print(`[TableService] {tableModel.Name}: {#seated}/{seatCount} seated ({table.concat(names, ", ")})`)
 
 	if #seated == seatCount then
-		-- The match system will start the match for these players here.
-		print(`[TableService] {tableModel.Name} is full: a match would start now.`)
+		MatchService.StartMatch(tableModel, seated)
+	else
+		-- Someone stood up or left: a match at this table can't go on.
+		MatchService.CancelMatch(tableModel, "a player left the table")
 	end
 end
 
