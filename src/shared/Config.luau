@@ -17,9 +17,17 @@ local Config = {
 
 	-- Cards
 	CardTierMinTotals = { S = 285, A = 258, B = 233 }, -- stat total needed per tier; below B is C
+
+	-- Auction (all money in millions of dollars: 250 = $250M)
 	-- TEMPORARY: cards drawn per match. The real number is an open question in game.md.
 	AuctionCardCount = 6,
-	CardPreviewSeconds = 10, -- how long the drawn cards stay on screen after the vote
+	StartingBudget = 250, -- each player's budget at the start of a match
+	BidIncrements = { 1, 2, 5, 10, 25, 100 }, -- the raises a player can bid
+	AuctionBidSeconds = 10, -- bidding time per card
+	AuctionBidExtraSeconds = 1, -- added to the timer on every bid
+	AuctionSoldSeconds = 2.5, -- pause on "Sold!" before the next card
+	AuctionSummarySeconds = 10, -- how long the end-of-auction summary stays on screen
+	BidCooldown = 0.2, -- seconds a player must wait between two bids or passes
 }
 
 return table.freeze(Config)

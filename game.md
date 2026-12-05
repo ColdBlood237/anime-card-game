@@ -37,10 +37,20 @@ Every match starts with a vote, then follows three phases, in this order.
 - Players are shown cards, each with an anime character on it. While bidding, players see
   each card's **tier (S/A/B/C) but not its stats**: knowing the characters is part of
   the game.
-- Every player starts the match with the **same budget**.
-- Players bid on the card on offer; the **highest bid wins the card** and that amount is
-  taken from the winner's budget.
-- The phase ends when everyone has their cards.
+- Every player starts the match with the **same budget: $250M**. (In code all money is
+  counted in millions: `250` = $250M.)
+- Cards are auctioned **one at a time**. Bidding on a card lasts **10 seconds**, and the
+  bids are open: everyone sees the current bid and who made it.
+- A bid **raises** the current highest bid by **$1M, $2M, $5M, $10M, $25M or $100M** (the
+  first bid on a card is just the amount). Every bid **adds 1 second** to the timer
+  (e.g. at 5s left, a bid puts it back to 6s).
+- A player can **pass** on a card they don't want; passing is final for that card. You
+  can't raise your own winning bid, and the highest bidder can't pass.
+- The card is sold when the timer runs out, or **right away once every other player has
+  passed** (a player who can't afford the smallest raise counts as passed). If both
+  players pass with no bid, the card is discarded and the next one comes up at once.
+- The **highest bid wins the card** and that amount is taken from the winner's budget.
+- After the last card, each player sees the cards they won and the money left.
 
 ### 2. Placement: build your deck
 
@@ -141,10 +151,9 @@ Not decided yet. Do not invent answers in code: ask, then record the decision he
   number of cards per match)? Should small series be grouped?
 - **Random draw:** purely random, or a fixed mix of tiers (e.g. at least one S card) so
   matches are not lopsided?
-- **Auction:** how many cards are auctioned per match, and how many does each player end
-  up with? Starting budget? Minimum bid and bid steps? How long does bidding on one card
-  last? Is the auction open (everyone sees bids) or sealed? What happens on a tie, or when
-  nobody bids? Can a player run out of budget before having enough cards?
+- **Auction:** how many cards are auctioned per match (6 for now, a placeholder in
+  `Config.AuctionCardCount`), and must each player end up with a minimum number (e.g. 4,
+  one per category)? What if a player wins too few? Does money left over matter?
 - **Cards:** when are a card's stats revealed: when the auction ends, at placement, or
   only in the battle? Should the tier set a starting price in the auction? Card art:
   where it comes from and who uploads it.
