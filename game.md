@@ -48,6 +48,11 @@ Every match starts with a vote, then follows three phases, in this order.
 - A **casino-style** lobby with **tables**.
 - A player sits at a table to wait for opponent(s); when the table is full, the match
   starts for the players seated there.
+- How tables are built (in Studio, `Workspace.Casino["Card Tables"]`): each table is a
+  Model tagged **`GameTable`** containing one invisible **`Seat`** part per chair (`Seat1`,
+  `Seat2`), placed on the chair and facing the table. `TableService` finds tables by the
+  tag, puts a "Sit & Play" prompt on each free seat and knows who is seated where. A new
+  table only needs the tag and its Seats: no code change.
 
 ## First release (scope)
 
