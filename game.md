@@ -13,10 +13,20 @@ place each card they won into a stat category, then battle: the strongest deck w
 
 ## The match (core loop)
 
-Every match follows three phases, in this order.
+Every match starts with a vote, then follows three phases, in this order.
+
+### 0. Universe vote
+
+- Before the match, the players at the table **vote for the universe** the cards come from:
+  a single series (e.g. **Naruto**, **Dragon Ball**) or **Multiverse**, which uses every
+  card from every series.
+- A universe is a value of the cards' `anime` field, so every card of one series must use
+  exactly the same `anime` text.
 
 ### 1. Auction: bid for cards
 
+- The cards up for auction are **drawn at random** from the chosen universe's cards, so
+  every match is different.
 - Players are shown cards, each with an anime character on it.
 - Every player starts the match with the **same budget**.
 - Players bid on the card on offer; the **highest bid wins the card** and that amount is
@@ -44,7 +54,7 @@ Every match follows three phases, in this order.
 Only this, from start to finish:
 
 - Walk around the casino hub, sit at a table, get matched with **one** opponent.
-- Play a full **1v1** match: auction, placement, battle, winner shown.
+- Play a full **1v1** match: universe vote, auction, placement, battle, winner shown.
 - Return to the hub afterwards.
 
 Out of scope for now unless the team decides otherwise: more than 2 players per table,
@@ -53,11 +63,14 @@ progression, leaderboards.
 
 ## Rules for building it
 
-- **The server runs the match.** It owns the budgets, the bids, which cards each player
-  won, the placements, the 30-second timers and the battle result. Clients only send
-  requests ("I bid 50", "put card X in speed") and display what the server tells them.
-  Validate every request: is it this player's turn, can they afford the bid, is the card
+- **The server runs the match.** It owns the votes, the random card draw, the budgets,
+  the bids, which cards each player won, the placements, the 30-second timers and the
+  battle result. Clients only send requests ("I vote Naruto", "I bid 50", "put card X in
+  speed") and display what the server tells them. Validate every request: is the universe
+  one of the options, is it this player's turn, can they afford the bid, is the card
   theirs, is the timer still running, is the category valid.
+- **Randomness happens on the server** (use `Random.new()` there). The client never picks
+  or sees cards before the server reveals them.
 - **Timers live on the server.** The client may show a countdown, but the server decides
   when a phase ends.
 - Each table runs its own match independently; a server will host several tables at once.
@@ -99,6 +112,13 @@ and art without permission, after a complaint from the rights holder. Keep card 
 Not decided yet. Do not invent answers in code: ask, then record the decision here.
 
 - **Game name.**
+- **Universe vote:** which series appear as vote options? A series needs enough cards for
+  a full match: today only Naruto and One Piece have 10, Dragon Ball has 6, several have
+  1–3. Should small series be grouped or hidden until they have more cards? How long does
+  the vote last? What happens on a tie (likely in 1v1: random pick between the votes?) or
+  when nobody votes (Multiverse?)?
+- **Random draw:** purely random, or a fixed mix of tiers (e.g. at least one S card) so
+  matches are not lopsided? Can the same card appear twice in one match (no, presumably)?
 - **Auction:** how many cards are auctioned per match, and how many does each player end
   up with? Starting budget? Minimum bid and bid steps? How long does bidding on one card
   last? Is the auction open (everyone sees bids) or sealed? What happens on a tie, or when
