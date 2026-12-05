@@ -26,7 +26,7 @@ Every match follows three phases, in this order.
 ### 2. Placement: build your deck
 
 - Each player gets **30 seconds** to place each of their cards into a **category**:
-  **strength, speed, durability, ability** (the list may grow).
+  **speed, power, defense, ability** (the same names as the card stats).
 - A card's category decides which of the card's stats counts in the battle.
 
 ### 3. Battle
@@ -69,6 +69,27 @@ progression, leaderboards.
 
 The cards use characters from **existing anime series**.
 
+All cards live in **`src/shared/Characters.json`** (Rojo turns it into the ModuleScript
+`ReplicatedStorage.Shared.Characters`, which returns the list as a table). Each entry:
+
+```jsonc
+{
+  "id": "db-01",            // unique, never reuse or rename: saved data may point to it
+  "name": "Goku",
+  "anime": "Dragon Ball Z / Super",
+  "image": "PLACEHOLDER",   // later: the Roblox asset id of the card art
+  "stats": { "speed": 92, "power": 96, "defense": 70, "ability": 40 }
+}
+```
+
+Balance rules for stats (keep them when adding or editing characters):
+
+- Each stat is **20–100**. Every character has one or two standout stats and at least
+  one clear weakness (50 or below), so where a card is placed matters.
+- The stat total sets the tier: **S ≈ 300, A ≈ 270, B ≈ 245, C ≈ 220**.
+- No character is the best at everything, and some cheaper cards top a category
+  (e.g. Levi and Killua for speed), so the auction stays a real choice.
+
 Risk to keep in mind: Roblox can remove games or assets for using copyrighted characters
 and art without permission, after a complaint from the rights holder. Keep card data
 (names, images, stats) in one place, so characters or art can be swapped quickly if needed.
@@ -82,8 +103,8 @@ Not decided yet. Do not invent answers in code: ask, then record the decision he
   up with? Starting budget? Minimum bid and bid steps? How long does bidding on one card
   last? Is the auction open (everyone sees bids) or sealed? What happens on a tie, or when
   nobody bids? Can a player run out of budget before having enough cards?
-- **Cards:** what stats does a card have (one per category)? Rarity? Where does the card
-  list (characters, images, stats) come from?
+- **Cards:** should the tier (S/A/B/C) be shown to players, or set a starting price in
+  the auction? Card art: where it comes from and who uploads it.
 - **Placement:** one card per category, or several? What happens to cards not placed
   when the 30 seconds run out?
 - **Battle:** how exactly is "strongest deck" calculated (sum of stats, category by
