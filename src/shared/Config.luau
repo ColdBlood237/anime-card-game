@@ -14,6 +14,12 @@ local Config = {
 	UniverseVoteSeconds = 15, -- time players have to vote
 	MatchMessageSeconds = 4, -- how long the vote result or a "cancelled" message stays on screen
 	VoteCooldown = 0.25, -- seconds a player must wait between two votes
+
+	-- Cards
+	CardTierMinTotals = { S = 285, A = 258, B = 233 }, -- stat total needed per tier; below B is C
+	-- TEMPORARY: cards drawn per match. The real number is an open question in game.md.
+	AuctionCardCount = 6,
+	CardPreviewSeconds = 10, -- how long the drawn cards stay on screen after the vote
 }
 
 return table.freeze(Config)

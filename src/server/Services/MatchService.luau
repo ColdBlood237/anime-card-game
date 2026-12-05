@@ -1,8 +1,8 @@
 --!strict
 -- Runs a match at a card table once it is full (TableService starts it).
 -- For now only phase 0 is built, the universe vote (see game.md): players vote, the
--- server picks the universe and shows it. The auction and later phases will continue
--- from endVote.
+-- server picks the universe, draws the match's cards at random and shows them (tier
+-- only, no stats). The auction and later phases will continue from endVote.
 --
 -- Clients receive the match state through MatchUpdated and send votes through
 -- CastUniverseVote. The server decides everything; votes are validated.
@@ -11,7 +11,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Universes = require(ReplicatedStorage.Shared.Universes)
+local Data = script.Parent.Parent.Data
+local Cards = require(Data.Cards)
+local Universes = require(Data.Universes)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CastUniverseVote = Remotes:WaitForChild("CastUniverseVote") :: RemoteEvent
@@ -113,6 +115,14 @@ local function endVote(match: Match)
 	local universeName = if universe then universe.name else universeId
 	print(`[MatchService] {match.tableModel.Name}: universe is {universeName}{if wasTie then " (tie)" else ""}`)
 
+	-- Draw the match's cards. Clients only get the public info: stats stay hidden.
+	local pool = Cards.GetUniverseCards(if universe then universe.anime else nil)
+	local drawn = Cards.DrawRandom(pool, Config.AuctionCardCount, rng)
+	local publicCards = {}
+	for _, card in drawn do
+		table.insert(publicCards, Cards.ToPublic(card))
+	end
+
 	sendToMatch(match, {
 		phase = "UniverseResult",
 		universeId = universeId,
@@ -120,6 +130,7 @@ local function endVote(match: Match)
 		wasTie = wasTie,
 		noVotes = next(match.votes) == nil,
 		players = getPlayerVotes(match),
+		cards = publicCards,
 	})
 
 	-- The auction is not built yet, so the match ends here for now.

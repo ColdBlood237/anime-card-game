@@ -3,7 +3,7 @@
 -- `anime` must match the "anime" field of the cards in Characters.json exactly;
 -- nil means Multiverse: every card. Add a series here once it has enough cards.
 
-local Characters = require(script.Parent.Characters) :: { { anime: string } }
+local Cards = require(script.Parent.Cards)
 
 export type Universe = {
 	id: string,
@@ -22,11 +22,7 @@ local list: { Universe } = {
 }
 
 for _, universe in list do
-	for _, card in Characters do
-		if universe.anime == nil or card.anime == universe.anime then
-			universe.cardCount += 1
-		end
-	end
+	universe.cardCount = #Cards.GetUniverseCards(universe.anime)
 	if universe.cardCount == 0 then
 		warn(`[Universes] "{universe.name}" has no cards: check its anime name`)
 	end

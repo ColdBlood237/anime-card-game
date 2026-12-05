@@ -1,12 +1,14 @@
 --!strict
 -- Match screens: shows what the server sends through MatchUpdated. For now: the
--- universe vote, its result, and a "match cancelled" message. The UI is built in code.
+-- universe vote, its result with the cards drawn for the match, and a "match
+-- cancelled" message. The UI is built in code; cards are drawn by CardView.
 -- Clicking a universe only asks the server to count the vote; the server decides.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local CardView = require(script.Parent.Parent.UI.CardView)
 
 local player = Players.LocalPlayer
 
@@ -22,6 +24,7 @@ local COLORS = {
 	selected = Color3.fromRGB(122, 88, 32),
 }
 local OPTION_GAP = 12
+local CARD_GAP = 10
 
 local MatchController = {}
 
@@ -75,7 +78,7 @@ local function buildUi(): (ScreenGui, TextLabel, TextLabel, Frame, TextLabel)
 	addStroke(panel, 2)
 	local panelLimit = Instance.new("UISizeConstraint")
 	panelLimit.MinSize = Vector2.new(320, 240)
-	panelLimit.MaxSize = Vector2.new(900, 420)
+	panelLimit.MaxSize = Vector2.new(960, 480)
 	panelLimit.Parent = panel
 
 	local title = makeLabel(panel, "Title", Enum.Font.GothamBold, COLORS.gold, 34)
@@ -105,10 +108,28 @@ local function buildUi(): (ScreenGui, TextLabel, TextLabel, Frame, TextLabel)
 	message.Size = UDim2.new(1, -40, 1, -120)
 	message.TextWrapped = true
 
-	return gui, title, subtitle, options, message
+	local cards = Instance.new("Frame")
+	cards.Name = "Cards"
+	cards.BackgroundTransparency = 1
+	cards.Position = UDim2.fromOffset(20, 96)
+	cards.Size = UDim2.new(1, -40, 1, -140)
+	cards.Parent = panel
+	local cardsLayout = Instance.new("UIListLayout")
+	cardsLayout.FillDirection = Enum.FillDirection.Horizontal
+	cardsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	cardsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	cardsLayout.Padding = UDim.new(0, CARD_GAP)
+	cardsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	cardsLayout.Parent = cards
+
+	local footer = makeLabel(panel, "Footer", Enum.Font.Gotham, COLORS.muted, 18)
+	footer.Position = UDim2.new(0, 20, 1, -38)
+	footer.Size = UDim2.new(1, -40, 0, 24)
+
+	return gui, title, subtitle, options, message, cards, footer
 end
 
-local screenGui, title, subtitle, optionsFrame, message = buildUi()
+local screenGui, title, subtitle, optionsFrame, message, cardsFrame, footer = buildUi()
 
 local function clearOptions()
 	for _, child in optionsFrame:GetChildren() do
@@ -118,8 +139,48 @@ local function clearOptions()
 	end
 end
 
-local function hideLater(myVersion: number)
-	task.delay(Config.MatchMessageSeconds, function()
+local function clearCards()
+	for _, child in cardsFrame:GetChildren() do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+end
+
+-- Shows one content area of the panel and hides the others.
+local function showContent(content: GuiObject?)
+	for _, area in { optionsFrame, message, cardsFrame } :: { GuiObject } do
+		area.Visible = area == content
+	end
+	if content ~= optionsFrame then
+		clearOptions()
+	end
+	if content ~= cardsFrame then
+		clearCards()
+	end
+	footer.Text = ""
+end
+
+local function showCards(cards: { CardView.CardInfo })
+	clearCards()
+	for index, card in cards do
+		-- Each card gets an equal slot; CardView keeps card proportions inside it.
+		local slot = Instance.new("Frame")
+		slot.Name = `Slot{index}`
+		slot.LayoutOrder = index
+		slot.BackgroundTransparency = 1
+		slot.Size = UDim2.new(1 / #cards, -CARD_GAP * (#cards - 1) / #cards, 1, 0)
+		slot.Parent = cardsFrame
+
+		local cardFrame = CardView.Create(card)
+		cardFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+		cardFrame.Position = UDim2.fromScale(0.5, 0.5)
+		cardFrame.Parent = slot
+	end
+end
+
+local function hideLater(myVersion: number, seconds: number)
+	task.delay(seconds, function()
 		if version == myVersion then
 			screenGui.Enabled = false
 		end
@@ -184,8 +245,7 @@ local function showVote(state: { [string]: any }, myVersion: number)
 	end
 
 	title.Text = "Choose the universe"
-	message.Visible = false
-	optionsFrame.Visible = true
+	showContent(optionsFrame)
 	clearOptions()
 	for index, option in options do
 		makeOptionButton(option, index, #options, getVoterNames(playerVotes, option.id), option.id == myVote)
@@ -213,21 +273,18 @@ local function showResult(state: { [string]: any }, myVersion: number)
 	else
 		subtitle.Text = "Chosen by vote."
 	end
-	clearOptions()
-	optionsFrame.Visible = false
-	message.Visible = true
-	message.Text = "The auction comes next (not built yet)."
-	hideLater(myVersion)
+	showContent(cardsFrame)
+	showCards(state.cards :: { CardView.CardInfo })
+	footer.Text = "These cards go up for auction. The auction comes next (not built yet)."
+	hideLater(myVersion, Config.CardPreviewSeconds)
 end
 
 local function showCancelled(state: { [string]: any }, myVersion: number)
 	title.Text = "Match cancelled"
 	subtitle.Text = ""
-	clearOptions()
-	optionsFrame.Visible = false
-	message.Visible = true
+	showContent(message)
 	message.Text = `The match was cancelled: {state.reason}.`
-	hideLater(myVersion)
+	hideLater(myVersion, Config.MatchMessageSeconds)
 end
 
 local function onMatchUpdated(state: { [string]: any })
