@@ -1,4 +1,4 @@
-# roblox-game
+# anime-card-game
 
 Scripts for our Roblox game. Code lives here and is synced into Studio with
 [Rojo](https://rojo.space). The map and models are built in Studio with Team Create.
