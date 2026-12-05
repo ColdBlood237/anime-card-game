@@ -1,0 +1,1130 @@
+[
+  {
+    "id": "db-01",
+    "name": "Goku",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 92,
+      "power": 96,
+      "defense": 70,
+      "ability": 40
+    }
+  },
+  {
+    "id": "db-02",
+    "name": "Vegeta",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 85,
+      "power": 92,
+      "defense": 60,
+      "ability": 35
+    }
+  },
+  {
+    "id": "db-03",
+    "name": "Gohan",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 80,
+      "power": 94,
+      "defense": 62,
+      "ability": 34
+    }
+  },
+  {
+    "id": "db-04",
+    "name": "Frieza",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 82,
+      "power": 93,
+      "defense": 62,
+      "ability": 33
+    }
+  },
+  {
+    "id": "db-05",
+    "name": "Beerus",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 88,
+      "power": 96,
+      "defense": 76,
+      "ability": 40
+    }
+  },
+  {
+    "id": "db-06",
+    "name": "Krillin",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 75,
+      "power": 70,
+      "defense": 40,
+      "ability": 35
+    }
+  },
+  {
+    "id": "db-07",
+    "name": "Jiren",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 88,
+      "power": 98,
+      "defense": 90,
+      "ability": 22
+    }
+  },
+  {
+    "id": "db-08",
+    "name": "Broly",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 75,
+      "power": 98,
+      "defense": 70,
+      "ability": 27
+    }
+  },
+  {
+    "id": "db-09",
+    "name": "Cell",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 80,
+      "defense": 70,
+      "ability": 35
+    }
+  },
+  {
+    "id": "db-10",
+    "name": "Piccolo",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 70,
+      "defense": 35,
+      "ability": 80
+    }
+  },
+  {
+    "id": "opm-01",
+    "name": "Saitama",
+    "anime": "One Punch Man",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 85,
+      "power": 100,
+      "defense": 90,
+      "ability": 20
+    }
+  },
+  {
+    "id": "opm-02",
+    "name": "Genos",
+    "anime": "One Punch Man",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 80,
+      "power": 80,
+      "defense": 30,
+      "ability": 55
+    }
+  },
+  {
+    "id": "opm-03",
+    "name": "Garou (Cosmic Fear)",
+    "anime": "One Punch Man",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 90,
+      "power": 95,
+      "defense": 85,
+      "ability": 28
+    }
+  },
+  {
+    "id": "opm-04",
+    "name": "Tatsumaki",
+    "anime": "One Punch Man",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 45,
+      "power": 85,
+      "defense": 70,
+      "ability": 98
+    }
+  },
+  {
+    "id": "opm-05",
+    "name": "Speed-o'-Sound Sonic",
+    "anime": "One Punch Man",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 97,
+      "power": 55,
+      "defense": 30,
+      "ability": 38
+    }
+  },
+  {
+    "id": "nar-01",
+    "name": "Naruto Uzumaki",
+    "anime": "Naruto Shippuden",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 30,
+      "power": 85,
+      "defense": 80,
+      "ability": 75
+    }
+  },
+  {
+    "id": "nar-02",
+    "name": "Sasuke Uchiha",
+    "anime": "Naruto Shippuden",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 85,
+      "power": 65,
+      "defense": 30,
+      "ability": 90
+    }
+  },
+  {
+    "id": "nar-03",
+    "name": "Madara Uchiha",
+    "anime": "Naruto Shippuden",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 45,
+      "power": 88,
+      "defense": 75,
+      "ability": 92
+    }
+  },
+  {
+    "id": "nar-04",
+    "name": "Itachi Uchiha",
+    "anime": "Naruto Shippuden",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 78,
+      "power": 50,
+      "defense": 45,
+      "ability": 97
+    }
+  },
+  {
+    "id": "nar-05",
+    "name": "Kakashi Hatake",
+    "anime": "Naruto Shippuden",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 75,
+      "power": 60,
+      "defense": 30,
+      "ability": 80
+    }
+  },
+  {
+    "id": "nar-06",
+    "name": "Minato Namikaze",
+    "anime": "Naruto Shippuden",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 98,
+      "power": 65,
+      "defense": 35,
+      "ability": 72
+    }
+  },
+  {
+    "id": "nar-07",
+    "name": "Rock Lee",
+    "anime": "Naruto Shippuden",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 85,
+      "power": 80,
+      "defense": 40,
+      "ability": 40
+    }
+  },
+  {
+    "id": "nar-08",
+    "name": "Gaara",
+    "anime": "Naruto Shippuden",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 30,
+      "power": 70,
+      "defense": 95,
+      "ability": 50
+    }
+  },
+  {
+    "id": "nar-09",
+    "name": "Jiraiya",
+    "anime": "Naruto Shippuden",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 55,
+      "power": 75,
+      "defense": 35,
+      "ability": 80
+    }
+  },
+  {
+    "id": "nar-10",
+    "name": "Sakura Haruno",
+    "anime": "Naruto Shippuden",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 45,
+      "power": 80,
+      "defense": 70,
+      "ability": 25
+    }
+  },
+  {
+    "id": "op-01",
+    "name": "Monkey D. Luffy",
+    "anime": "One Piece",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 40,
+      "power": 90,
+      "defense": 85,
+      "ability": 55
+    }
+  },
+  {
+    "id": "op-02",
+    "name": "Roronoa Zoro",
+    "anime": "One Piece",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 85,
+      "defense": 75,
+      "ability": 25
+    }
+  },
+  {
+    "id": "op-03",
+    "name": "Kaido",
+    "anime": "One Piece",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 35,
+      "power": 95,
+      "defense": 98,
+      "ability": 40
+    }
+  },
+  {
+    "id": "op-04",
+    "name": "Shanks",
+    "anime": "One Piece",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 85,
+      "power": 95,
+      "defense": 70,
+      "ability": 48
+    }
+  },
+  {
+    "id": "op-05",
+    "name": "Whitebeard",
+    "anime": "One Piece",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 35,
+      "power": 98,
+      "defense": 85,
+      "ability": 80
+    }
+  },
+  {
+    "id": "op-06",
+    "name": "Sanji",
+    "anime": "One Piece",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 90,
+      "power": 88,
+      "defense": 57,
+      "ability": 35
+    }
+  },
+  {
+    "id": "op-07",
+    "name": "Trafalgar Law",
+    "anime": "One Piece",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 70,
+      "defense": 30,
+      "ability": 85
+    }
+  },
+  {
+    "id": "op-08",
+    "name": "Boa Hancock",
+    "anime": "One Piece",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 70,
+      "power": 75,
+      "defense": 40,
+      "ability": 60
+    }
+  },
+  {
+    "id": "op-09",
+    "name": "Usopp",
+    "anime": "One Piece",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 55,
+      "power": 45,
+      "defense": 35,
+      "ability": 85
+    }
+  },
+  {
+    "id": "op-10",
+    "name": "Nami",
+    "anime": "One Piece",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 65,
+      "power": 35,
+      "defense": 30,
+      "ability": 90
+    }
+  },
+  {
+    "id": "bl-01",
+    "name": "Ichigo Kurosaki",
+    "anime": "Bleach",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 92,
+      "power": 88,
+      "defense": 55,
+      "ability": 35
+    }
+  },
+  {
+    "id": "bl-02",
+    "name": "Sosuke Aizen",
+    "anime": "Bleach",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 75,
+      "power": 70,
+      "defense": 55,
+      "ability": 98
+    }
+  },
+  {
+    "id": "bl-03",
+    "name": "Yhwach",
+    "anime": "Bleach",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 70,
+      "power": 85,
+      "defense": 47,
+      "ability": 98
+    }
+  },
+  {
+    "id": "bl-04",
+    "name": "Byakuya Kuchiki",
+    "anime": "Bleach",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 85,
+      "power": 75,
+      "defense": 50,
+      "ability": 60
+    }
+  },
+  {
+    "id": "bl-05",
+    "name": "Kenpachi Zaraki",
+    "anime": "Bleach",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 98,
+      "defense": 85,
+      "ability": 25
+    }
+  },
+  {
+    "id": "bl-06",
+    "name": "Toshiro Hitsugaya",
+    "anime": "Bleach",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 80,
+      "power": 65,
+      "defense": 30,
+      "ability": 70
+    }
+  },
+  {
+    "id": "bl-07",
+    "name": "Orihime Inoue",
+    "anime": "Bleach",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 35,
+      "power": 30,
+      "defense": 70,
+      "ability": 85
+    }
+  },
+  {
+    "id": "bl-08",
+    "name": "Uryu Ishida",
+    "anime": "Bleach",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 75,
+      "power": 70,
+      "defense": 30,
+      "ability": 45
+    }
+  },
+  {
+    "id": "jjk-01",
+    "name": "Satoru Gojo",
+    "anime": "Jujutsu Kaisen",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 70,
+      "power": 40,
+      "defense": 97,
+      "ability": 90
+    }
+  },
+  {
+    "id": "jjk-02",
+    "name": "Ryomen Sukuna",
+    "anime": "Jujutsu Kaisen",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 70,
+      "power": 90,
+      "defense": 45,
+      "ability": 95
+    }
+  },
+  {
+    "id": "jjk-03",
+    "name": "Yuji Itadori",
+    "anime": "Jujutsu Kaisen",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 75,
+      "power": 88,
+      "defense": 60,
+      "ability": 22
+    }
+  },
+  {
+    "id": "jjk-04",
+    "name": "Megumi Fushiguro",
+    "anime": "Jujutsu Kaisen",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 55,
+      "defense": 35,
+      "ability": 95
+    }
+  },
+  {
+    "id": "jjk-05",
+    "name": "Toji Fushiguro",
+    "anime": "Jujutsu Kaisen",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 95,
+      "power": 92,
+      "defense": 58,
+      "ability": 25
+    }
+  },
+  {
+    "id": "jjk-06",
+    "name": "Maki Zenin",
+    "anime": "Jujutsu Kaisen",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 90,
+      "power": 85,
+      "defense": 50,
+      "ability": 20
+    }
+  },
+  {
+    "id": "jjk-07",
+    "name": "Nobara Kugisaki",
+    "anime": "Jujutsu Kaisen",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 55,
+      "power": 60,
+      "defense": 30,
+      "ability": 75
+    }
+  },
+  {
+    "id": "aot-01",
+    "name": "Eren Yeager",
+    "anime": "Attack on Titan",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 25,
+      "power": 85,
+      "defense": 85,
+      "ability": 50
+    }
+  },
+  {
+    "id": "aot-02",
+    "name": "Levi Ackerman",
+    "anime": "Attack on Titan",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 95,
+      "power": 60,
+      "defense": 30,
+      "ability": 35
+    }
+  },
+  {
+    "id": "aot-03",
+    "name": "Mikasa Ackerman",
+    "anime": "Attack on Titan",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 85,
+      "power": 75,
+      "defense": 40,
+      "ability": 45
+    }
+  },
+  {
+    "id": "aot-04",
+    "name": "Armin Arlert",
+    "anime": "Attack on Titan",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 30,
+      "power": 85,
+      "defense": 70,
+      "ability": 35
+    }
+  },
+  {
+    "id": "ds-01",
+    "name": "Tanjiro Kamado",
+    "anime": "Demon Slayer",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 65,
+      "power": 50,
+      "defense": 30,
+      "ability": 75
+    }
+  },
+  {
+    "id": "ds-02",
+    "name": "Yoriichi Tsugikuni",
+    "anime": "Demon Slayer",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 95,
+      "power": 85,
+      "defense": 30,
+      "ability": 60
+    }
+  },
+  {
+    "id": "ds-03",
+    "name": "Muzan Kibutsuji",
+    "anime": "Demon Slayer",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 85,
+      "power": 75,
+      "defense": 95,
+      "ability": 45
+    }
+  },
+  {
+    "id": "ds-04",
+    "name": "Kyojuro Rengoku",
+    "anime": "Demon Slayer",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 80,
+      "power": 85,
+      "defense": 45,
+      "ability": 35
+    }
+  },
+  {
+    "id": "ds-05",
+    "name": "Inosuke Hashibira",
+    "anime": "Demon Slayer",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 80,
+      "power": 70,
+      "defense": 45,
+      "ability": 25
+    }
+  },
+  {
+    "id": "ds-06",
+    "name": "Zenitsu Agatsuma",
+    "anime": "Demon Slayer",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 98,
+      "power": 70,
+      "defense": 25,
+      "ability": 27
+    }
+  },
+  {
+    "id": "ds-07",
+    "name": "Shinobu Kocho",
+    "anime": "Demon Slayer",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 90,
+      "power": 30,
+      "defense": 25,
+      "ability": 75
+    }
+  },
+  {
+    "id": "hxh-01",
+    "name": "Gon Freecss (Adult)",
+    "anime": "Hunter x Hunter",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 70,
+      "power": 98,
+      "defense": 60,
+      "ability": 40
+    }
+  },
+  {
+    "id": "hxh-02",
+    "name": "Killua Zoldyck",
+    "anime": "Hunter x Hunter",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 95,
+      "power": 45,
+      "defense": 35,
+      "ability": 70
+    }
+  },
+  {
+    "id": "hxh-03",
+    "name": "Meruem",
+    "anime": "Hunter x Hunter",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 75,
+      "power": 95,
+      "defense": 88,
+      "ability": 40
+    }
+  },
+  {
+    "id": "hxh-04",
+    "name": "Hisoka Morow",
+    "anime": "Hunter x Hunter",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 70,
+      "power": 75,
+      "defense": 40,
+      "ability": 60
+    }
+  },
+  {
+    "id": "hxh-05",
+    "name": "Isaac Netero",
+    "anime": "Hunter x Hunter",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 97,
+      "power": 85,
+      "defense": 45,
+      "ability": 43
+    }
+  },
+  {
+    "id": "hxh-06",
+    "name": "Kurapika",
+    "anime": "Hunter x Hunter",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 70,
+      "power": 60,
+      "defense": 30,
+      "ability": 85
+    }
+  },
+  {
+    "id": "hxh-07",
+    "name": "Leorio Paradinight",
+    "anime": "Hunter x Hunter",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 50,
+      "power": 60,
+      "defense": 60,
+      "ability": 50
+    }
+  },
+  {
+    "id": "mha-01",
+    "name": "Izuku Midoriya (Deku)",
+    "anime": "My Hero Academia",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 75,
+      "power": 88,
+      "defense": 32,
+      "ability": 50
+    }
+  },
+  {
+    "id": "mha-02",
+    "name": "All Might",
+    "anime": "My Hero Academia",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 95,
+      "defense": 70,
+      "ability": 20
+    }
+  },
+  {
+    "id": "mha-03",
+    "name": "All For One",
+    "anime": "My Hero Academia",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 45,
+      "power": 85,
+      "defense": 40,
+      "ability": 98
+    }
+  },
+  {
+    "id": "mha-04",
+    "name": "Katsuki Bakugo",
+    "anime": "My Hero Academia",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 80,
+      "power": 88,
+      "defense": 32,
+      "ability": 45
+    }
+  },
+  {
+    "id": "mha-05",
+    "name": "Shoto Todoroki",
+    "anime": "My Hero Academia",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 75,
+      "defense": 30,
+      "ability": 80
+    }
+  },
+  {
+    "id": "mha-06",
+    "name": "Ochaco Uraraka",
+    "anime": "My Hero Academia",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 55,
+      "power": 40,
+      "defense": 35,
+      "ability": 90
+    }
+  },
+  {
+    "id": "mp-01",
+    "name": "Shigeo Kageyama (Mob)",
+    "anime": "Mob Psycho 100",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 40,
+      "power": 90,
+      "defense": 70,
+      "ability": 98
+    }
+  },
+  {
+    "id": "fma-01",
+    "name": "Edward Elric",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 35,
+      "power": 45,
+      "defense": 50,
+      "ability": 90
+    }
+  },
+  {
+    "id": "fma-02",
+    "name": "Roy Mustang",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 40,
+      "power": 80,
+      "defense": 30,
+      "ability": 95
+    }
+  },
+  {
+    "id": "fma-03",
+    "name": "Alphonse Elric",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 40,
+      "power": 65,
+      "defense": 90,
+      "ability": 25
+    }
+  },
+  {
+    "id": "jojo-01",
+    "name": "Jotaro Kujo",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 75,
+      "defense": 25,
+      "ability": 85
+    }
+  },
+  {
+    "id": "jojo-02",
+    "name": "Giorno Giovanna",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 40,
+      "defense": 70,
+      "ability": 98
+    }
+  },
+  {
+    "id": "jojo-03",
+    "name": "DIO",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 65,
+      "power": 80,
+      "defense": 30,
+      "ability": 95
+    }
+  },
+  {
+    "id": "fate-01",
+    "name": "Gilgamesh",
+    "anime": "Fate/Zero / Stay Night",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 30,
+      "power": 85,
+      "defense": 55,
+      "ability": 97
+    }
+  },
+  {
+    "id": "fate-02",
+    "name": "Saber (Artoria Pendragon)",
+    "anime": "Fate/Zero / Stay Night",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 70,
+      "power": 85,
+      "defense": 30,
+      "ability": 60
+    }
+  },
+  {
+    "id": "sl-01",
+    "name": "Sung Jinwoo",
+    "anime": "Solo Leveling",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 80,
+      "power": 85,
+      "defense": 40,
+      "ability": 95
+    }
+  },
+  {
+    "id": "csm-01",
+    "name": "Denji",
+    "anime": "Chainsaw Man",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 55,
+      "power": 80,
+      "defense": 85,
+      "ability": 25
+    }
+  },
+  {
+    "id": "csm-02",
+    "name": "Makima",
+    "anime": "Chainsaw Man",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 30,
+      "power": 60,
+      "defense": 85,
+      "ability": 95
+    }
+  },
+  {
+    "id": "csm-03",
+    "name": "Power",
+    "anime": "Chainsaw Man",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 80,
+      "defense": 45,
+      "ability": 35
+    }
+  },
+  {
+    "id": "bc-01",
+    "name": "Asta",
+    "anime": "Black Clover",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 75,
+      "power": 85,
+      "defense": 30,
+      "ability": 55
+    }
+  },
+  {
+    "id": "bc-02",
+    "name": "Yami Sukehiro",
+    "anime": "Black Clover",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 75,
+      "power": 85,
+      "defense": 35,
+      "ability": 50
+    }
+  },
+  {
+    "id": "ft-01",
+    "name": "Natsu Dragneel",
+    "anime": "Fairy Tail",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 65,
+      "power": 88,
+      "defense": 45,
+      "ability": 47
+    }
+  },
+  {
+    "id": "tg-01",
+    "name": "Ken Kaneki",
+    "anime": "Tokyo Ghoul",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 78,
+      "power": 80,
+      "defense": 62,
+      "ability": 25
+    }
+  },
+  {
+    "id": "sao-01",
+    "name": "Kirito",
+    "anime": "Sword Art Online",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 90,
+      "power": 65,
+      "defense": 30,
+      "ability": 35
+    }
+  },
+  {
+    "id": "ol-01",
+    "name": "Ainz Ooal Gown",
+    "anime": "Overlord",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 30,
+      "power": 70,
+      "defense": 73,
+      "ability": 97
+    }
+  },
+  {
+    "id": "sds-01",
+    "name": "Meliodas",
+    "anime": "The Seven Deadly Sins",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 85,
+      "power": 90,
+      "defense": 45,
+      "ability": 50
+    }
+  }
+]
