@@ -72,6 +72,54 @@
     }
   },
   {
+    "id": "db-07",
+    "name": "Jiren",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 88,
+      "power": 98,
+      "defense": 90,
+      "ability": 22
+    }
+  },
+  {
+    "id": "db-08",
+    "name": "Broly",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 75,
+      "power": 98,
+      "defense": 70,
+      "ability": 27
+    }
+  },
+  {
+    "id": "db-09",
+    "name": "Cell",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 80,
+      "defense": 70,
+      "ability": 35
+    }
+  },
+  {
+    "id": "db-10",
+    "name": "Piccolo",
+    "anime": "Dragon Ball Z / Super",
+    "image": "PLACEHOLDER",
+    "stats": {
+      "speed": 60,
+      "power": 70,
+      "defense": 35,
+      "ability": 80
+    }
+  },
+  {
     "id": "opm-01",
     "name": "Saitama",
     "anime": "One Punch Man",
