@@ -5,6 +5,9 @@ Scripts live in this repo and are synced into Studio with Rojo. The map, models 
 UI layout are built in Studio (Team Create) and are NOT in this repo.
 Copy these rules into `.cursorrules` / `AGENTS.md` if your tool reads a different file.
 
+**Read `game.md` first**: it describes the game we are building, the first-release scope
+and the open design questions.
+
 ## Layout
 
 | Repo path            | In Studio                                      | Runs on |
