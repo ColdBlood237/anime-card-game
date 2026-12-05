@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ROJO_VERSION: "7.7.1"
+      SELENE_VERSION: "0.33.0"
+      STYLUA_VERSION: "2.6.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          mkdir -p "$HOME/bin"
+          cd "$RUNNER_TEMP"
+          gh release download "v$ROJO_VERSION" -R rojo-rbx/rojo -p "rojo-$ROJO_VERSION-linux-x86_64.zip"
+          gh release download "$SELENE_VERSION" -R Kampfkarren/selene -p "selene-$SELENE_VERSION-linux.zip"
+          gh release download "v$STYLUA_VERSION" -R JohnnyMorganz/StyLua -p "stylua-linux-x86_64.zip"
+          for f in *.zip; do unzip -o -q "$f" -d "$HOME/bin"; done
+          chmod +x "$HOME/bin/"*
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Format check (StyLua)
+        run: stylua --check src
+
+      - name: Lint (selene)
+        run: selene src
+
+      - name: Build place (Rojo)
+        run: rojo build default.project.json -o build.rbxl
