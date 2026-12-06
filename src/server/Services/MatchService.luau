@@ -5,11 +5,13 @@
 --   1. Auction: the universe's cards are shuffled and auctioned one at a time until every
 --      player has Config.CardsPerPlayer cards (Match/Auction.luau). Players see each
 --      card's tier, not its stats.
--- Placement and battle will continue from runMatch.
+--   2. Placement: each player puts their cards into the five categories, one per
+--      category (Match/Placement.luau). Unplaced cards go into empty ones at random.
+-- The battle will continue from runMatch.
 --
 -- Clients receive the match state through MatchUpdated and send requests through
--- CastUniverseVote, PlaceBid and PassCard. The server decides everything; every request
--- is validated and rate-limited.
+-- CastUniverseVote, PlaceBid, PassCard, PlaceCard and LockInPlacement. The server
+-- decides everything; every request is validated and rate-limited.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,20 +21,24 @@ local Data = script.Parent.Parent.Data
 local Cards = require(Data.Cards)
 local Universes = require(Data.Universes)
 local Auction = require(script.Parent.Parent.Match.Auction)
+local Placement = require(script.Parent.Parent.Match.Placement)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CastUniverseVote = Remotes:WaitForChild("CastUniverseVote") :: RemoteEvent
 local PlaceBid = Remotes:WaitForChild("PlaceBid") :: RemoteEvent
 local PassCard = Remotes:WaitForChild("PassCard") :: RemoteEvent
+local PlaceCard = Remotes:WaitForChild("PlaceCard") :: RemoteEvent
+local LockInPlacement = Remotes:WaitForChild("LockInPlacement") :: RemoteEvent
 local MatchUpdated = Remotes:WaitForChild("MatchUpdated") :: RemoteEvent
 
 type Match = {
 	tableModel: Model,
 	players: { Player },
-	phase: string, -- "UniverseVote", "Auction"
+	phase: string, -- "UniverseVote", "UniverseResult", "Auction", "Placement"
 	votes: { [Player]: string }, -- universe id per player
 	endsAt: number, -- workspace:GetServerTimeNow() when the vote ends
 	auction: Auction.Auction?,
+	placement: Placement.Placement?,
 	ended: boolean,
 }
 
@@ -51,10 +57,19 @@ local function sendToMatch(match: Match, state: { [string]: any })
 	end
 end
 
+local function sendToPlayer(player: Player, state: { [string]: any })
+	if player.Parent then
+		MatchUpdated:FireClient(player, state)
+	end
+end
+
 local function finish(match: Match)
 	match.ended = true
 	if match.auction then
 		match.auction.stopped = true
+	end
+	if match.placement then
+		match.placement.stopped = true
 	end
 	if matchesByTable[match.tableModel] == match then
 		matchesByTable[match.tableModel] = nil
@@ -155,7 +170,22 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 	end
 	sendToMatch(match, { phase = "AuctionDone", players = summary })
 
-	-- Placement is not built yet, so the match ends here for now.
+	task.wait(Config.AuctionSummarySeconds)
+	if match.ended then
+		return
+	end
+	local placement = Placement.new(match.players, auction.won, rng, sendToPlayer)
+	match.phase = "Placement"
+	match.placement = placement
+	print(`[MatchService] {match.tableModel.Name}: placement started`)
+	if not Placement.Run(placement) or match.ended then
+		return
+	end
+	for _, player in match.players do
+		sendToPlayer(player, Placement.GetResult(placement, player))
+	end
+
+	-- The battle is not built yet, so the match ends here for now.
 	finish(match)
 end
 
@@ -199,6 +229,7 @@ function MatchService.StartMatch(tableModel: Model, players: { Player })
 		votes = {},
 		endsAt = workspace:GetServerTimeNow() + Config.UniverseVoteSeconds,
 		auction = nil,
+		placement = nil,
 		ended = false,
 	}
 	matchesByTable[tableModel] = match
@@ -276,12 +307,42 @@ local function onPassCard(player: Player)
 	end
 end
 
+local function getPlacement(player: Player): Placement.Placement?
+	local match = matchByPlayer[player]
+	if not match or match.ended or match.phase ~= "Placement" then
+		return nil
+	end
+	return match.placement
+end
+
+local function onPlaceCard(player: Player, cardId: unknown, categoryId: unknown)
+	if isTooSoon(player, Config.PlaceCooldown) then
+		return
+	end
+	local placement = getPlacement(player)
+	if placement then
+		Placement.Place(placement, player, cardId, categoryId)
+	end
+end
+
+local function onLockInPlacement(player: Player)
+	if isTooSoon(player, Config.PlaceCooldown) then
+		return
+	end
+	local placement = getPlacement(player)
+	if placement then
+		Placement.LockIn(placement, player)
+	end
+end
+
 function MatchService.Init() end
 
 function MatchService.Start()
 	CastUniverseVote.OnServerEvent:Connect(onCastVote)
 	PlaceBid.OnServerEvent:Connect(onPlaceBid)
 	PassCard.OnServerEvent:Connect(onPassCard)
+	PlaceCard.OnServerEvent:Connect(onPlaceCard)
+	LockInPlacement.OnServerEvent:Connect(onLockInPlacement)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastRequest[player] = nil
 	end)
