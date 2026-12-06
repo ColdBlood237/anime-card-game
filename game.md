@@ -33,12 +33,24 @@ Every match starts with a vote, then follows three phases, in this order.
 ### 1. Auction: bid for cards
 
 - The cards up for auction are **drawn at random** from the chosen universe's cards, so
-  every match is different.
-- Players are shown cards, each with an anime character on it.
-- Every player starts the match with the **same budget**.
-- Players bid on the card on offer; the **highest bid wins the card** and that amount is
-  taken from the winner's budget.
-- The phase ends when everyone has their cards.
+  every match is different. No card appears twice in one match.
+- Players are shown cards, each with an anime character on it. While bidding, players see
+  each card's **tier (S/A/B/C) but not its stats**: knowing the characters is part of
+  the game.
+- Every player starts the match with the **same budget: $250M**. (In code all money is
+  counted in millions: `250` = $250M.)
+- Cards are auctioned **one at a time**. Bidding on a card lasts **10 seconds**, and the
+  bids are open: everyone sees the current bid and who made it.
+- A bid **raises** the current highest bid by **$1M, $2M, $5M, $10M, $25M or $100M** (the
+  first bid on a card is just the amount). Every bid **adds 1 second** to the timer
+  (e.g. at 5s left, a bid puts it back to 6s).
+- A player can **pass** on a card they don't want; passing is final for that card. You
+  can't raise your own winning bid, and the highest bidder can't pass.
+- The card is sold when the timer runs out, or **right away once every other player has
+  passed** (a player who can't afford the smallest raise counts as passed). If both
+  players pass with no bid, the card is discarded and the next one comes up at once.
+- The **highest bid wins the card** and that amount is taken from the winner's budget.
+- After the last card, each player sees the cards they won and the money left.
 
 ### 2. Placement: build your deck
 
@@ -83,6 +95,10 @@ progression, leaderboards.
   theirs, is the timer still running, is the category valid.
 - **Randomness happens on the server** (use `Random.new()` there). The client never picks
   or sees cards before the server reveals them.
+- **Hidden stats stay on the server.** Anything in `ReplicatedStorage` can be read by
+  every client (and exploiters), so the card data lives server-side and the server sends
+  clients a public version of a card (`Cards.ToPublic`: id, name, anime, image, tier) until
+  the game reveals its stats.
 - **Timers live on the server.** The client may show a countdown, but the server decides
   when a phase ends.
 - Each table runs its own match independently; a server will host several tables at once.
@@ -94,8 +110,10 @@ progression, leaderboards.
 
 The cards use characters from **existing anime series**.
 
-All cards live in **`src/shared/Characters.json`** (Rojo turns it into the ModuleScript
-`ReplicatedStorage.Shared.Characters`, which returns the list as a table). Each entry:
+All cards live in **`src/server/Data/Characters.json`**: server only, so players can't read
+the stats (Rojo turns it into the ModuleScript `ServerScriptService.Server.Data.Characters`,
+which returns the list as a table). Use it through `src/server/Data/Cards.luau` (tiers,
+random draws, public card info). Each entry:
 
 ```jsonc
 {
@@ -111,9 +129,14 @@ Balance rules for stats (keep them when adding or editing characters):
 
 - Each stat is **20–100**. Every character has one or two standout stats and at least
   one clear weakness (50 or below), so where a card is placed matters.
-- The stat total sets the tier: **S ≈ 300, A ≈ 270, B ≈ 245, C ≈ 220**.
+- The stat total sets the tier: **S ≈ 300, A ≈ 270, B ≈ 245, C ≈ 220**. The tier is
+  computed from the total (thresholds in `Config.CardTierMinTotals`), not stored per card.
 - No character is the best at everything, and some cheaper cards top a category
   (e.g. Levi and Killua for speed), so the auction stays a real choice.
+
+On screen, every card is drawn by `src/client/UI/CardView.luau` (tier-colored border and
+badge, art or initials while there is no image, name, series, and the stats or "Stats
+hidden"). Change the card's look there only.
 
 Risk to keep in mind: Roblox can remove games or assets for using copyrighted characters
 and art without permission, after a complaint from the rights holder. Keep card data
@@ -127,13 +150,13 @@ Not decided yet. Do not invent answers in code: ask, then record the decision he
 - **Universe vote:** how many cards must a series have to be a vote option (depends on the
   number of cards per match)? Should small series be grouped?
 - **Random draw:** purely random, or a fixed mix of tiers (e.g. at least one S card) so
-  matches are not lopsided? Can the same card appear twice in one match (no, presumably)?
-- **Auction:** how many cards are auctioned per match, and how many does each player end
-  up with? Starting budget? Minimum bid and bid steps? How long does bidding on one card
-  last? Is the auction open (everyone sees bids) or sealed? What happens on a tie, or when
-  nobody bids? Can a player run out of budget before having enough cards?
-- **Cards:** should the tier (S/A/B/C) be shown to players, or set a starting price in
-  the auction? Card art: where it comes from and who uploads it.
+  matches are not lopsided?
+- **Auction:** how many cards are auctioned per match (6 for now, a placeholder in
+  `Config.AuctionCardCount`), and must each player end up with a minimum number (e.g. 4,
+  one per category)? What if a player wins too few? Does money left over matter?
+- **Cards:** when are a card's stats revealed: when the auction ends, at placement, or
+  only in the battle? Should the tier set a starting price in the auction? Card art:
+  where it comes from and who uploads it.
 - **Placement:** one card per category, or several? What happens to cards not placed
   when the 30 seconds run out?
 - **Battle:** how exactly is "strongest deck" calculated (sum of stats, category by

@@ -14,8 +14,10 @@ and the open design questions.
 |----------------------|------------------------------------------------|---------|
 | `src/server/`        | `ServerScriptService.Server`                   | server  |
 | `src/server/Services/` | one ModuleScript per server system           | server  |
+| `src/server/Data/`   | server-only data (card stats): clients can't read it | server  |
 | `src/client/`        | `StarterPlayer.StarterPlayerScripts.Client`    | client  |
 | `src/client/Controllers/` | one ModuleScript per client system        | client  |
+| `src/client/UI/`     | reusable UI pieces (e.g. `CardView`)           | client  |
 | `src/shared/`        | `ReplicatedStorage.Shared`                     | both    |
 | `src/remotes/`       | `ReplicatedStorage.Remotes`                    | both    |
 

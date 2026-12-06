@@ -8,8 +8,13 @@ local loaded = {}
 
 for _, module in Services:GetChildren() do
 	if module:IsA("ModuleScript") then
-		local service = require(module) :: any
-		loaded[module.Name] = service
+		-- pcall: one module failing to load must not stop the others.
+		local ok, result = pcall(require, module)
+		if ok then
+			loaded[module.Name] = result :: any
+		else
+			warn(`[Server] {module.Name} failed to load: {result}`)
+		end
 	end
 end
 
