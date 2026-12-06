@@ -22,8 +22,11 @@ Every match starts with a vote, then follows three phases, in this order.
   card from every series.
 - A universe is a value of the cards' `anime` field, so every card of one series must use
   exactly the same `anime` text.
-- **Options:** Naruto, One Piece, Dragon Ball (the series with 10+ cards) and Multiverse.
-  The list is in `src/shared/Universes.luau`; add a series there once it has enough cards.
+- **Options:** Naruto, One Piece, Dragon Ball and Multiverse. The list is in
+  `src/server/Data/Universes.luau`; add a series there once it has enough cards.
+- **A series needs more than 10 cards** (5 per player × 2) for any bidding to happen;
+  15+ is better. Naruto, One Piece and Dragon Ball have exactly 10 today, so in those
+  universes every card is dealt at random (see the auction) until more are added.
 - Players have **15 seconds** to vote; the vote ends early once everyone has voted.
   Players can change their vote until then.
 - **Most votes wins. A tie is broken at random** between the tied universes. **No votes
@@ -32,11 +35,13 @@ Every match starts with a vote, then follows three phases, in this order.
 
 ### 1. Auction: bid for cards
 
-- The cards up for auction are **drawn at random** from the chosen universe's cards, so
+- **Every player ends the auction with exactly 5 cards.** A player who has 5 is done and
+  can't bid any more.
+- The chosen universe's cards are **shuffled into a deck** and offered from the top, so
   every match is different. No card appears twice in one match.
-- Players are shown cards, each with an anime character on it. While bidding, players see
-  each card's **tier (S/A/B/C) but not its stats**: knowing the characters is part of
-  the game.
+- Players are shown cards, each with an anime character on it. Players see each card's
+  **tier (S/A/B/C) but not its stats**; stats are revealed **only in the battle**.
+  Knowing the characters is part of the game.
 - Every player starts the match with the **same budget: $250M**. (In code all money is
   counted in millions: `250` = $250M.)
 - Cards are auctioned **one at a time**. Bidding on a card lasts **10 seconds**, and the
@@ -46,16 +51,21 @@ Every match starts with a vote, then follows three phases, in this order.
   (e.g. at 5s left, a bid puts it back to 6s).
 - A player can **pass** on a card they don't want; passing is final for that card. You
   can't raise your own winning bid, and the highest bidder can't pass.
-- The card is sold when the timer runs out, or **right away once every other player has
-  passed** (a player who can't afford the smallest raise counts as passed). If both
-  players pass with no bid, the card is discarded and the next one comes up at once.
+- The card is sold when the timer runs out, or **right away once every other player is
+  out** (passed, can't afford the smallest raise, or already has 5 cards). If nobody bids,
+  the card is **discarded for good** and the next one comes up at once.
 - The **highest bid wins the card** and that amount is taken from the winner's budget.
-- After the last card, each player sees the cards they won and the money left.
+- **Dealing:** when only one player is still missing cards, they immediately get the
+  rest **dealt at random, for free**. The same happens to everyone still missing cards
+  when the deck has only just enough cards left to complete every hand.
+- Money is only for this match: everyone starts the next match with $250M again.
+- At the end, each player sees their 5 cards, how many were dealt, and the money left.
 
 ### 2. Placement: build your deck
 
 - Each player gets **30 seconds** to place each of their cards into a **category**:
-  **speed, power, defense, ability** (the same names as the card stats).
+  **strength, speed, durability, ability, IQ** (the same names as the card stats).
+  5 cards and 5 categories: presumably one card per category (to confirm).
 - A card's category decides which of the card's stats counts in the battle.
 
 ### 3. Battle
@@ -121,7 +131,7 @@ random draws, public card info). Each entry:
   "name": "Goku",
   "anime": "Dragon Ball Z / Super",
   "image": "PLACEHOLDER",   // later: the Roblox asset id of the card art
-  "stats": { "speed": 92, "power": 96, "defense": 70, "ability": 40 }
+  "stats": { "strength": 96, "speed": 92, "durability": 70, "ability": 40, "iq": 30 }
 }
 ```
 
@@ -129,8 +139,12 @@ Balance rules for stats (keep them when adding or editing characters):
 
 - Each stat is **20–100**. Every character has one or two standout stats and at least
   one clear weakness (50 or below), so where a card is placed matters.
-- The stat total sets the tier: **S ≈ 300, A ≈ 270, B ≈ 245, C ≈ 220**. The tier is
-  computed from the total (thresholds in `Config.CardTierMinTotals`), not stored per card.
+- The total of the **four fighting stats** (strength, speed, durability, ability) sets
+  the tier: **S ≈ 300, A ≈ 270, B ≈ 245, C ≈ 220**. The tier is computed from that total
+  (thresholds in `Config.CardTierMinTotals`), not stored per card.
+- **IQ does not count toward the tier.** It is a hidden factor: a cheap card can be a top
+  IQ pick (Armin is C tier with 98 IQ), which rewards knowing the characters. Score IQ
+  by popular fan opinion, 20–100 like the other stats.
 - No character is the best at everything, and some cheaper cards top a category
   (e.g. Levi and Killua for speed), so the auction stays a real choice.
 
@@ -147,18 +161,13 @@ and art without permission, after a complaint from the rights holder. Keep card 
 Not decided yet. Do not invent answers in code: ask, then record the decision here.
 
 - **Game name.**
-- **Universe vote:** how many cards must a series have to be a vote option (depends on the
-  number of cards per match)? Should small series be grouped?
-- **Random draw:** purely random, or a fixed mix of tiers (e.g. at least one S card) so
-  matches are not lopsided?
-- **Auction:** how many cards are auctioned per match (6 for now, a placeholder in
-  `Config.AuctionCardCount`), and must each player end up with a minimum number (e.g. 4,
-  one per category)? What if a player wins too few? Does money left over matter?
-- **Cards:** when are a card's stats revealed: when the auction ends, at placement, or
-  only in the battle? Should the tier set a starting price in the auction? Card art:
-  where it comes from and who uploads it.
-- **Placement:** one card per category, or several? What happens to cards not placed
-  when the 30 seconds run out?
+- **Universe vote:** should small series be grouped into one option?
+- **Deck order:** purely random, or arranged (e.g. spread the S cards out) so matches are
+  not lopsided?
+- **Cards:** should the tier set a starting price in the auction? Card art: where it comes
+  from and who uploads it.
+- **Placement:** exactly one card per category (5 cards, 5 categories)? What happens to
+  cards not placed when the 30 seconds run out?
 - **Battle:** how exactly is "strongest deck" calculated (sum of stats, category by
   category, rounds)? Is the battle animated or just a result screen? What happens on a
   draw?

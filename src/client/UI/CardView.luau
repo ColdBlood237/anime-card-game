@@ -5,7 +5,7 @@
 -- Stats are optional: during the auction the server sends no stats (see game.md),
 -- and the card shows "Stats hidden" instead.
 
-export type Stats = { speed: number, power: number, defense: number, ability: number }
+export type Stats = { strength: number, speed: number, durability: number, ability: number, iq: number }
 export type CardInfo = {
 	id: string,
 	name: string,
@@ -32,10 +32,11 @@ local TIER_COLORS: { [string]: Color3 } = {
 	C = Color3.fromRGB(150, 150, 160),
 }
 local STAT_LABELS = {
+	{ key = "strength", short = "STR" },
 	{ key = "speed", short = "SPD" },
-	{ key = "power", short = "POW" },
-	{ key = "defense", short = "DEF" },
+	{ key = "durability", short = "DUR" },
 	{ key = "ability", short = "ABI" },
+	{ key = "iq", short = "IQ" },
 }
 
 local CardView = {}
@@ -129,8 +130,9 @@ local function buildStats(stats: Stats?, parent: Instance)
 	end
 
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromScale(0.48, 0.45)
-	grid.CellPadding = UDim2.fromScale(0.04, 0.1)
+	-- 5 stats: 3 per row, 2 rows.
+	grid.CellSize = UDim2.fromScale(0.31, 0.45)
+	grid.CellPadding = UDim2.fromScale(0.035, 0.1)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = area
 	for index, stat in STAT_LABELS do

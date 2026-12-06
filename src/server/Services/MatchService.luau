@@ -2,8 +2,9 @@
 -- Runs a match at a card table once it is full (TableService starts it).
 -- Built so far (see game.md):
 --   0. Universe vote: players vote, the server picks the universe.
---   1. Auction: the server draws the match's cards at random and auctions them one at a
---      time (Match/Auction.luau). Players see each card's tier, not its stats.
+--   1. Auction: the universe's cards are shuffled and auctioned one at a time until every
+--      player has Config.CardsPerPlayer cards (Match/Auction.luau). Players see each
+--      card's tier, not its stats.
 -- Placement and battle will continue from runMatch.
 --
 -- Clients receive the match state through MatchUpdated and send requests through
@@ -132,14 +133,15 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 		return
 	end
 
+	-- The whole universe, shuffled, is the auction deck.
 	local pool = Cards.GetUniverseCards(if universe then universe.anime else nil)
-	local drawn = Cards.DrawRandom(pool, Config.AuctionCardCount, rng)
-	local auction = Auction.new(match.players, drawn, function(state)
+	local deck = Cards.DrawRandom(pool, #pool, rng)
+	local auction = Auction.new(match.players, deck, function(state)
 		sendToMatch(match, state)
 	end)
 	match.phase = "Auction"
 	match.auction = auction
-	print(`[MatchService] {match.tableModel.Name}: auction started with {#drawn} cards`)
+	print(`[MatchService] {match.tableModel.Name}: auction started, deck of {#deck} cards`)
 
 	if not Auction.Run(auction) or match.ended then
 		return
@@ -147,7 +149,9 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 
 	local summary = Auction.GetSummary(auction)
 	for _, entry in summary do
-		print(`[MatchService] {match.tableModel.Name}: {entry.name} won {#entry.cards} cards, ${entry.budget}M left`)
+		print(
+			`[MatchService] {match.tableModel.Name}: {entry.name} has {#entry.cards} cards ({entry.dealtCount} dealt), ${entry.budget}M left`
+		)
 	end
 	sendToMatch(match, { phase = "AuctionDone", players = summary })
 

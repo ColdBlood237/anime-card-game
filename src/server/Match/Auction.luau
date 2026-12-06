@@ -1,9 +1,15 @@
 --!strict
--- Phase 1, the auction (see game.md). Cards are offered one at a time. Players raise the
--- highest bid by one of Config.BidIncrements or pass. Each card has
--- Config.AuctionBidSeconds; every bid adds Config.AuctionBidExtraSeconds. The card is
--- sold when the timer runs out, or as soon as every other player has passed (or can't
--- afford a raise). The winner pays their bid from their budget.
+-- Phase 1, the auction (see game.md). The chosen universe's cards are shuffled into a
+-- deck and offered one at a time until every player has Config.CardsPerPlayer cards.
+--
+-- On each card, players raise the highest bid by one of Config.BidIncrements or pass.
+-- Each card has Config.AuctionBidSeconds; every bid adds Config.AuctionBidExtraSeconds.
+-- The card is sold when the timer runs out, or as soon as every other player is out
+-- (passed, can't afford a raise, or already has all their cards). The winner pays their
+-- bid. A card nobody bids on is discarded for good.
+--
+-- The rest is dealt at random, for free, when only one player still needs cards, or when
+-- the deck has only just enough cards left to complete everyone's hand.
 --
 -- All money is in millions of dollars. The server decides everything here; Bid and Pass
 -- are requests from clients and are validated.
@@ -15,10 +21,12 @@ type SendFn = (state: { [string]: any }) -> ()
 
 export type Auction = {
 	players: { Player },
-	cards: { Cards.Card },
+	deck: { Cards.Card }, -- cards not offered yet, in random order
 	budgets: { [Player]: number },
 	won: { [Player]: { Cards.Card } },
-	index: number, -- current card
+	dealt: { [Player]: number }, -- how many of a player's cards were dealt, not bought
+	cardNumber: number, -- how many cards have been offered so far
+	card: Cards.Card?, -- the card on offer
 	highestBid: number,
 	highestBidder: Player?,
 	passed: { [Player]: boolean },
@@ -40,21 +48,46 @@ local function isPlayer(auction: Auction, player: Player): boolean
 	return table.find(auction.players, player) ~= nil
 end
 
--- A player who has passed, or can't afford the smallest raise, is out for this card.
+local function cardsNeeded(auction: Auction, player: Player): number
+	return math.max(0, Config.CardsPerPlayer - #auction.won[player])
+end
+
+-- A player who has passed, can't afford the smallest raise, or already has all their
+-- cards is out for this card.
 local function canStillBid(auction: Auction, player: Player): boolean
 	return not auction.passed[player]
 		and player ~= auction.highestBidder
+		and cardsNeeded(auction, player) > 0
 		and auction.budgets[player] >= auction.highestBid + MIN_INCREMENT
 end
 
 -- True when nobody but the highest bidder can still bid: no need to wait for the timer.
 local function isDecided(auction: Auction): boolean
 	for _, player in auction.players do
-		if player ~= auction.highestBidder and canStillBid(auction, player) then
+		if canStillBid(auction, player) then
 			return false
 		end
 	end
 	return true
+end
+
+-- What happens next: "offer" another card, "deal" the rest at random, or "done".
+local function getNextStep(auction: Auction): string
+	local playersMissingCards = 0
+	local totalNeeded = 0
+	for _, player in auction.players do
+		local needed = cardsNeeded(auction, player)
+		if needed > 0 then
+			playersMissingCards += 1
+			totalNeeded += needed
+		end
+	end
+	if totalNeeded == 0 then
+		return "done"
+	elseif playersMissingCards == 1 or #auction.deck <= totalNeeded then
+		return "deal"
+	end
+	return "offer"
 end
 
 local function getPlayerStates(auction: Auction): { { [string]: any } }
@@ -72,18 +105,35 @@ local function getPlayerStates(auction: Auction): { { [string]: any } }
 end
 
 local function sendCardState(auction: Auction)
+	local card = auction.card :: Cards.Card
 	local bidder = auction.highestBidder
 	auction.send({
 		phase = "Auction",
-		cardIndex = auction.index,
-		cardCount = #auction.cards,
-		card = Cards.ToPublic(auction.cards[auction.index]),
+		cardNumber = auction.cardNumber,
+		deckLeft = #auction.deck,
+		card = Cards.ToPublic(card),
 		highestBid = auction.highestBid,
 		highestBidderUserId = if bidder then bidder.UserId else nil,
 		highestBidderName = if bidder then bidder.DisplayName else nil,
 		endsAt = auction.endsAt,
 		players = getPlayerStates(auction),
 	})
+end
+
+-- Gives every player who is missing cards the cards they need, from the top of the
+-- (already shuffled) deck, for free.
+local function dealRemaining(auction: Auction)
+	for _, player in auction.players do
+		for _ = 1, cardsNeeded(auction, player) do
+			local card = table.remove(auction.deck, 1)
+			if not card then
+				warn("[Auction] the deck ran out before every player had their cards")
+				return
+			end
+			table.insert(auction.won[player], card)
+			auction.dealt[player] += 1
+		end
+	end
 end
 
 function Auction.Bid(auction: Auction, player: Player, increment: unknown)
@@ -94,6 +144,9 @@ function Auction.Bid(auction: Auction, player: Player, increment: unknown)
 		return
 	end
 	if not isPlayer(auction, player) or auction.passed[player] or player == auction.highestBidder then
+		return
+	end
+	if cardsNeeded(auction, player) == 0 then
 		return
 	end
 	local newBid = auction.highestBid + increment
@@ -118,19 +171,24 @@ function Auction.Pass(auction: Auction, player: Player)
 	sendCardState(auction)
 end
 
-function Auction.new(players: { Player }, cards: { Cards.Card }, send: SendFn): Auction
+-- `deck` is the universe's cards in random order.
+function Auction.new(players: { Player }, deck: { Cards.Card }, send: SendFn): Auction
 	local budgets = {}
 	local won = {}
+	local dealt = {}
 	for _, player in players do
 		budgets[player] = Config.StartingBudget
 		won[player] = {}
+		dealt[player] = 0
 	end
 	return {
 		players = table.clone(players),
-		cards = cards,
+		deck = table.clone(deck),
 		budgets = budgets,
 		won = won,
-		index = 0,
+		dealt = dealt,
+		cardNumber = 0,
+		card = nil,
 		highestBid = 0,
 		highestBidder = nil,
 		passed = {},
@@ -141,11 +199,13 @@ function Auction.new(players: { Player }, cards: { Cards.Card }, send: SendFn): 
 	}
 end
 
--- Runs the whole auction; yields until every card is sold or skipped.
+-- Runs the whole auction; yields until every player has their cards.
 -- Returns false if the auction was stopped (match cancelled).
 function Auction.Run(auction: Auction): boolean
-	for index, card in auction.cards do
-		auction.index = index
+	while getNextStep(auction) == "offer" do
+		local card = table.remove(auction.deck, 1) :: Cards.Card
+		auction.cardNumber += 1
+		auction.card = card
 		auction.highestBid = 0
 		auction.highestBidder = nil
 		auction.passed = {}
@@ -168,13 +228,13 @@ function Auction.Run(auction: Auction): boolean
 		end
 		auction.send({
 			phase = "AuctionSold",
-			cardIndex = index,
-			cardCount = #auction.cards,
+			cardNumber = auction.cardNumber,
 			card = Cards.ToPublic(card),
 			price = auction.highestBid,
 			winnerUserId = if winner then winner.UserId else nil,
 			winnerName = if winner then winner.DisplayName else nil,
 			players = getPlayerStates(auction),
+			continues = getNextStep(auction) == "offer",
 		})
 
 		task.wait(Config.AuctionSoldSeconds)
@@ -182,10 +242,15 @@ function Auction.Run(auction: Auction): boolean
 			return false
 		end
 	end
+
+	if getNextStep(auction) == "deal" then
+		dealRemaining(auction)
+	end
 	return true
 end
 
--- The end-of-auction summary: each player's budget left and the cards they won.
+-- The end-of-auction summary: each player's budget left, the cards they own, and how
+-- many of those were dealt for free.
 function Auction.GetSummary(auction: Auction): { { [string]: any } }
 	local summary = {}
 	for _, player in auction.players do
@@ -198,6 +263,7 @@ function Auction.GetSummary(auction: Auction): { { [string]: any } }
 			name = player.DisplayName,
 			budget = auction.budgets[player],
 			cards = cards,
+			dealtCount = auction.dealt[player],
 		})
 	end
 	return summary
