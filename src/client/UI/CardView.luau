@@ -8,11 +8,13 @@
 local Categories = require(game:GetService("ReplicatedStorage").Shared.Categories)
 
 export type Stats = { strength: number, speed: number, durability: number, ability: number, iq: number }
+export type ImageRect = { x: number, y: number, size: number }
 export type CardInfo = {
 	id: string,
 	name: string,
 	anime: string,
 	image: string,
+	imageRect: ImageRect?,
 	tier: string,
 	stats: Stats?,
 }
@@ -35,6 +37,10 @@ local TIER_COLORS: { [string]: Color3 } = {
 }
 
 local CardView = {}
+
+function CardView.GetTierColor(tier: string): Color3
+	return TIER_COLORS[tier] or TIER_COLORS.C
+end
 
 local function addCorner(parent: Instance, scale: number)
 	local corner = Instance.new("UICorner")
@@ -69,15 +75,20 @@ local function getInitials(name: string): string
 	return letters[1] .. letters[#letters]
 end
 
-local function buildArt(card: CardInfo, tierColor: Color3, parent: Instance)
+-- Used by the auction's square portrait and the full card.
+function CardView.CreatePortrait(card: CardInfo): Frame
 	local art = Instance.new("Frame")
 	art.Name = "Art"
-	art.Position = UDim2.fromScale(0.06, 0.045)
-	art.Size = UDim2.fromScale(0.88, 0.52)
 	art.BackgroundColor3 = COLORS.art
 	art.ClipsDescendants = true
-	art.Parent = parent
 	addCorner(art, 0.06)
+
+	local initials = makeLabel(art, "Initials", Enum.Font.GothamBlack, CardView.GetTierColor(card.tier))
+	initials.AnchorPoint = Vector2.new(0.5, 0.5)
+	initials.Position = UDim2.fromScale(0.5, 0.5)
+	initials.Size = UDim2.fromScale(0.7, 0.45)
+	initials.TextTransparency = 0.25
+	initials.Text = getInitials(card.name)
 
 	if card.image ~= "" and card.image ~= PLACEHOLDER_IMAGE then
 		local image = Instance.new("ImageLabel")
@@ -86,15 +97,22 @@ local function buildArt(card: CardInfo, tierColor: Color3, parent: Instance)
 		image.Size = UDim2.fromScale(1, 1)
 		image.ScaleType = Enum.ScaleType.Crop
 		image.Image = card.image
+		local imageRect = card.imageRect
+		if imageRect then
+			image.ImageRectOffset = Vector2.new(imageRect.x, imageRect.y)
+			image.ImageRectSize = Vector2.new(imageRect.size, imageRect.size)
+		end
+		addCorner(image, 0.06)
 		image.Parent = art
-	else
-		local initials = makeLabel(art, "Initials", Enum.Font.GothamBlack, tierColor)
-		initials.AnchorPoint = Vector2.new(0.5, 0.5)
-		initials.Position = UDim2.fromScale(0.5, 0.5)
-		initials.Size = UDim2.fromScale(0.7, 0.45)
-		initials.TextTransparency = 0.25
-		initials.Text = getInitials(card.name)
 	end
+	return art
+end
+
+local function buildArt(card: CardInfo, tierColor: Color3, parent: Instance)
+	local art = CardView.CreatePortrait(card)
+	art.Position = UDim2.fromScale(0.06, 0.045)
+	art.Size = UDim2.fromScale(0.88, 0.52)
+	art.Parent = parent
 
 	local badge = Instance.new("Frame")
 	badge.Name = "TierBadge"
@@ -125,12 +143,10 @@ local function buildStats(stats: Stats?, parent: Instance)
 	end
 
 	local grid = Instance.new("UIGridLayout")
-	-- 5 stats: 3 per row, 2 rows.
 	grid.CellSize = UDim2.fromScale(0.31, 0.45)
 	grid.CellPadding = UDim2.fromScale(0.035, 0.1)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = area
-	-- One stat per category, same order and short names as the categories.
 	for index, stat in Categories do
 		local value = (stats :: any)[stat.id] :: number
 		local label = makeLabel(area, stat.short, Enum.Font.GothamBold, COLORS.text)
@@ -141,7 +157,7 @@ end
 
 -- Returns a card Frame that fills its parent's width or height, keeping card proportions.
 function CardView.Create(card: CardInfo): Frame
-	local tierColor = TIER_COLORS[card.tier] or TIER_COLORS.C
+	local tierColor = CardView.GetTierColor(card.tier)
 
 	local frame = Instance.new("Frame")
 	frame.Name = card.id

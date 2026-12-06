@@ -13,20 +13,31 @@ place each card they won into a stat category, then battle: the strongest deck w
 
 ## The match (core loop)
 
-Every match starts with a vote, then follows three phases, in this order.
+The target match starts with a universe vote, then goes through auction, placement and
+battle. The current build runs through the final placement lineup. Battle is
+still to be implemented.
 
 ### 0. Universe vote
 
 - Before the match, the players at the table **vote for the universe** the cards come from:
-  a single series (e.g. **Naruto**, **Dragon Ball**) or **Multiverse**, which uses every
+  a single series (e.g. **One Piece**, **Demon Slayer**) or **Multiverse**, which uses every
   card from every series.
 - A universe is a value of the cards' `anime` field, so every card of one series must use
   exactly the same `anime` text.
-- **Options:** Naruto, One Piece, Dragon Ball and Multiverse. The list is in
-  `src/server/Data/Universes.luau`; add a series there once it has enough cards.
-- **A series needs more than 10 cards** (5 per player × 2) for any bidding to happen;
-  15+ is better. Naruto, One Piece and Dragon Ball have exactly 10 today, so in those
-  universes every card is dealt at random (see the auction) until more are added.
+- **Standalone options**, in menu order: Attack on Titan, Demon Slayer, Jujutsu Kaisen,
+  My Hero Academia, Hunter x Hunter, One Punch Man, One Piece, Tokyo Ghoul,
+  Fullmetal Alchemist: Brotherhood, and Sword Art Online. The list is based on
+  AniList popularity for the anime entries represented in the roster. Each of these
+  series has ten characters.
+- **Multiverse** is preselected and draws from the full roster of 143 characters.
+  Its highlight is a default selection. The server counts explicit votes.
+- Universe tiles use title artwork from [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Logos_of_anime_by_name),
+  [Aniplex](https://aniplexusa.com/pdf/PR_030719_DemonSlayer_Premiere.pdf),
+  [TOPpng](https://toppng.com/show_download/189587/qrirpls-boku-no-hero-academia-logo),
+  [The Movie Database](https://www.themoviedb.org/tv/31911-fullmetal-alchemist-brotherhood/images/logos)
+  and [SeekLogo](https://seeklogo.com/vector-logo/491187/sword-art-online). Multiverse
+  uses its own badge. The client maps each universe ID to a tile on the Roblox
+  image sheet. The tiles display artwork and vote status.
 - Players have **15 seconds** to vote; the vote ends early once everyone has voted.
   Players can change their vote until then.
 - **Most votes wins. A tie is broken at random** between the tied universes. **No votes
@@ -35,31 +46,34 @@ Every match starts with a vote, then follows three phases, in this order.
 
 ### 1. Auction: bid for cards
 
-- **Every player ends the auction with exactly 5 cards.** A player who has 5 is done and
-  can't bid any more.
-- The chosen universe's cards are **shuffled into a deck** and offered from the top, so
-  every match is different. No card appears twice in one match.
-- Players are shown cards, each with an anime character on it. Players see each card's
-  **tier (S/A/B/C) but not its stats**; stats are revealed **only in the battle**.
-  Knowing the characters is part of the game.
+- The chosen pool is shuffled and offered one character at a time until both players have
+  **five distinct characters** or every character in the pool has been offered.
+- Players are shown cards, each with an anime character on it. While bidding, players see
+  each card's **tier (S/A/B/C) but not its stats**. The stats stay hidden through placement and are intended to be revealed
+  during battle.
 - Every player starts the match with the **same budget: $250M**. (In code all money is
   counted in millions: `250` = $250M.)
 - Cards are auctioned **one at a time**. Bidding on a card lasts **10 seconds**, and the
   bids are open: everyone sees the current bid and who made it.
-- A bid **raises** the current highest bid by **$1M, $2M, $5M, $10M, $25M or $100M** (the
+- A bid **raises** the current highest bid by **$1M, $5M, $10M, $25M or $50M** (the
   first bid on a card is just the amount). Every bid **adds 1 second** to the timer
   (e.g. at 5s left, a bid puts it back to 6s).
 - A player can **pass** on a card they don't want; passing is final for that card. You
   can't raise your own winning bid, and the highest bidder can't pass.
-- The card is sold when the timer runs out, or **right away once every other player is
-  out** (passed, can't afford the smallest raise, or already has 5 cards). If nobody bids,
-  the card is **discarded for good** and the next one comes up at once.
+- The card is sold when the timer runs out, or **right away once every other player has
+  passed** (a player who can't afford the smallest raise counts as passed). If both
+  players pass with no bid, the unsold card is set aside and the next one comes up.
 - The **highest bid wins the card** and that amount is taken from the winner's budget.
-- **Dealing:** when only one player is still missing cards, they immediately get the
-  rest **dealt at random, for free**. The same happens to everyone still missing cards
-  when the deck has only just enough cards left to complete every hand.
-- Money is only for this match: everyone starts the next match with $250M again.
-- At the end, each player sees their 5 cards, how many were dealt, and the money left.
+  A player stops bidding at five cards. Bids must leave **$1M for each slot that
+  would still be empty after the purchase**.
+- After every character in the pool has been offered, any empty team slots are filled
+  from the shuffled unsold cards at **$1M each**. A character can only go to one team.
+- The auction HUD puts the current lot and timer at the top and the raise buttons
+  and Pass control at the bottom. Each raise button shows its resulting bid total.
+- Both players can see their five team slots and the opponent's. As each card is sold
+  or assigned, its portrait and name fill a slot. Wide screens show the teams on
+  opposite sides. On short screens, **Cards Won** opens both teams. The auction
+  summary shows both rosters and remaining budgets.
 
 ### 2. Placement: build your deck
 
@@ -115,14 +129,16 @@ progression, leaderboards.
   or sees cards before the server reveals them.
 - **Hidden stats stay on the server.** Anything in `ReplicatedStorage` can be read by
   every client (and exploiters), so the card data lives server-side and the server sends
-  clients a public version of a card (`Cards.ToPublic`: id, name, anime, image, tier) until
-  the game reveals its stats.
+  clients a public version of a card (`Cards.ToPublic`: id, name, anime, image,
+  imageRect when present, and tier) until the game reveals its stats.
 - **Timers live on the server.** The client may show a countdown, but the server decides
   when a phase ends.
 - Each table runs its own match independently; a server will host several tables at once.
 - If a player leaves mid-match, the server must end or resolve the match cleanly (see
   open questions).
-- Tuning numbers (budget, timers, card count, stats) go in `src/shared/Config.luau`.
+- Match tuning (budget, timers, team size, bid increments, auto-fill price and tier
+  thresholds) lives in `src/shared/Config.luau`. Character stats live in
+  `src/server/Data/Characters.json`.
 
 ## Characters and art
 
@@ -138,7 +154,8 @@ random draws, public card info). Each entry:
   "id": "db-01",            // unique, never reuse or rename: saved data may point to it
   "name": "Goku",
   "anime": "Dragon Ball Z / Super",
-  "image": "PLACEHOLDER",   // later: the Roblox asset id of the card art
+  "image": "rbxassetid://78294095386785",
+  "imageRect": { "x": 2, "y": 2, "size": 224 },
   "stats": { "strength": 96, "speed": 92, "durability": 70, "ability": 40, "iq": 30 }
 }
 ```
@@ -147,18 +164,21 @@ Balance rules for stats (keep them when adding or editing characters):
 
 - Each stat is **20–100**. Every character has one or two standout stats and at least
   one clear weakness (50 or below), so where a card is placed matters.
-- The total of the **four fighting stats** (strength, speed, durability, ability) sets
-  the tier: **S ≈ 300, A ≈ 270, B ≈ 245, C ≈ 220**. The tier is computed from that total
-  (thresholds in `Config.CardTierMinTotals`), not stored per card.
-- **IQ does not count toward the tier.** It is a hidden factor: a cheap card can be a top
-  IQ pick (Armin is C tier with 98 IQ), which rewards knowing the characters. Score IQ
-  by popular fan opinion, 20–100 like the other stats.
+- The total of strength, speed, durability, and ability sets the tier: **S ≥ 285, A ≥ 258, B ≥ 233, otherwise C**.
+  IQ stays hidden and does not count toward the tier. The thresholds live in
+  `Config.CardTierMinTotals`.
 - No character is the best at everything, and some cheaper cards top a category
   (e.g. Levi and Killua for speed), so the auction stays a real choice.
 
-On screen, every card is drawn by `src/client/UI/CardView.luau` (tier-colored border and
-badge, art or initials while there is no image, name, series, and the stats or "Stats
-hidden"). Change the card's look there only.
+The [Figma portrait gallery](https://www.figma.com/design/6HInjqKNp2KWavmNgjeGJw?node-id=11-2)
+holds the individually exportable 224 × 224 character portraits. Roblox packs portraits
+into image sheets. The `imageRect` field identifies the square to display on a sheet,
+with `x` and `y` measured in pixels from its top-left corner. For an individual Roblox
+image, omit `imageRect`. Use `CardView.CreatePortrait` to render either format.
+
+The match screens live in `src/client/UI/UniverseView.luau`,
+`src/client/UI/AuctionView.luau`, and `src/client/UI/PurchaseView.luau`. The client
+`MatchController` routes server updates to those views.
 
 Risk to keep in mind: Roblox can remove games or assets for using copyrighted characters
 and art without permission, after a complaint from the rights holder. Keep card data
@@ -169,11 +189,10 @@ and art without permission, after a complaint from the rights holder. Keep card 
 Not decided yet. Do not invent answers in code: ask, then record the decision here.
 
 - **Game name.**
-- **Universe vote:** should small series be grouped into one option?
-- **Deck order:** purely random, or arranged (e.g. spread the S cards out) so matches are
-  not lopsided?
-- **Cards:** should the tier set a starting price in the auction? Card art: where it comes
-  from and who uploads it.
+- **Random draw:** purely random, or a fixed mix of tiers (e.g. at least one S card) so
+  matches are not lopsided?
+- **Auction:** does money left over matter after the auction?
+- **Cards:** should the tier set a starting price in the auction?
 - **Battle:** how exactly is "strongest deck" calculated (sum of stats, category by
   category, rounds)? Is the battle animated or just a result screen? What happens on a
   draw?

@@ -1,8 +1,5 @@
 --!strict
--- The universes players can vote for before a match (see game.md, "Universe vote").
--- `anime` must match the "anime" field of the cards in Characters.json exactly;
--- nil means Multiverse: every card. Add a series here once it has enough cards.
-
+-- The vote offers ten standalone series and the combined card pool.
 local Cards = require(script.Parent.Cards)
 
 export type Universe = {
@@ -13,19 +10,41 @@ export type Universe = {
 }
 
 local MULTIVERSE_ID = "multiverse"
-
-local list: { Universe } = {
-	{ id = "naruto", name = "Naruto", anime = "Naruto Shippuden", cardCount = 0 },
-	{ id = "onepiece", name = "One Piece", anime = "One Piece", cardCount = 0 },
-	{ id = "dragonball", name = "Dragon Ball", anime = "Dragon Ball Z / Super", cardCount = 0 },
-	{ id = MULTIVERSE_ID, name = "Multiverse", anime = nil, cardCount = 0 },
+-- AniList popularity for the anime entries represented by these roster series.
+local ranked: { { name: string, anime: string, id: string? } } = {
+	{ name = "Attack on Titan", anime = "Attack on Titan" },
+	{ name = "Demon Slayer", anime = "Demon Slayer" },
+	{ name = "Jujutsu Kaisen", anime = "Jujutsu Kaisen" },
+	{ name = "My Hero Academia", anime = "My Hero Academia" },
+	{ name = "Hunter x Hunter", anime = "Hunter x Hunter" },
+	{ name = "One Punch Man", anime = "One Punch Man" },
+	{ name = "One Piece", anime = "One Piece", id = "onepiece" },
+	{ name = "Tokyo Ghoul", anime = "Tokyo Ghoul" },
+	{ name = "Fullmetal Alchemist: Brotherhood", anime = "Fullmetal Alchemist: Brotherhood" },
+	{ name = "Sword Art Online", anime = "Sword Art Online" },
 }
 
+local allCards = Cards.GetUniverseCards(nil)
+local counts: { [string]: number } = {}
+for _, card in allCards do
+	counts[card.anime] = (counts[card.anime] or 0) + 1
+end
+
+local list: { Universe } = {
+	{ id = MULTIVERSE_ID, name = "Multiverse", anime = nil, cardCount = #allCards },
+}
+for _, option in ranked do
+	table.insert(list, {
+		id = option.id or ("anime:" .. option.anime),
+		name = option.name,
+		anime = option.anime,
+		cardCount = counts[option.anime] or 0,
+	})
+end
+
+local byId: { [string]: Universe } = {}
 for _, universe in list do
-	universe.cardCount = #Cards.GetUniverseCards(universe.anime)
-	if universe.cardCount == 0 then
-		warn(`[Universes] "{universe.name}" has no cards: check its anime name`)
-	end
+	byId[universe.id] = universe
 end
 
 local Universes = {
@@ -34,12 +53,7 @@ local Universes = {
 }
 
 function Universes.Get(id: string): Universe?
-	for _, universe in list do
-		if universe.id == id then
-			return universe
-		end
-	end
-	return nil
+	return byId[id]
 end
 
 return Universes

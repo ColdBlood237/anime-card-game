@@ -3,1222 +3,2574 @@
     "id": "db-01",
     "name": "Goku",
     "anime": "Dragon Ball Z / Super",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 96,
       "speed": 92,
       "durability": 70,
       "ability": 40,
       "iq": 30
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "db-02",
     "name": "Vegeta",
     "anime": "Dragon Ball Z / Super",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 92,
       "speed": 85,
       "durability": 60,
       "ability": 35,
       "iq": 60
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "db-03",
     "name": "Gohan",
     "anime": "Dragon Ball Z / Super",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 94,
       "speed": 80,
       "durability": 62,
       "ability": 34,
       "iq": 75
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "db-04",
     "name": "Frieza",
     "anime": "Dragon Ball Z / Super",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 93,
       "speed": 82,
       "durability": 62,
       "ability": 33,
       "iq": 75
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "db-05",
     "name": "Beerus",
     "anime": "Dragon Ball Z / Super",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 96,
       "speed": 88,
       "durability": 76,
       "ability": 40,
       "iq": 60
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "db-06",
     "name": "Krillin",
     "anime": "Dragon Ball Z / Super",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 70,
       "speed": 75,
       "durability": 40,
       "ability": 35,
       "iq": 55
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "db-07",
     "name": "Jiren",
     "anime": "Dragon Ball Z / Super",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 98,
       "speed": 88,
       "durability": 90,
       "ability": 22,
       "iq": 45
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "db-08",
     "name": "Broly",
     "anime": "Dragon Ball Z / Super",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 98,
       "speed": 75,
       "durability": 70,
       "ability": 27,
       "iq": 25
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "db-09",
     "name": "Cell",
     "anime": "Dragon Ball Z / Super",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 80,
       "speed": 60,
       "durability": 70,
       "ability": 35,
       "iq": 70
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "db-10",
     "name": "Piccolo",
     "anime": "Dragon Ball Z / Super",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 70,
       "speed": 60,
       "durability": 35,
       "ability": 80,
       "iq": 80
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "opm-01",
     "name": "Saitama",
     "anime": "One Punch Man",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 100,
       "speed": 85,
       "durability": 90,
       "ability": 20,
       "iq": 35
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "opm-02",
     "name": "Genos",
     "anime": "One Punch Man",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 80,
       "speed": 80,
       "durability": 30,
       "ability": 55,
       "iq": 60
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "opm-03",
     "name": "Garou (Cosmic Fear)",
     "anime": "One Punch Man",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 95,
       "speed": 90,
       "durability": 85,
       "ability": 28,
       "iq": 65
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "opm-04",
     "name": "Tatsumaki",
     "anime": "One Punch Man",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 85,
       "speed": 45,
       "durability": 70,
       "ability": 98,
       "iq": 55
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "opm-05",
     "name": "Speed-o'-Sound Sonic",
     "anime": "One Punch Man",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 55,
       "speed": 97,
       "durability": 30,
       "ability": 38,
       "iq": 50
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "nar-01",
     "name": "Naruto Uzumaki",
     "anime": "Naruto Shippuden",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://78294095386785",
     "stats": {
       "strength": 85,
       "speed": 30,
       "durability": 80,
       "ability": 75,
       "iq": 35
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "nar-02",
     "name": "Sasuke Uchiha",
     "anime": "Naruto Shippuden",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 65,
       "speed": 85,
       "durability": 30,
       "ability": 90,
       "iq": 75
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "nar-03",
     "name": "Madara Uchiha",
     "anime": "Naruto Shippuden",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 88,
       "speed": 45,
       "durability": 75,
       "ability": 92,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "nar-04",
     "name": "Itachi Uchiha",
     "anime": "Naruto Shippuden",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 50,
       "speed": 78,
       "durability": 45,
       "ability": 97,
       "iq": 95
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "nar-05",
     "name": "Kakashi Hatake",
     "anime": "Naruto Shippuden",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 60,
       "speed": 75,
       "durability": 30,
       "ability": 80,
       "iq": 88
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "nar-06",
     "name": "Minato Namikaze",
     "anime": "Naruto Shippuden",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 65,
       "speed": 98,
       "durability": 35,
       "ability": 72,
       "iq": 90
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "nar-07",
     "name": "Rock Lee",
     "anime": "Naruto Shippuden",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 80,
       "speed": 85,
       "durability": 40,
       "ability": 40,
       "iq": 30
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "nar-08",
     "name": "Gaara",
     "anime": "Naruto Shippuden",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 70,
       "speed": 30,
       "durability": 95,
       "ability": 50,
       "iq": 65
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "nar-09",
     "name": "Jiraiya",
     "anime": "Naruto Shippuden",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 75,
       "speed": 55,
       "durability": 35,
       "ability": 80,
       "iq": 80
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "nar-10",
     "name": "Sakura Haruno",
     "anime": "Naruto Shippuden",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 80,
       "speed": 45,
       "durability": 70,
       "ability": 25,
       "iq": 75
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "op-01",
     "name": "Monkey D. Luffy",
     "anime": "One Piece",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 90,
       "speed": 40,
       "durability": 85,
       "ability": 55,
       "iq": 25
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "op-02",
     "name": "Roronoa Zoro",
     "anime": "One Piece",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 85,
       "speed": 60,
       "durability": 75,
       "ability": 25,
       "iq": 30
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "op-03",
     "name": "Kaido",
     "anime": "One Piece",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 95,
       "speed": 35,
       "durability": 98,
       "ability": 40,
       "iq": 50
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "op-04",
     "name": "Shanks",
     "anime": "One Piece",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 95,
       "speed": 85,
       "durability": 70,
       "ability": 48,
       "iq": 80
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "op-05",
     "name": "Whitebeard",
     "anime": "One Piece",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 98,
       "speed": 35,
       "durability": 85,
       "ability": 80,
       "iq": 75
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "op-06",
     "name": "Sanji",
     "anime": "One Piece",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 88,
       "speed": 90,
       "durability": 57,
       "ability": 35,
       "iq": 60
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "op-07",
     "name": "Trafalgar Law",
     "anime": "One Piece",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://114223265931003",
     "stats": {
       "strength": 70,
       "speed": 60,
       "durability": 30,
       "ability": 85,
       "iq": 88
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "op-08",
     "name": "Boa Hancock",
     "anime": "One Piece",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 75,
       "speed": 70,
       "durability": 40,
       "ability": 60,
       "iq": 55
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "op-09",
     "name": "Usopp",
     "anime": "One Piece",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 45,
       "speed": 55,
       "durability": 35,
       "ability": 85,
       "iq": 65
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "op-10",
     "name": "Nami",
     "anime": "One Piece",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 35,
       "speed": 65,
       "durability": 30,
       "ability": 90,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "bl-01",
     "name": "Ichigo Kurosaki",
     "anime": "Bleach",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 88,
       "speed": 92,
       "durability": 55,
       "ability": 35,
       "iq": 45
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "bl-02",
     "name": "Sosuke Aizen",
     "anime": "Bleach",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 70,
       "speed": 75,
       "durability": 55,
       "ability": 98,
       "iq": 100
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "bl-03",
     "name": "Yhwach",
     "anime": "Bleach",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 85,
       "speed": 70,
       "durability": 47,
       "ability": 98,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "bl-04",
     "name": "Byakuya Kuchiki",
     "anime": "Bleach",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 75,
       "speed": 85,
       "durability": 50,
       "ability": 60,
       "iq": 75
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "bl-05",
     "name": "Kenpachi Zaraki",
     "anime": "Bleach",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 98,
       "speed": 60,
       "durability": 85,
       "ability": 25,
       "iq": 25
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "bl-06",
     "name": "Toshiro Hitsugaya",
     "anime": "Bleach",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 65,
       "speed": 80,
       "durability": 30,
       "ability": 70,
       "iq": 80
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "bl-07",
     "name": "Orihime Inoue",
     "anime": "Bleach",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 30,
       "speed": 35,
       "durability": 70,
       "ability": 85,
       "iq": 45
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "bl-08",
     "name": "Uryu Ishida",
     "anime": "Bleach",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 70,
       "speed": 75,
       "durability": 30,
       "ability": 45,
       "iq": 80
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "jjk-01",
     "name": "Satoru Gojo",
     "anime": "Jujutsu Kaisen",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 40,
       "speed": 70,
       "durability": 97,
       "ability": 90,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "jjk-02",
     "name": "Ryomen Sukuna",
     "anime": "Jujutsu Kaisen",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 90,
       "speed": 70,
       "durability": 45,
       "ability": 95,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "jjk-03",
     "name": "Yuji Itadori",
     "anime": "Jujutsu Kaisen",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 88,
       "speed": 75,
       "durability": 60,
       "ability": 22,
       "iq": 40
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "jjk-04",
     "name": "Megumi Fushiguro",
     "anime": "Jujutsu Kaisen",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 55,
       "speed": 60,
       "durability": 35,
       "ability": 95,
       "iq": 78
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "jjk-05",
     "name": "Toji Fushiguro",
     "anime": "Jujutsu Kaisen",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://112104166804839",
     "stats": {
       "strength": 92,
       "speed": 95,
       "durability": 58,
       "ability": 25,
       "iq": 80
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "jjk-06",
     "name": "Maki Zenin",
     "anime": "Jujutsu Kaisen",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 85,
       "speed": 90,
       "durability": 50,
       "ability": 20,
       "iq": 60
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "jjk-07",
     "name": "Nobara Kugisaki",
     "anime": "Jujutsu Kaisen",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 60,
       "speed": 55,
       "durability": 30,
       "ability": 75,
       "iq": 55
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "aot-01",
     "name": "Eren Yeager",
     "anime": "Attack on Titan",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 85,
       "speed": 25,
       "durability": 85,
       "ability": 50,
       "iq": 65
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "aot-02",
     "name": "Levi Ackerman",
     "anime": "Attack on Titan",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 60,
       "speed": 95,
       "durability": 30,
       "ability": 35,
       "iq": 75
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "aot-03",
     "name": "Mikasa Ackerman",
     "anime": "Attack on Titan",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 75,
       "speed": 85,
       "durability": 40,
       "ability": 45,
       "iq": 60
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "aot-04",
     "name": "Armin Arlert",
     "anime": "Attack on Titan",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 85,
       "speed": 30,
       "durability": 70,
       "ability": 35,
       "iq": 98
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "ds-01",
     "name": "Tanjiro Kamado",
     "anime": "Demon Slayer",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 50,
       "speed": 65,
       "durability": 30,
       "ability": 75,
       "iq": 55
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "ds-02",
     "name": "Yoriichi Tsugikuni",
     "anime": "Demon Slayer",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 85,
       "speed": 95,
       "durability": 30,
       "ability": 60,
       "iq": 70
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "ds-03",
     "name": "Muzan Kibutsuji",
     "anime": "Demon Slayer",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 75,
       "speed": 85,
       "durability": 95,
       "ability": 45,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "ds-04",
     "name": "Kyojuro Rengoku",
     "anime": "Demon Slayer",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 85,
       "speed": 80,
       "durability": 45,
       "ability": 35,
       "iq": 55
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "ds-05",
     "name": "Inosuke Hashibira",
     "anime": "Demon Slayer",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 70,
       "speed": 80,
       "durability": 45,
       "ability": 25,
       "iq": 20
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "ds-06",
     "name": "Zenitsu Agatsuma",
     "anime": "Demon Slayer",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 70,
       "speed": 98,
       "durability": 25,
       "ability": 27,
       "iq": 35
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "ds-07",
     "name": "Shinobu Kocho",
     "anime": "Demon Slayer",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 30,
       "speed": 90,
       "durability": 25,
       "ability": 75,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "hxh-01",
     "name": "Gon Freecss (Adult)",
     "anime": "Hunter x Hunter",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 98,
       "speed": 70,
       "durability": 60,
       "ability": 40,
       "iq": 35
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "hxh-02",
     "name": "Killua Zoldyck",
     "anime": "Hunter x Hunter",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 45,
       "speed": 95,
       "durability": 35,
       "ability": 70,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "hxh-03",
     "name": "Meruem",
     "anime": "Hunter x Hunter",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://135709632516647",
     "stats": {
       "strength": 95,
       "speed": 75,
       "durability": 88,
       "ability": 40,
       "iq": 98
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "hxh-04",
     "name": "Hisoka Morow",
     "anime": "Hunter x Hunter",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 75,
       "speed": 70,
       "durability": 40,
       "ability": 60,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "hxh-05",
     "name": "Isaac Netero",
     "anime": "Hunter x Hunter",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 85,
       "speed": 97,
       "durability": 45,
       "ability": 43,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "hxh-06",
     "name": "Kurapika",
     "anime": "Hunter x Hunter",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 60,
       "speed": 70,
       "durability": 30,
       "ability": 85,
       "iq": 92
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "hxh-07",
     "name": "Leorio Paradinight",
     "anime": "Hunter x Hunter",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 60,
       "speed": 50,
       "durability": 60,
       "ability": 50,
       "iq": 70
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "mha-01",
     "name": "Izuku Midoriya (Deku)",
     "anime": "My Hero Academia",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 88,
       "speed": 75,
       "durability": 32,
       "ability": 50,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "mha-02",
     "name": "All Might",
     "anime": "My Hero Academia",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 95,
       "speed": 60,
       "durability": 70,
       "ability": 20,
       "iq": 60
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "mha-03",
     "name": "All For One",
     "anime": "My Hero Academia",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 85,
       "speed": 45,
       "durability": 40,
       "ability": 98,
       "iq": 95
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "mha-04",
     "name": "Katsuki Bakugo",
     "anime": "My Hero Academia",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 88,
       "speed": 80,
       "durability": 32,
       "ability": 45,
       "iq": 80
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "mha-05",
     "name": "Shoto Todoroki",
     "anime": "My Hero Academia",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 75,
       "speed": 60,
       "durability": 30,
       "ability": 80,
       "iq": 75
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "mha-06",
     "name": "Ochaco Uraraka",
     "anime": "My Hero Academia",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 40,
       "speed": 55,
       "durability": 35,
       "ability": 90,
       "iq": 60
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "mp-01",
     "name": "Shigeo Kageyama (Mob)",
     "anime": "Mob Psycho 100",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 90,
       "speed": 40,
       "durability": 70,
       "ability": 98,
       "iq": 60
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "fma-01",
     "name": "Edward Elric",
     "anime": "Fullmetal Alchemist: Brotherhood",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 45,
       "speed": 35,
       "durability": 50,
       "ability": 90,
       "iq": 92
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "fma-02",
     "name": "Roy Mustang",
     "anime": "Fullmetal Alchemist: Brotherhood",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 80,
       "speed": 40,
       "durability": 30,
       "ability": 95,
       "iq": 88
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "fma-03",
     "name": "Alphonse Elric",
     "anime": "Fullmetal Alchemist: Brotherhood",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 65,
       "speed": 40,
       "durability": 90,
       "ability": 25,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "jojo-01",
     "name": "Jotaro Kujo",
     "anime": "JoJo's Bizarre Adventure",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 75,
       "speed": 60,
       "durability": 25,
       "ability": 85,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "jojo-02",
     "name": "Giorno Giovanna",
     "anime": "JoJo's Bizarre Adventure",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://108846772834975",
     "stats": {
       "strength": 40,
       "speed": 60,
       "durability": 70,
       "ability": 98,
       "iq": 90
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "jojo-03",
     "name": "DIO",
     "anime": "JoJo's Bizarre Adventure",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 80,
       "speed": 65,
       "durability": 30,
       "ability": 95,
       "iq": 85
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "fate-01",
     "name": "Gilgamesh",
     "anime": "Fate/Zero / Stay Night",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 85,
       "speed": 30,
       "durability": 55,
       "ability": 97,
       "iq": 80
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "fate-02",
     "name": "Saber (Artoria Pendragon)",
     "anime": "Fate/Zero / Stay Night",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 85,
       "speed": 70,
       "durability": 30,
       "ability": 60,
       "iq": 80
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "sl-01",
     "name": "Sung Jinwoo",
     "anime": "Solo Leveling",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 85,
       "speed": 80,
       "durability": 40,
       "ability": 95,
       "iq": 75
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
     }
   },
   {
     "id": "csm-01",
     "name": "Denji",
     "anime": "Chainsaw Man",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 80,
       "speed": 55,
       "durability": 85,
       "ability": 25,
       "iq": 20
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "csm-02",
     "name": "Makima",
     "anime": "Chainsaw Man",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 60,
       "speed": 30,
       "durability": 85,
       "ability": 95,
       "iq": 98
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "csm-03",
     "name": "Power",
     "anime": "Chainsaw Man",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 80,
       "speed": 60,
       "durability": 45,
       "ability": 35,
       "iq": 20
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "bc-01",
     "name": "Asta",
     "anime": "Black Clover",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 85,
       "speed": 75,
       "durability": 30,
       "ability": 55,
       "iq": 30
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
     }
   },
   {
     "id": "bc-02",
     "name": "Yami Sukehiro",
     "anime": "Black Clover",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 85,
       "speed": 75,
       "durability": 35,
       "ability": 50,
       "iq": 60
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "ft-01",
     "name": "Natsu Dragneel",
     "anime": "Fairy Tail",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 88,
       "speed": 65,
       "durability": 45,
       "ability": 47,
       "iq": 30
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "tg-01",
     "name": "Ken Kaneki",
     "anime": "Tokyo Ghoul",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 80,
       "speed": 78,
       "durability": 62,
       "ability": 25,
       "iq": 75
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "sao-01",
     "name": "Kirito",
     "anime": "Sword Art Online",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 65,
       "speed": 90,
       "durability": 30,
       "ability": 35,
       "iq": 70
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
     }
   },
   {
     "id": "ol-01",
     "name": "Ainz Ooal Gown",
     "anime": "Overlord",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 70,
       "speed": 30,
       "durability": 73,
       "ability": 97,
       "iq": 95
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
     }
   },
   {
     "id": "sds-01",
     "name": "Meliodas",
     "anime": "The Seven Deadly Sins",
-    "image": "PLACEHOLDER",
+    "image": "rbxassetid://120534940114260",
     "stats": {
       "strength": 90,
       "speed": 85,
       "durability": 45,
       "ability": 50,
       "iq": 60
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "aot-05",
+    "name": "Hange Zoe",
+    "anime": "Attack on Titan",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 59,
+      "speed": 76,
+      "durability": 45,
+      "ability": 91,
+      "iq": 96
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "aot-06",
+    "name": "Erwin Smith",
+    "anime": "Attack on Titan",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 74,
+      "speed": 66,
+      "durability": 48,
+      "ability": 92,
+      "iq": 99
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "aot-07",
+    "name": "Sasha Blouse",
+    "anime": "Attack on Titan",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 65,
+      "speed": 82,
+      "durability": 41,
+      "ability": 61,
+      "iq": 66
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "aot-08",
+    "name": "Reiner Braun",
+    "anime": "Attack on Titan",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 93,
+      "speed": 45,
+      "durability": 100,
+      "ability": 54,
+      "iq": 79
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "aot-09",
+    "name": "Jean Kirstein",
+    "anime": "Attack on Titan",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 70,
+      "speed": 77,
+      "durability": 48,
+      "ability": 60,
+      "iq": 80
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "aot-10",
+    "name": "Annie Leonhart",
+    "anime": "Attack on Titan",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 89,
+      "speed": 79,
+      "durability": 82,
+      "ability": 43,
+      "iq": 74
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "ds-08",
+    "name": "Nezuko Kamado",
+    "anime": "Demon Slayer",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 84,
+      "speed": 80,
+      "durability": 44,
+      "ability": 74,
+      "iq": 58
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "ds-09",
+    "name": "Giyu Tomioka",
+    "anime": "Demon Slayer",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 83,
+      "speed": 83,
+      "durability": 79,
+      "ability": 43,
+      "iq": 75
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "ds-10",
+    "name": "Tengen Uzui",
+    "anime": "Demon Slayer",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 83,
+      "speed": 91,
+      "durability": 63,
+      "ability": 38,
+      "iq": 82
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "jjk-08",
+    "name": "Kento Nanami",
+    "anime": "Jujutsu Kaisen",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 88,
+      "speed": 69,
+      "durability": 67,
+      "ability": 49,
+      "iq": 94
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "jjk-09",
+    "name": "Yuta Okkotsu",
+    "anime": "Jujutsu Kaisen",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 85,
+      "speed": 77,
+      "durability": 50,
+      "ability": 98,
+      "iq": 86
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "jjk-10",
+    "name": "Suguru Geto",
+    "anime": "Jujutsu Kaisen",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 77,
+      "speed": 71,
+      "durability": 49,
+      "ability": 94,
+      "iq": 96
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "mha-07",
+    "name": "Shota Aizawa",
+    "anime": "My Hero Academia",
+    "image": "rbxassetid://73306308947411",
+    "stats": {
+      "strength": 66,
+      "speed": 69,
+      "durability": 42,
+      "ability": 96,
+      "iq": 93
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "mha-08",
+    "name": "Eijiro Kirishima",
+    "anime": "My Hero Academia",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 78,
+      "speed": 43,
+      "durability": 94,
+      "ability": 46,
+      "iq": 63
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "mha-09",
+    "name": "Tomura Shigaraki",
+    "anime": "My Hero Academia",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 87,
+      "speed": 72,
+      "durability": 46,
+      "ability": 99,
+      "iq": 82
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "mha-10",
+    "name": "Denki Kaminari",
+    "anime": "My Hero Academia",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 75,
+      "speed": 63,
+      "durability": 38,
+      "ability": 77,
+      "iq": 60
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "hxh-08",
+    "name": "Chrollo Lucilfer",
+    "anime": "Hunter x Hunter",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 71,
+      "speed": 81,
+      "durability": 47,
+      "ability": 98,
+      "iq": 98
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "hxh-09",
+    "name": "Neferpitou",
+    "anime": "Hunter x Hunter",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 85,
+      "speed": 97,
+      "durability": 76,
+      "ability": 37,
+      "iq": 84
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "hxh-10",
+    "name": "Feitan Portor",
+    "anime": "Hunter x Hunter",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 65,
+      "speed": 91,
+      "durability": 39,
+      "ability": 85,
+      "iq": 72
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "opm-06",
+    "name": "Fubuki",
+    "anime": "One Punch Man",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 72,
+      "speed": 54,
+      "durability": 48,
+      "ability": 88,
+      "iq": 85
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "opm-07",
+    "name": "Metal Bat",
+    "anime": "One Punch Man",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 92,
+      "speed": 67,
+      "durability": 79,
+      "ability": 31,
+      "iq": 62
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "opm-08",
+    "name": "Bang",
+    "anime": "One Punch Man",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 87,
+      "speed": 89,
+      "durability": 78,
+      "ability": 41,
+      "iq": 90
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "opm-09",
+    "name": "Boros",
+    "anime": "One Punch Man",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 96,
+      "speed": 92,
+      "durability": 81,
+      "ability": 39,
+      "iq": 90
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "opm-10",
+    "name": "King",
+    "anime": "One Punch Man",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 27,
+      "speed": 38,
+      "durability": 64,
+      "ability": 92,
+      "iq": 63
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-02",
+    "name": "Touka Kirishima",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 76,
+      "speed": 91,
+      "durability": 48,
+      "ability": 69,
+      "iq": 75
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-03",
+    "name": "Juuzou Suzuya",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://101856355388499",
+    "stats": {
+      "strength": 77,
+      "speed": 90,
+      "durability": 42,
+      "ability": 56,
+      "iq": 77
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-04",
+    "name": "Hideyoshi Nagachika",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 40,
+      "speed": 55,
+      "durability": 52,
+      "ability": 84,
+      "iq": 93
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-05",
+    "name": "Kishou Arima",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 94,
+      "speed": 91,
+      "durability": 67,
+      "ability": 47,
+      "iq": 97
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-06",
+    "name": "Uta",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 75,
+      "speed": 68,
+      "durability": 43,
+      "ability": 86,
+      "iq": 82
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-07",
+    "name": "Ayato Kirishima",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 82,
+      "speed": 88,
+      "durability": 48,
+      "ability": 64,
+      "iq": 76
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-08",
+    "name": "Koutarou Amon",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 84,
+      "speed": 64,
+      "durability": 81,
+      "ability": 35,
+      "iq": 80
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-09",
+    "name": "Hinami Fueguchi",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 72,
+      "speed": 61,
+      "durability": 46,
+      "ability": 92,
+      "iq": 85
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-10",
+    "name": "Rize Kamishiro",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 88,
+      "speed": 82,
+      "durability": 48,
+      "ability": 76,
+      "iq": 87
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "fma-04",
+    "name": "Winry Rockbell",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 33,
+      "speed": 49,
+      "durability": 61,
+      "ability": 83,
+      "iq": 96
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "fma-05",
+    "name": "Riza Hawkeye",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 73,
+      "speed": 77,
+      "durability": 43,
+      "ability": 67,
+      "iq": 91
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "fma-06",
+    "name": "Ling Yao",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 76,
+      "speed": 91,
+      "durability": 48,
+      "ability": 62,
+      "iq": 91
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "fma-07",
+    "name": "Greed",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 83,
+      "speed": 56,
+      "durability": 98,
+      "ability": 40,
+      "iq": 77
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "fma-08",
+    "name": "Scar",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 93,
+      "speed": 80,
+      "durability": 68,
+      "ability": 35,
+      "iq": 84
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "fma-09",
+    "name": "Olivier Mira Armstrong",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "rbxassetid://75133530477478",
+    "stats": {
+      "strength": 84,
+      "speed": 72,
+      "durability": 66,
+      "ability": 48,
+      "iq": 96
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "fma-10",
+    "name": "King Bradley",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "rbxassetid://109526436620057",
+    "stats": {
+      "strength": 88,
+      "speed": 98,
+      "durability": 57,
+      "ability": 38,
+      "iq": 98
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-02",
+    "name": "Asuna",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://109526436620057",
+    "stats": {
+      "strength": 83,
+      "speed": 96,
+      "durability": 62,
+      "ability": 47,
+      "iq": 90
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-03",
+    "name": "Yui",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://109526436620057",
+    "stats": {
+      "strength": 29,
+      "speed": 61,
+      "durability": 44,
+      "ability": 96,
+      "iq": 100
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-04",
+    "name": "Leafa",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://109526436620057",
+    "stats": {
+      "strength": 78,
+      "speed": 87,
+      "durability": 50,
+      "ability": 71,
+      "iq": 78
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-05",
+    "name": "Klein",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://109526436620057",
+    "stats": {
+      "strength": 82,
+      "speed": 72,
+      "durability": 66,
+      "ability": 43,
+      "iq": 71
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-06",
+    "name": "Lisbeth",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://109526436620057",
+    "stats": {
+      "strength": 81,
+      "speed": 54,
+      "durability": 71,
+      "ability": 49,
+      "iq": 87
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-07",
+    "name": "Silica",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://109526436620057",
+    "stats": {
+      "strength": 62,
+      "speed": 84,
+      "durability": 42,
+      "ability": 78,
+      "iq": 74
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-08",
+    "name": "Agil",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://109526436620057",
+    "stats": {
+      "strength": 85,
+      "speed": 53,
+      "durability": 87,
+      "ability": 36,
+      "iq": 84
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-09",
+    "name": "Heathcliff",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://109526436620057",
+    "stats": {
+      "strength": 86,
+      "speed": 64,
+      "durability": 98,
+      "ability": 45,
+      "iq": 99
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-10",
+    "name": "Diavel",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://109526436620057",
+    "stats": {
+      "strength": 75,
+      "speed": 72,
+      "durability": 64,
+      "ability": 36,
+      "iq": 82
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
     }
   }
 ]

@@ -112,6 +112,7 @@ local function getVoteState(match: Match): { [string]: any }
 		phase = "UniverseVote",
 		tableName = match.tableModel.Name,
 		options = options,
+		defaultUniverseId = Universes.MultiverseId,
 		endsAt = match.endsAt,
 		players = getPlayerVotes(match),
 	}
@@ -150,6 +151,10 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 
 	-- The whole universe, shuffled, is the auction deck.
 	local pool = Cards.GetUniverseCards(if universe then universe.anime else nil)
+	if #pool < #match.players * Config.CardsPerPlayer then
+		MatchService.CancelMatch(match.tableModel, "this universe has too few characters")
+		return
+	end
 	local deck = Cards.DrawRandom(pool, #pool, rng)
 	local auction = Auction.new(match.players, deck, function(state)
 		sendToMatch(match, state)
@@ -164,9 +169,7 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 
 	local summary = Auction.GetSummary(auction)
 	for _, entry in summary do
-		print(
-			`[MatchService] {match.tableModel.Name}: {entry.name} has {#entry.cards} cards ({entry.dealtCount} dealt), ${entry.budget}M left`
-		)
+		print(`[MatchService] {match.tableModel.Name}: {entry.name} has {#entry.cards} cards, ${entry.budget}M left`)
 	end
 	sendToMatch(match, { phase = "AuctionDone", players = summary })
 
