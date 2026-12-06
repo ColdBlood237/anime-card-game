@@ -25,8 +25,13 @@ local Config = {
 	AuctionBidSeconds = 10, -- bidding time per card
 	AuctionBidExtraSeconds = 1, -- added to the timer on every bid
 	AuctionSoldSeconds = 2.5, -- pause on "Sold!" before the next card
-	AuctionSummarySeconds = 10, -- how long the end-of-auction summary stays on screen
+	AuctionSummarySeconds = 6, -- how long the end-of-auction summary shows before placement
 	BidCooldown = 0.2, -- seconds a player must wait between two bids or passes
+
+	-- Placement
+	PlacementSeconds = 30, -- time to place all cards into categories
+	PlacementResultSeconds = 8, -- how long the final lineup stays on screen
+	PlaceCooldown = 0.15, -- seconds a player must wait between two placement requests
 }
 
 return table.freeze(Config)

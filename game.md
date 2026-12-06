@@ -63,9 +63,17 @@ Every match starts with a vote, then follows three phases, in this order.
 
 ### 2. Placement: build your deck
 
-- Each player gets **30 seconds** to place each of their cards into a **category**:
-  **strength, speed, durability, ability, IQ** (the same names as the card stats).
-  5 cards and 5 categories: presumably one card per category (to confirm).
+- Each player puts their 5 cards into the 5 **categories**, **exactly one card per
+  category**: **strength, speed, durability, ability, IQ** (the same names as the card
+  stats; the list is `src/shared/Categories.luau`).
+- Players have **30 seconds in total**, and place at the same time. Each player only sees
+  their own lineup, plus the other players' progress (e.g. "3/5 placed"), never their
+  choices.
+- Click a card, then a category. Placing onto a filled category swaps the two cards.
+- **Lock in** (once all cards are placed) is final; when everyone has locked in, the
+  phase ends early.
+- When time runs out, **unplaced cards go into the empty categories at random**.
+- Stats stay hidden during placement: players place by what they know of the characters.
 - A card's category decides which of the card's stats counts in the battle.
 
 ### 3. Battle
@@ -166,8 +174,6 @@ Not decided yet. Do not invent answers in code: ask, then record the decision he
   not lopsided?
 - **Cards:** should the tier set a starting price in the auction? Card art: where it comes
   from and who uploads it.
-- **Placement:** exactly one card per category (5 cards, 5 categories)? What happens to
-  cards not placed when the 30 seconds run out?
 - **Battle:** how exactly is "strongest deck" calculated (sum of stats, category by
   category, rounds)? Is the battle animated or just a result screen? What happens on a
   draw?

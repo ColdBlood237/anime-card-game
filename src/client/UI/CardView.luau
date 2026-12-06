@@ -5,6 +5,8 @@
 -- Stats are optional: during the auction the server sends no stats (see game.md),
 -- and the card shows "Stats hidden" instead.
 
+local Categories = require(game:GetService("ReplicatedStorage").Shared.Categories)
+
 export type Stats = { strength: number, speed: number, durability: number, ability: number, iq: number }
 export type CardInfo = {
 	id: string,
@@ -30,13 +32,6 @@ local TIER_COLORS: { [string]: Color3 } = {
 	A = Color3.fromRGB(176, 110, 230),
 	B = Color3.fromRGB(80, 150, 235),
 	C = Color3.fromRGB(150, 150, 160),
-}
-local STAT_LABELS = {
-	{ key = "strength", short = "STR" },
-	{ key = "speed", short = "SPD" },
-	{ key = "durability", short = "DUR" },
-	{ key = "ability", short = "ABI" },
-	{ key = "iq", short = "IQ" },
 }
 
 local CardView = {}
@@ -135,8 +130,9 @@ local function buildStats(stats: Stats?, parent: Instance)
 	grid.CellPadding = UDim2.fromScale(0.035, 0.1)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = area
-	for index, stat in STAT_LABELS do
-		local value = (stats :: any)[stat.key] :: number
+	-- One stat per category, same order and short names as the categories.
+	for index, stat in Categories do
+		local value = (stats :: any)[stat.id] :: number
 		local label = makeLabel(area, stat.short, Enum.Font.GothamBold, COLORS.text)
 		label.LayoutOrder = index
 		label.Text = `{stat.short} {value}`

@@ -1,8 +1,9 @@
 --!strict
 -- Match screens: shows what the server sends through MatchUpdated, one screen per
 -- phase: the universe vote, its result, the auction (AuctionView), the end-of-auction
--- summary, and a "match cancelled" message. The UI is built in code.
--- Buttons only send requests (vote, bid, pass); the server decides.
+-- summary, placement (PlacementView), and a "match cancelled" message. The UI is built
+-- in code. Buttons only send requests (vote, bid, pass, place, lock in); the server
+-- decides.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local UI = script.Parent.Parent.UI
 local AuctionView = require(UI.AuctionView)
 local CardView = require(UI.CardView)
+local PlacementView = require(UI.PlacementView)
 local Theme = require(UI.Theme)
 
 local player = Players.LocalPlayer
@@ -115,6 +117,15 @@ local auctionView = AuctionView.new(panel, {
 	end,
 })
 
+local placementView = PlacementView.new(panel, {
+	onPlace = function(cardId: string, categoryId: string)
+		fire("PlaceCard", cardId, categoryId)
+	end,
+	onLockIn = function()
+		fire("LockInPlacement")
+	end,
+})
+
 local function clearChildren(frame: Frame)
 	for _, child in frame:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -125,7 +136,7 @@ end
 
 -- Shows one content area of the panel and hides (and empties) the others.
 local function showContent(content: GuiObject)
-	for _, area in { optionsFrame, cardsFrame, message, auctionView.root } :: { GuiObject } do
+	for _, area in { optionsFrame, cardsFrame, message, auctionView.root, placementView.root } :: { GuiObject } do
 		area.Visible = area == content
 	end
 	if content ~= optionsFrame then
@@ -263,7 +274,7 @@ local function showSold(state: { [string]: any })
 	title.Text, subtitle.Text = auctionView.ShowSold(state)
 end
 
-local function showAuctionDone(state: { [string]: any }, myVersion: number)
+local function showAuctionDone(state: { [string]: any })
 	local summaries = state.players :: { PlayerSummary }
 	local mine: PlayerSummary? = nil
 	local parts = {}
@@ -290,8 +301,23 @@ local function showAuctionDone(state: { [string]: any }, myVersion: number)
 	if mine and mine.dealtCount > 0 then
 		dealtNote = `{mine.dealtCount} of them were dealt to you at random, for free. `
 	end
-	footer.Text = `Your cards. {dealtNote}Placement comes next (not built yet).`
-	hideLater(myVersion, Config.AuctionSummarySeconds)
+	footer.Text = `Your cards. {dealtNote}Placement starts in a moment.`
+end
+
+-- Placement ----------------------------------------------------------------------------
+
+local function showPlacement(state: { [string]: any }, myVersion: number)
+	showContent(placementView.root)
+	title.Text, subtitle.Text = placementView.ShowPlacement(state, function()
+		return version == myVersion
+	end)
+end
+
+local function showPlacementDone(state: { [string]: any }, myVersion: number)
+	showContent(placementView.root)
+	title.Text, subtitle.Text = placementView.ShowResult(state)
+	footer.Text = "Stats are revealed in the battle, which comes next (not built yet)."
+	hideLater(myVersion, Config.PlacementResultSeconds)
 end
 
 -- Routing ------------------------------------------------------------------------------
@@ -317,7 +343,11 @@ local function onMatchUpdated(state: { [string]: any })
 	elseif state.phase == "AuctionSold" then
 		showSold(state)
 	elseif state.phase == "AuctionDone" then
-		showAuctionDone(state, myVersion)
+		showAuctionDone(state)
+	elseif state.phase == "Placement" then
+		showPlacement(state, myVersion)
+	elseif state.phase == "PlacementDone" then
+		showPlacementDone(state, myVersion)
 	elseif state.phase == "Cancelled" then
 		showCancelled(state, myVersion)
 	else
@@ -329,7 +359,7 @@ function MatchController.Init() end
 
 function MatchController.Start()
 	local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")
-	for _, name in { "CastUniverseVote", "PlaceBid", "PassCard" } do
+	for _, name in { "CastUniverseVote", "PlaceBid", "PassCard", "PlaceCard", "LockInPlacement" } do
 		remotes[name] = remotesFolder:WaitForChild(name) :: RemoteEvent
 	end
 	local matchUpdated = remotesFolder:WaitForChild("MatchUpdated") :: RemoteEvent
