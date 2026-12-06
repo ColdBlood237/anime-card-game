@@ -45,7 +45,8 @@ local function getBudgetsText(players: { PlayerState }): string
 	for _, playerState in players do
 		local name = if playerState.userId == localPlayer.UserId then "You" else playerState.name
 		local passed = if playerState.passed then " (passed)" else ""
-		table.insert(parts, `{name}: {money(playerState.budget)}{passed}`)
+		local cards = `{playerState.cardCount}/{Config.CardsPerPlayer} cards`
+		table.insert(parts, `{name}: {money(playerState.budget)}, {cards}{passed}`)
 	end
 	return table.concat(parts, "   ·   ")
 end
@@ -160,7 +161,7 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 	end
 
 	local function getTitle(state: { [string]: any }): string
-		return `Auction · Card {state.cardIndex} of {state.cardCount}`
+		return `Auction · Card {state.cardNumber}`
 	end
 
 	local view = {} :: View
@@ -182,7 +183,8 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		end
 		budgetsLabel.Text = getBudgetsText(players)
 
-		local canAct = me ~= nil and not me.passed and not isHighest
+		local hasAllCards = me ~= nil and me.cardCount >= Config.CardsPerPlayer
+		local canAct = me ~= nil and not me.passed and not isHighest and not hasAllCards
 		for increment, button in bidButtons do
 			setEnabled(button, canAct and me ~= nil and me.budget >= highestBid + increment)
 		end
@@ -203,7 +205,9 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		end)
 
 		local subtitle
-		if me and me.passed then
+		if hasAllCards then
+			subtitle = `You have all {Config.CardsPerPlayer} cards.`
+		elseif me and me.passed then
 			subtitle = "You passed on this card."
 		elseif isHighest then
 			subtitle = "You have the highest bid."
@@ -231,8 +235,7 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			timer.Text = "NO SALE"
 			bidLabel.Text = "Nobody bid: the card is discarded"
 		end
-		return getTitle(state),
-			if state.cardIndex < state.cardCount then "Next card coming up..." else "That was the last card."
+		return getTitle(state), if state.continues then "Next card coming up..." else "That was the last card."
 	end
 
 	return view

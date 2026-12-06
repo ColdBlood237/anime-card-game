@@ -19,8 +19,7 @@ local Config = {
 	CardTierMinTotals = { S = 285, A = 258, B = 233 }, -- stat total needed per tier; below B is C
 
 	-- Auction (all money in millions of dollars: 250 = $250M)
-	-- TEMPORARY: cards drawn per match. The real number is an open question in game.md.
-	AuctionCardCount = 6,
+	CardsPerPlayer = 5, -- every player ends the auction with exactly this many cards
 	StartingBudget = 250, -- each player's budget at the start of a match
 	BidIncrements = { 1, 2, 5, 10, 25, 100 }, -- the raises a player can bid
 	AuctionBidSeconds = 10, -- bidding time per card

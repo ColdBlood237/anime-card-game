@@ -19,7 +19,13 @@ local money = Theme.FormatMoney
 
 type VoteOption = { id: string, name: string, cardCount: number }
 type PlayerVote = { userId: number, name: string, vote: string? }
-type PlayerSummary = { userId: number, name: string, budget: number, cards: { CardView.CardInfo } }
+type PlayerSummary = {
+	userId: number,
+	name: string,
+	budget: number,
+	cards: { CardView.CardInfo },
+	dealtCount: number,
+}
 
 local OPTION_GAP = 12
 local CARD_GAP = 10
@@ -267,7 +273,8 @@ local function showAuctionDone(state: { [string]: any }, myVersion: number)
 			mine = summary
 		end
 		local name = if isMe then "You" else summary.name
-		table.insert(parts, `{name}: {#summary.cards} cards, {money(summary.budget)} left`)
+		local dealt = if summary.dealtCount > 0 then ` ({summary.dealtCount} dealt)` else ""
+		table.insert(parts, `{name}: {#summary.cards} cards{dealt}, {money(summary.budget)} left`)
 	end
 
 	title.Text = "Auction over"
@@ -277,9 +284,13 @@ local function showAuctionDone(state: { [string]: any }, myVersion: number)
 		showCards(mine.cards)
 	else
 		showContent(message)
-		message.Text = "You didn't win any cards."
+		message.Text = "You have no cards."
 	end
-	footer.Text = "Your cards. Placement comes next (not built yet)."
+	local dealtNote = ""
+	if mine and mine.dealtCount > 0 then
+		dealtNote = `{mine.dealtCount} of them were dealt to you at random, for free. `
+	end
+	footer.Text = `Your cards. {dealtNote}Placement comes next (not built yet).`
 	hideLater(myVersion, Config.AuctionSummarySeconds)
 end
 

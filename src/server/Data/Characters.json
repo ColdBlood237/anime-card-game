@@ -5,10 +5,11 @@
     "anime": "Dragon Ball Z / Super",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 96,
       "speed": 92,
-      "power": 96,
-      "defense": 70,
-      "ability": 40
+      "durability": 70,
+      "ability": 40,
+      "iq": 30
     }
   },
   {
@@ -17,10 +18,11 @@
     "anime": "Dragon Ball Z / Super",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 92,
       "speed": 85,
-      "power": 92,
-      "defense": 60,
-      "ability": 35
+      "durability": 60,
+      "ability": 35,
+      "iq": 60
     }
   },
   {
@@ -29,10 +31,11 @@
     "anime": "Dragon Ball Z / Super",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 94,
       "speed": 80,
-      "power": 94,
-      "defense": 62,
-      "ability": 34
+      "durability": 62,
+      "ability": 34,
+      "iq": 75
     }
   },
   {
@@ -41,10 +44,11 @@
     "anime": "Dragon Ball Z / Super",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 93,
       "speed": 82,
-      "power": 93,
-      "defense": 62,
-      "ability": 33
+      "durability": 62,
+      "ability": 33,
+      "iq": 75
     }
   },
   {
@@ -53,10 +57,11 @@
     "anime": "Dragon Ball Z / Super",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 96,
       "speed": 88,
-      "power": 96,
-      "defense": 76,
-      "ability": 40
+      "durability": 76,
+      "ability": 40,
+      "iq": 60
     }
   },
   {
@@ -65,10 +70,11 @@
     "anime": "Dragon Ball Z / Super",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 70,
       "speed": 75,
-      "power": 70,
-      "defense": 40,
-      "ability": 35
+      "durability": 40,
+      "ability": 35,
+      "iq": 55
     }
   },
   {
@@ -77,10 +83,11 @@
     "anime": "Dragon Ball Z / Super",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 98,
       "speed": 88,
-      "power": 98,
-      "defense": 90,
-      "ability": 22
+      "durability": 90,
+      "ability": 22,
+      "iq": 45
     }
   },
   {
@@ -89,10 +96,11 @@
     "anime": "Dragon Ball Z / Super",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 98,
       "speed": 75,
-      "power": 98,
-      "defense": 70,
-      "ability": 27
+      "durability": 70,
+      "ability": 27,
+      "iq": 25
     }
   },
   {
@@ -101,10 +109,11 @@
     "anime": "Dragon Ball Z / Super",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 80,
       "speed": 60,
-      "power": 80,
-      "defense": 70,
-      "ability": 35
+      "durability": 70,
+      "ability": 35,
+      "iq": 70
     }
   },
   {
@@ -113,10 +122,11 @@
     "anime": "Dragon Ball Z / Super",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 70,
       "speed": 60,
-      "power": 70,
-      "defense": 35,
-      "ability": 80
+      "durability": 35,
+      "ability": 80,
+      "iq": 80
     }
   },
   {
@@ -125,10 +135,11 @@
     "anime": "One Punch Man",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 100,
       "speed": 85,
-      "power": 100,
-      "defense": 90,
-      "ability": 20
+      "durability": 90,
+      "ability": 20,
+      "iq": 35
     }
   },
   {
@@ -137,10 +148,11 @@
     "anime": "One Punch Man",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 80,
       "speed": 80,
-      "power": 80,
-      "defense": 30,
-      "ability": 55
+      "durability": 30,
+      "ability": 55,
+      "iq": 60
     }
   },
   {
@@ -149,10 +161,11 @@
     "anime": "One Punch Man",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 95,
       "speed": 90,
-      "power": 95,
-      "defense": 85,
-      "ability": 28
+      "durability": 85,
+      "ability": 28,
+      "iq": 65
     }
   },
   {
@@ -161,10 +174,11 @@
     "anime": "One Punch Man",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 45,
-      "power": 85,
-      "defense": 70,
-      "ability": 98
+      "durability": 70,
+      "ability": 98,
+      "iq": 55
     }
   },
   {
@@ -173,10 +187,11 @@
     "anime": "One Punch Man",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 55,
       "speed": 97,
-      "power": 55,
-      "defense": 30,
-      "ability": 38
+      "durability": 30,
+      "ability": 38,
+      "iq": 50
     }
   },
   {
@@ -185,10 +200,11 @@
     "anime": "Naruto Shippuden",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 30,
-      "power": 85,
-      "defense": 80,
-      "ability": 75
+      "durability": 80,
+      "ability": 75,
+      "iq": 35
     }
   },
   {
@@ -197,10 +213,11 @@
     "anime": "Naruto Shippuden",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 65,
       "speed": 85,
-      "power": 65,
-      "defense": 30,
-      "ability": 90
+      "durability": 30,
+      "ability": 90,
+      "iq": 75
     }
   },
   {
@@ -209,10 +226,11 @@
     "anime": "Naruto Shippuden",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 88,
       "speed": 45,
-      "power": 88,
-      "defense": 75,
-      "ability": 92
+      "durability": 75,
+      "ability": 92,
+      "iq": 85
     }
   },
   {
@@ -221,10 +239,11 @@
     "anime": "Naruto Shippuden",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 50,
       "speed": 78,
-      "power": 50,
-      "defense": 45,
-      "ability": 97
+      "durability": 45,
+      "ability": 97,
+      "iq": 95
     }
   },
   {
@@ -233,10 +252,11 @@
     "anime": "Naruto Shippuden",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 60,
       "speed": 75,
-      "power": 60,
-      "defense": 30,
-      "ability": 80
+      "durability": 30,
+      "ability": 80,
+      "iq": 88
     }
   },
   {
@@ -245,10 +265,11 @@
     "anime": "Naruto Shippuden",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 65,
       "speed": 98,
-      "power": 65,
-      "defense": 35,
-      "ability": 72
+      "durability": 35,
+      "ability": 72,
+      "iq": 90
     }
   },
   {
@@ -257,10 +278,11 @@
     "anime": "Naruto Shippuden",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 80,
       "speed": 85,
-      "power": 80,
-      "defense": 40,
-      "ability": 40
+      "durability": 40,
+      "ability": 40,
+      "iq": 30
     }
   },
   {
@@ -269,10 +291,11 @@
     "anime": "Naruto Shippuden",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 70,
       "speed": 30,
-      "power": 70,
-      "defense": 95,
-      "ability": 50
+      "durability": 95,
+      "ability": 50,
+      "iq": 65
     }
   },
   {
@@ -281,10 +304,11 @@
     "anime": "Naruto Shippuden",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 75,
       "speed": 55,
-      "power": 75,
-      "defense": 35,
-      "ability": 80
+      "durability": 35,
+      "ability": 80,
+      "iq": 80
     }
   },
   {
@@ -293,10 +317,11 @@
     "anime": "Naruto Shippuden",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 80,
       "speed": 45,
-      "power": 80,
-      "defense": 70,
-      "ability": 25
+      "durability": 70,
+      "ability": 25,
+      "iq": 75
     }
   },
   {
@@ -305,10 +330,11 @@
     "anime": "One Piece",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 90,
       "speed": 40,
-      "power": 90,
-      "defense": 85,
-      "ability": 55
+      "durability": 85,
+      "ability": 55,
+      "iq": 25
     }
   },
   {
@@ -317,10 +343,11 @@
     "anime": "One Piece",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 60,
-      "power": 85,
-      "defense": 75,
-      "ability": 25
+      "durability": 75,
+      "ability": 25,
+      "iq": 30
     }
   },
   {
@@ -329,10 +356,11 @@
     "anime": "One Piece",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 95,
       "speed": 35,
-      "power": 95,
-      "defense": 98,
-      "ability": 40
+      "durability": 98,
+      "ability": 40,
+      "iq": 50
     }
   },
   {
@@ -341,10 +369,11 @@
     "anime": "One Piece",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 95,
       "speed": 85,
-      "power": 95,
-      "defense": 70,
-      "ability": 48
+      "durability": 70,
+      "ability": 48,
+      "iq": 80
     }
   },
   {
@@ -353,10 +382,11 @@
     "anime": "One Piece",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 98,
       "speed": 35,
-      "power": 98,
-      "defense": 85,
-      "ability": 80
+      "durability": 85,
+      "ability": 80,
+      "iq": 75
     }
   },
   {
@@ -365,10 +395,11 @@
     "anime": "One Piece",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 88,
       "speed": 90,
-      "power": 88,
-      "defense": 57,
-      "ability": 35
+      "durability": 57,
+      "ability": 35,
+      "iq": 60
     }
   },
   {
@@ -377,10 +408,11 @@
     "anime": "One Piece",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 70,
       "speed": 60,
-      "power": 70,
-      "defense": 30,
-      "ability": 85
+      "durability": 30,
+      "ability": 85,
+      "iq": 88
     }
   },
   {
@@ -389,10 +421,11 @@
     "anime": "One Piece",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 75,
       "speed": 70,
-      "power": 75,
-      "defense": 40,
-      "ability": 60
+      "durability": 40,
+      "ability": 60,
+      "iq": 55
     }
   },
   {
@@ -401,10 +434,11 @@
     "anime": "One Piece",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 45,
       "speed": 55,
-      "power": 45,
-      "defense": 35,
-      "ability": 85
+      "durability": 35,
+      "ability": 85,
+      "iq": 65
     }
   },
   {
@@ -413,10 +447,11 @@
     "anime": "One Piece",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 35,
       "speed": 65,
-      "power": 35,
-      "defense": 30,
-      "ability": 90
+      "durability": 30,
+      "ability": 90,
+      "iq": 85
     }
   },
   {
@@ -425,10 +460,11 @@
     "anime": "Bleach",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 88,
       "speed": 92,
-      "power": 88,
-      "defense": 55,
-      "ability": 35
+      "durability": 55,
+      "ability": 35,
+      "iq": 45
     }
   },
   {
@@ -437,10 +473,11 @@
     "anime": "Bleach",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 70,
       "speed": 75,
-      "power": 70,
-      "defense": 55,
-      "ability": 98
+      "durability": 55,
+      "ability": 98,
+      "iq": 100
     }
   },
   {
@@ -449,10 +486,11 @@
     "anime": "Bleach",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 70,
-      "power": 85,
-      "defense": 47,
-      "ability": 98
+      "durability": 47,
+      "ability": 98,
+      "iq": 85
     }
   },
   {
@@ -461,10 +499,11 @@
     "anime": "Bleach",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 75,
       "speed": 85,
-      "power": 75,
-      "defense": 50,
-      "ability": 60
+      "durability": 50,
+      "ability": 60,
+      "iq": 75
     }
   },
   {
@@ -473,10 +512,11 @@
     "anime": "Bleach",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 98,
       "speed": 60,
-      "power": 98,
-      "defense": 85,
-      "ability": 25
+      "durability": 85,
+      "ability": 25,
+      "iq": 25
     }
   },
   {
@@ -485,10 +525,11 @@
     "anime": "Bleach",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 65,
       "speed": 80,
-      "power": 65,
-      "defense": 30,
-      "ability": 70
+      "durability": 30,
+      "ability": 70,
+      "iq": 80
     }
   },
   {
@@ -497,10 +538,11 @@
     "anime": "Bleach",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 30,
       "speed": 35,
-      "power": 30,
-      "defense": 70,
-      "ability": 85
+      "durability": 70,
+      "ability": 85,
+      "iq": 45
     }
   },
   {
@@ -509,10 +551,11 @@
     "anime": "Bleach",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 70,
       "speed": 75,
-      "power": 70,
-      "defense": 30,
-      "ability": 45
+      "durability": 30,
+      "ability": 45,
+      "iq": 80
     }
   },
   {
@@ -521,10 +564,11 @@
     "anime": "Jujutsu Kaisen",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 40,
       "speed": 70,
-      "power": 40,
-      "defense": 97,
-      "ability": 90
+      "durability": 97,
+      "ability": 90,
+      "iq": 85
     }
   },
   {
@@ -533,10 +577,11 @@
     "anime": "Jujutsu Kaisen",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 90,
       "speed": 70,
-      "power": 90,
-      "defense": 45,
-      "ability": 95
+      "durability": 45,
+      "ability": 95,
+      "iq": 85
     }
   },
   {
@@ -545,10 +590,11 @@
     "anime": "Jujutsu Kaisen",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 88,
       "speed": 75,
-      "power": 88,
-      "defense": 60,
-      "ability": 22
+      "durability": 60,
+      "ability": 22,
+      "iq": 40
     }
   },
   {
@@ -557,10 +603,11 @@
     "anime": "Jujutsu Kaisen",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 55,
       "speed": 60,
-      "power": 55,
-      "defense": 35,
-      "ability": 95
+      "durability": 35,
+      "ability": 95,
+      "iq": 78
     }
   },
   {
@@ -569,10 +616,11 @@
     "anime": "Jujutsu Kaisen",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 92,
       "speed": 95,
-      "power": 92,
-      "defense": 58,
-      "ability": 25
+      "durability": 58,
+      "ability": 25,
+      "iq": 80
     }
   },
   {
@@ -581,10 +629,11 @@
     "anime": "Jujutsu Kaisen",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 90,
-      "power": 85,
-      "defense": 50,
-      "ability": 20
+      "durability": 50,
+      "ability": 20,
+      "iq": 60
     }
   },
   {
@@ -593,10 +642,11 @@
     "anime": "Jujutsu Kaisen",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 60,
       "speed": 55,
-      "power": 60,
-      "defense": 30,
-      "ability": 75
+      "durability": 30,
+      "ability": 75,
+      "iq": 55
     }
   },
   {
@@ -605,10 +655,11 @@
     "anime": "Attack on Titan",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 25,
-      "power": 85,
-      "defense": 85,
-      "ability": 50
+      "durability": 85,
+      "ability": 50,
+      "iq": 65
     }
   },
   {
@@ -617,10 +668,11 @@
     "anime": "Attack on Titan",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 60,
       "speed": 95,
-      "power": 60,
-      "defense": 30,
-      "ability": 35
+      "durability": 30,
+      "ability": 35,
+      "iq": 75
     }
   },
   {
@@ -629,10 +681,11 @@
     "anime": "Attack on Titan",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 75,
       "speed": 85,
-      "power": 75,
-      "defense": 40,
-      "ability": 45
+      "durability": 40,
+      "ability": 45,
+      "iq": 60
     }
   },
   {
@@ -641,10 +694,11 @@
     "anime": "Attack on Titan",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 30,
-      "power": 85,
-      "defense": 70,
-      "ability": 35
+      "durability": 70,
+      "ability": 35,
+      "iq": 98
     }
   },
   {
@@ -653,10 +707,11 @@
     "anime": "Demon Slayer",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 50,
       "speed": 65,
-      "power": 50,
-      "defense": 30,
-      "ability": 75
+      "durability": 30,
+      "ability": 75,
+      "iq": 55
     }
   },
   {
@@ -665,10 +720,11 @@
     "anime": "Demon Slayer",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 95,
-      "power": 85,
-      "defense": 30,
-      "ability": 60
+      "durability": 30,
+      "ability": 60,
+      "iq": 70
     }
   },
   {
@@ -677,10 +733,11 @@
     "anime": "Demon Slayer",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 75,
       "speed": 85,
-      "power": 75,
-      "defense": 95,
-      "ability": 45
+      "durability": 95,
+      "ability": 45,
+      "iq": 85
     }
   },
   {
@@ -689,10 +746,11 @@
     "anime": "Demon Slayer",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 80,
-      "power": 85,
-      "defense": 45,
-      "ability": 35
+      "durability": 45,
+      "ability": 35,
+      "iq": 55
     }
   },
   {
@@ -701,10 +759,11 @@
     "anime": "Demon Slayer",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 70,
       "speed": 80,
-      "power": 70,
-      "defense": 45,
-      "ability": 25
+      "durability": 45,
+      "ability": 25,
+      "iq": 20
     }
   },
   {
@@ -713,10 +772,11 @@
     "anime": "Demon Slayer",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 70,
       "speed": 98,
-      "power": 70,
-      "defense": 25,
-      "ability": 27
+      "durability": 25,
+      "ability": 27,
+      "iq": 35
     }
   },
   {
@@ -725,10 +785,11 @@
     "anime": "Demon Slayer",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 30,
       "speed": 90,
-      "power": 30,
-      "defense": 25,
-      "ability": 75
+      "durability": 25,
+      "ability": 75,
+      "iq": 85
     }
   },
   {
@@ -737,10 +798,11 @@
     "anime": "Hunter x Hunter",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 98,
       "speed": 70,
-      "power": 98,
-      "defense": 60,
-      "ability": 40
+      "durability": 60,
+      "ability": 40,
+      "iq": 35
     }
   },
   {
@@ -749,10 +811,11 @@
     "anime": "Hunter x Hunter",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 45,
       "speed": 95,
-      "power": 45,
-      "defense": 35,
-      "ability": 70
+      "durability": 35,
+      "ability": 70,
+      "iq": 85
     }
   },
   {
@@ -761,10 +824,11 @@
     "anime": "Hunter x Hunter",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 95,
       "speed": 75,
-      "power": 95,
-      "defense": 88,
-      "ability": 40
+      "durability": 88,
+      "ability": 40,
+      "iq": 98
     }
   },
   {
@@ -773,10 +837,11 @@
     "anime": "Hunter x Hunter",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 75,
       "speed": 70,
-      "power": 75,
-      "defense": 40,
-      "ability": 60
+      "durability": 40,
+      "ability": 60,
+      "iq": 85
     }
   },
   {
@@ -785,10 +850,11 @@
     "anime": "Hunter x Hunter",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 97,
-      "power": 85,
-      "defense": 45,
-      "ability": 43
+      "durability": 45,
+      "ability": 43,
+      "iq": 85
     }
   },
   {
@@ -797,10 +863,11 @@
     "anime": "Hunter x Hunter",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 60,
       "speed": 70,
-      "power": 60,
-      "defense": 30,
-      "ability": 85
+      "durability": 30,
+      "ability": 85,
+      "iq": 92
     }
   },
   {
@@ -809,10 +876,11 @@
     "anime": "Hunter x Hunter",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 60,
       "speed": 50,
-      "power": 60,
-      "defense": 60,
-      "ability": 50
+      "durability": 60,
+      "ability": 50,
+      "iq": 70
     }
   },
   {
@@ -821,10 +889,11 @@
     "anime": "My Hero Academia",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 88,
       "speed": 75,
-      "power": 88,
-      "defense": 32,
-      "ability": 50
+      "durability": 32,
+      "ability": 50,
+      "iq": 85
     }
   },
   {
@@ -833,10 +902,11 @@
     "anime": "My Hero Academia",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 95,
       "speed": 60,
-      "power": 95,
-      "defense": 70,
-      "ability": 20
+      "durability": 70,
+      "ability": 20,
+      "iq": 60
     }
   },
   {
@@ -845,10 +915,11 @@
     "anime": "My Hero Academia",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 45,
-      "power": 85,
-      "defense": 40,
-      "ability": 98
+      "durability": 40,
+      "ability": 98,
+      "iq": 95
     }
   },
   {
@@ -857,10 +928,11 @@
     "anime": "My Hero Academia",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 88,
       "speed": 80,
-      "power": 88,
-      "defense": 32,
-      "ability": 45
+      "durability": 32,
+      "ability": 45,
+      "iq": 80
     }
   },
   {
@@ -869,10 +941,11 @@
     "anime": "My Hero Academia",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 75,
       "speed": 60,
-      "power": 75,
-      "defense": 30,
-      "ability": 80
+      "durability": 30,
+      "ability": 80,
+      "iq": 75
     }
   },
   {
@@ -881,10 +954,11 @@
     "anime": "My Hero Academia",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 40,
       "speed": 55,
-      "power": 40,
-      "defense": 35,
-      "ability": 90
+      "durability": 35,
+      "ability": 90,
+      "iq": 60
     }
   },
   {
@@ -893,10 +967,11 @@
     "anime": "Mob Psycho 100",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 90,
       "speed": 40,
-      "power": 90,
-      "defense": 70,
-      "ability": 98
+      "durability": 70,
+      "ability": 98,
+      "iq": 60
     }
   },
   {
@@ -905,10 +980,11 @@
     "anime": "Fullmetal Alchemist: Brotherhood",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 45,
       "speed": 35,
-      "power": 45,
-      "defense": 50,
-      "ability": 90
+      "durability": 50,
+      "ability": 90,
+      "iq": 92
     }
   },
   {
@@ -917,10 +993,11 @@
     "anime": "Fullmetal Alchemist: Brotherhood",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 80,
       "speed": 40,
-      "power": 80,
-      "defense": 30,
-      "ability": 95
+      "durability": 30,
+      "ability": 95,
+      "iq": 88
     }
   },
   {
@@ -929,10 +1006,11 @@
     "anime": "Fullmetal Alchemist: Brotherhood",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 65,
       "speed": 40,
-      "power": 65,
-      "defense": 90,
-      "ability": 25
+      "durability": 90,
+      "ability": 25,
+      "iq": 85
     }
   },
   {
@@ -941,10 +1019,11 @@
     "anime": "JoJo's Bizarre Adventure",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 75,
       "speed": 60,
-      "power": 75,
-      "defense": 25,
-      "ability": 85
+      "durability": 25,
+      "ability": 85,
+      "iq": 85
     }
   },
   {
@@ -953,10 +1032,11 @@
     "anime": "JoJo's Bizarre Adventure",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 40,
       "speed": 60,
-      "power": 40,
-      "defense": 70,
-      "ability": 98
+      "durability": 70,
+      "ability": 98,
+      "iq": 90
     }
   },
   {
@@ -965,10 +1045,11 @@
     "anime": "JoJo's Bizarre Adventure",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 80,
       "speed": 65,
-      "power": 80,
-      "defense": 30,
-      "ability": 95
+      "durability": 30,
+      "ability": 95,
+      "iq": 85
     }
   },
   {
@@ -977,10 +1058,11 @@
     "anime": "Fate/Zero / Stay Night",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 30,
-      "power": 85,
-      "defense": 55,
-      "ability": 97
+      "durability": 55,
+      "ability": 97,
+      "iq": 80
     }
   },
   {
@@ -989,10 +1071,11 @@
     "anime": "Fate/Zero / Stay Night",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 70,
-      "power": 85,
-      "defense": 30,
-      "ability": 60
+      "durability": 30,
+      "ability": 60,
+      "iq": 80
     }
   },
   {
@@ -1001,10 +1084,11 @@
     "anime": "Solo Leveling",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 80,
-      "power": 85,
-      "defense": 40,
-      "ability": 95
+      "durability": 40,
+      "ability": 95,
+      "iq": 75
     }
   },
   {
@@ -1013,10 +1097,11 @@
     "anime": "Chainsaw Man",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 80,
       "speed": 55,
-      "power": 80,
-      "defense": 85,
-      "ability": 25
+      "durability": 85,
+      "ability": 25,
+      "iq": 20
     }
   },
   {
@@ -1025,10 +1110,11 @@
     "anime": "Chainsaw Man",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 60,
       "speed": 30,
-      "power": 60,
-      "defense": 85,
-      "ability": 95
+      "durability": 85,
+      "ability": 95,
+      "iq": 98
     }
   },
   {
@@ -1037,10 +1123,11 @@
     "anime": "Chainsaw Man",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 80,
       "speed": 60,
-      "power": 80,
-      "defense": 45,
-      "ability": 35
+      "durability": 45,
+      "ability": 35,
+      "iq": 20
     }
   },
   {
@@ -1049,10 +1136,11 @@
     "anime": "Black Clover",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 75,
-      "power": 85,
-      "defense": 30,
-      "ability": 55
+      "durability": 30,
+      "ability": 55,
+      "iq": 30
     }
   },
   {
@@ -1061,10 +1149,11 @@
     "anime": "Black Clover",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 85,
       "speed": 75,
-      "power": 85,
-      "defense": 35,
-      "ability": 50
+      "durability": 35,
+      "ability": 50,
+      "iq": 60
     }
   },
   {
@@ -1073,10 +1162,11 @@
     "anime": "Fairy Tail",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 88,
       "speed": 65,
-      "power": 88,
-      "defense": 45,
-      "ability": 47
+      "durability": 45,
+      "ability": 47,
+      "iq": 30
     }
   },
   {
@@ -1085,10 +1175,11 @@
     "anime": "Tokyo Ghoul",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 80,
       "speed": 78,
-      "power": 80,
-      "defense": 62,
-      "ability": 25
+      "durability": 62,
+      "ability": 25,
+      "iq": 75
     }
   },
   {
@@ -1097,10 +1188,11 @@
     "anime": "Sword Art Online",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 65,
       "speed": 90,
-      "power": 65,
-      "defense": 30,
-      "ability": 35
+      "durability": 30,
+      "ability": 35,
+      "iq": 70
     }
   },
   {
@@ -1109,10 +1201,11 @@
     "anime": "Overlord",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 70,
       "speed": 30,
-      "power": 70,
-      "defense": 73,
-      "ability": 97
+      "durability": 73,
+      "ability": 97,
+      "iq": 95
     }
   },
   {
@@ -1121,10 +1214,11 @@
     "anime": "The Seven Deadly Sins",
     "image": "PLACEHOLDER",
     "stats": {
+      "strength": 90,
       "speed": 85,
-      "power": 90,
-      "defense": 45,
-      "ability": 50
+      "durability": 45,
+      "ability": 50,
+      "iq": 60
     }
   }
 ]
