@@ -24,21 +24,6 @@ local request = remotes.LobbyRequest :: RemoteEvent
 local tableRequest = remotes.TableAction :: RemoteEvent
 local Lobby = {}
 
-local PAGES = {
-	"Free",
-	"Shop",
-	"Skins",
-	"Titles",
-	"Index",
-	"Profile",
-	"Daily",
-	"Quests",
-	"Ranks",
-	"Wheel",
-	"Vote",
-	"Feedback",
-	"Watch",
-}
 local BOARD_NAMES =
 	{ cash = "Cash", wins = "Wins", bestStreak = "Streaks", floor = "Tower floors", playtime = "Playtime" }
 local gui = Instance.new("ScreenGui")
@@ -109,9 +94,7 @@ local waiting = Style.Text(tableButtons, "Mode", 23, C.yellow)
 waiting.Size = UDim2.new(1, 0, 0, 48)
 local render: () -> ()
 local pillsGui: ScreenGui? = nil
-local pages: Frame
 local rail: Frame
-local navButtons: { [string]: Style.Button } = {}
 
 local function toast(message: string)
 	noticeSeq += 1
@@ -379,7 +362,6 @@ function render()
 	end
 	nav.Visible = not panel.Visible
 	rail.Visible = not panel.Visible
-	pages.Visible = not panel.Visible
 	tableButtons.Visible = not panel.Visible and me:GetAttribute("WaitingTable") ~= nil
 	waiting.Text = string.format(
 		"%s · %s/%s",
@@ -589,14 +571,6 @@ function render()
 	list.CanvasPosition = scroll
 end
 
-pages = Theme.MakeFrame(gui, "PageButtons", nil, 0)
-pages.AnchorPoint = Vector2.new(1, 0)
-pages.Position = UDim2.new(1, -10, 0, 10)
-pages.Size = UDim2.fromOffset(278, 92)
-local grid = Instance.new("UIGridLayout")
-grid.CellSize = UDim2.fromOffset(88, 44)
-grid.CellPadding = UDim2.fromOffset(4, 4)
-grid.Parent = pages
 for _, tile in TILES do
 	menuTiles[tile.page] = MenuTile.new(nav, {
 		name = tile.page,
@@ -632,27 +606,6 @@ local function layoutTiles()
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTiles)
 task.defer(layoutTiles)
-
-for i, page in PAGES do
-	if i <= #TILES or page == "Index" or page == "Profile" or page == "Daily" or page == "Quests" then
-		continue -- big tiles on the left / right rails, or pills in the top bar
-	end
-	local item = Style.Button(
-		pages,
-		page,
-		if page == "Feedback" then "Mailbox" else page,
-		if i % 3 == 0 then "purple" elseif i % 3 == 1 then "blue" else "yellow",
-		function()
-			openPage(if opened == page then nil else page)
-		end
-	)
-	item.button.Size = UDim2.fromOffset(104, 44)
-	navButtons[page] = item
-end
-local confetti = Style.Button(pages, "PartyPop", "Party Pop", "purple", function()
-	(remotes.MatchAction :: RemoteEvent):FireServer("Confetti")
-end)
-confetti.button.Size = UDim2.fromOffset(104, 44)
 
 -- Right rail: Index and Profile tiles, the Starter Pack and a rotating featured offer.
 rail = Theme.MakeFrame(gui, "OfferRail", nil, 0)
@@ -803,8 +756,8 @@ task.spawn(function()
 	end
 end)
 
--- Rail and page buttons share the right side: rail at the edge, page buttons to its left.
--- Short (phone) screens use a 2 × 2 block that stays above the jump button.
+-- Rail at the right edge. Short (phone) screens use a 2 × 2 block that stays above the
+-- jump button.
 local function layoutRail()
 	local size = gui.AbsoluteSize
 	if size.Y < 1 then
@@ -851,13 +804,12 @@ local function layoutRail()
 	end
 	rail.Size = UDim2.fromOffset(width, height)
 	rail.Position = UDim2.new(1, -12, 0, 12)
-	pages.Position = UDim2.new(1, -(width + 12 + 12), 0, 10)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutRail)
 task.defer(layoutRail)
 
 -- Top-bar pills: Daily Rewards and Quests, in the Roblox top bar row (TopbarSafeInsets),
--- or below the native controls (under the page buttons) when the top bar is too narrow.
+-- or below the native controls (left of the right rail) when the top bar is too narrow.
 local topGui = Instance.new("ScreenGui")
 pillsGui = topGui
 topGui.Name = "TopBarPills"
@@ -884,9 +836,9 @@ local function layoutPills()
 		pillRow.AnchorPoint = Vector2.new(1, 0.5)
 		pillRow.Position = UDim2.new(1, -8, 0.5, 0)
 	else
-		pillRow.Parent = gui -- below the native controls, right-aligned under the page buttons
+		pillRow.Parent = gui -- below the native controls, top right, left of the right rail
 		pillRow.AnchorPoint = Vector2.new(1, 0)
-		pillRow.Position = pages.Position + UDim2.fromOffset(0, pages.Size.Y.Offset + 8)
+		pillRow.Position = UDim2.new(1, -(rail.Size.X.Offset + 24), 0, 10)
 	end
 	pillRow.Size = UDim2.fromOffset(total, height)
 	local x = 0
@@ -898,7 +850,7 @@ local function layoutPills()
 end
 topGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutPills)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-	task.defer(layoutPills) -- after layoutRail has moved the page buttons
+	task.defer(layoutPills) -- after layoutRail has sized the rail
 end)
 task.defer(layoutPills)
 
