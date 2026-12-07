@@ -1,0 +1,582 @@
+--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local CollectionService = game:GetService("CollectionService")
+
+local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
+local Style = require(script.Parent.Parent.UI.Style)
+local CardView = require(script.Parent.Parent.UI.CardView)
+local ToolCheckout = require(script.Parent.Parent.UI.ToolCheckout)
+local Theme = require(script.Parent.Parent.UI.Theme)
+local C = Style.Colors
+local me = Players.LocalPlayer
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local request = remotes.LobbyRequest :: RemoteEvent
+local tableRequest = remotes.TableAction :: RemoteEvent
+local Lobby = {}
+
+local PAGES = {
+	"Free",
+	"Shop",
+	"Skins",
+	"Titles",
+	"Index",
+	"Profile",
+	"Daily",
+	"Quests",
+	"Ranks",
+	"Wheel",
+	"Tower",
+	"Vote",
+	"Feedback",
+	"Watch",
+}
+local BOARD_NAMES =
+	{ cash = "Cash", wins = "Wins", bestStreak = "Streaks", floor = "Tower floors", playtime = "Playtime" }
+local gui = Instance.new("ScreenGui")
+gui.Name = "ArenaLobby"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 2
+
+local nav = Theme.MakeFrame(gui, "Menu", nil, 0)
+nav.Position = UDim2.fromOffset(10, 58)
+nav.Size = UDim2.new(0, 110, 1, -115)
+local navList = Instance.new("UIListLayout")
+navList.Padding = UDim.new(0, 5)
+navList.Parent = nav
+
+local panel = Style.Panel(gui, "LobbyPanel", C.blue, C.navy, 14)
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Position = UDim2.fromScale(0.53, 0.48)
+panel.Size = UDim2.fromScale(0.65, 0.76)
+panel.Visible = false
+local limit = Instance.new("UISizeConstraint")
+limit.MaxSize = Vector2.new(720, 550)
+limit.Parent = panel
+
+local heading = Style.Text(panel, "Title", 29, C.white)
+heading.Position = UDim2.fromOffset(10, 3)
+heading.Size = UDim2.new(1, -75, 0, 38)
+local list = Instance.new("ScrollingFrame")
+list.Name = "Items"
+list.Position = UDim2.fromOffset(9, 49)
+list.Size = UDim2.new(1, -18, 1, -59)
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.ScrollBarThickness = 6
+list.CanvasSize = UDim2.fromOffset(0, 0)
+list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+list.Parent = panel
+
+local hud = Style.Text(gui, "Wallet", 22, C.yellow)
+hud.AnchorPoint = Vector2.new(0, 1)
+hud.Position = UDim2.new(0, 12, 1, -8)
+hud.Size = UDim2.fromOffset(230, 44)
+local notice = Style.Text(gui, "Notice", 21, C.yellow)
+notice.AnchorPoint = Vector2.new(0.5, 1)
+notice.Position = UDim2.fromScale(0.53, 0.98)
+notice.Size = UDim2.new(0.60, 0, 0, 48)
+notice.TextWrapped = true
+local state: { [string]: any } = {}
+local opened: string? = nil
+local ranking = "wins"
+local wheelDial: Frame? = nil
+local countdown: TextLabel? = nil
+local lastWatchRefresh = 0
+local noticeSeq = 0
+local tableButtons = Theme.MakeFrame(gui, "Waiting", nil, 0)
+tableButtons.AnchorPoint = Vector2.new(0.5, 1)
+tableButtons.Position = UDim2.fromScale(0.55, 0.88)
+tableButtons.Size = UDim2.new(0.76, 0, 0, 106)
+local waiting = Style.Text(tableButtons, "Mode", 23, C.yellow)
+waiting.Size = UDim2.new(1, 0, 0, 48)
+local render: () -> ()
+local pages: Frame
+local navButtons: { [string]: Style.Button } = {}
+
+local function toast(message: string)
+	noticeSeq += 1
+	local seq = noticeSeq
+	notice.Text = message
+	task.delay(4, function()
+		if seq == noticeSeq then
+			notice.Text = ""
+		end
+	end)
+end
+
+local function invite()
+	local ok, allowed = pcall(SocialService.CanSendGameInviteAsync, SocialService, me)
+	if ok and allowed then
+		local openedPrompt = pcall(SocialService.PromptGameInvite, SocialService, me)
+		if openedPrompt then
+			return
+		end
+	end
+	toast("Invites are unavailable here.")
+end
+
+local feedbackOpen = false
+local function writeFeedback()
+	if feedbackOpen then
+		return
+	end
+	if RunService:IsStudio() then
+		toast("Open the published game in Roblox to test written feedback.")
+		return
+	end
+	feedbackOpen = true
+	local ok = pcall(function()
+		SocialService:PromptFeedbackSubmissionAsync()
+	end)
+	feedbackOpen = false
+	if not ok then
+		toast("Roblox could not open the feedback form. Try again later.")
+	end
+end
+
+local function openPage(page: string?)
+	opened = page
+	panel.Visible = page ~= nil
+	list.CanvasPosition = Vector2.zero
+	render()
+	if page then
+		request:FireServer("Snapshot")
+	end
+end
+
+local exits = Style.Button(panel, "Close", "CLOSE", "red", function()
+	openPage(nil)
+end)
+exits.button.Position = UDim2.new(1, -63, 0, 5)
+exits.button.Size = UDim2.fromOffset(58, 38)
+
+local function addRow(text: string, label: string?, action: (() -> ())?, swatch: Color3?)
+	local row = Theme.MakeFrame(list, "Row", C.navy, 7)
+	row.Size = UDim2.new(1, -9, 0, 48)
+	if swatch then
+		local chip = Theme.MakeFrame(row, "Swatch", swatch, 5)
+		chip.Position = UDim2.fromOffset(5, 9)
+		chip.Size = UDim2.fromOffset(30, 30)
+	end
+	local caption = Style.Text(row, "Caption", 18, C.white, Style.LabelFont)
+	caption.Text = text
+	caption.TextXAlignment = Enum.TextXAlignment.Left
+	caption.TextWrapped = true
+	local x = if swatch then 42 else 8
+	caption.Position = UDim2.fromOffset(x, 3)
+	caption.Size = UDim2.new(if action then 0.70 else 1, -x - 4, 1, -6)
+	if action and label then
+		local control = Style.Button(row, "Action", label, "blue", action)
+		control.button.Position = UDim2.new(0.70, 0, 0, 2)
+		control.button.Size = UDim2.new(0.30, -3, 1, -4)
+	end
+	return row, caption
+end
+
+local function buttonRow(text: string, label: string, action: string, argument: any?, color: Color3?)
+	return addRow(text, label, function()
+		request:FireServer(action, argument)
+	end, color)
+end
+
+local function timeLeft(seconds: number): string
+	seconds = math.max(0, seconds)
+	return string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)
+end
+
+local function showCatalog()
+	local folder = ReplicatedStorage:FindFirstChild("PublicCardIndex")
+	local items = if folder then folder:GetChildren() else {}
+	table.sort(items, function(a, b)
+		local first, second = tostring(a:GetAttribute("Series")), tostring(b:GetAttribute("Series"))
+		if first == second and a:IsA("StringValue") and b:IsA("StringValue") then
+			return a.Value < b.Value
+		end
+		return first < second
+	end)
+	for _, item in items do
+		if item:IsA("StringValue") then
+			local series = item:GetAttribute("Series") :: string
+			local tier = item:GetAttribute("Tier") :: string
+			local size = item:GetAttribute("RectSize")
+			local imageRect = if type(size) == "number"
+				then { x = item:GetAttribute("RectX") :: number, y = item:GetAttribute("RectY") :: number, size = size }
+				else nil
+			local row = addRow(item.Value .. " · " .. series .. " · " .. tier, nil, nil, C.navy)
+			local portrait = CardView.CreatePortrait({
+				id = item.Name,
+				name = item.Value,
+				anime = series,
+				image = item:GetAttribute("Portrait") :: string,
+				imageRect = imageRect,
+				tier = tier,
+			})
+			portrait.Position = UDim2.fromOffset(5, 6)
+			portrait.Size = UDim2.fromOffset(32, 36)
+			portrait.Parent = row
+		end
+	end
+end
+
+local function createWheel()
+	local row = Theme.MakeFrame(list, "Wheel", C.navy, 10)
+	row.Size = UDim2.new(1, -9, 0, 164)
+	local dial = Theme.MakeFrame(row, "Dial", C.navySoft, 80)
+	dial.AnchorPoint = Vector2.new(0.5, 0.5)
+	dial.Position = UDim2.fromScale(0.5, 0.53)
+	dial.Size = UDim2.fromOffset(137, 137)
+	Theme.AddStroke(dial, 3, C.yellow)
+	wheelDial = dial
+	for i, prize in Catalog.Prizes do
+		local angle = (i - 1) * 2 * math.pi / #Catalog.Prizes
+		local chip = Theme.MakeFrame(dial, prize.name, Color3.fromHSV(i / #Catalog.Prizes, 0.78, 0.92), 16)
+		chip.AnchorPoint = Vector2.new(0.5, 0.5)
+		chip.Position = UDim2.fromScale(0.5 + 0.35 * math.sin(angle), 0.5 - 0.35 * math.cos(angle))
+		chip.Size = UDim2.fromOffset(26, 26)
+		local number = Style.Text(chip, "Number", 15, C.white)
+		number.Size = UDim2.fromScale(1, 1)
+		number.Text = tostring(i)
+	end
+	local arrow = Style.Text(row, "Pointer", 21, C.yellow)
+	arrow.AnchorPoint = Vector2.new(0.5, 0)
+	arrow.Position = UDim2.fromScale(0.5, 0)
+	arrow.Size = UDim2.fromOffset(26, 24)
+	arrow.Text = "▼"
+end
+
+function render()
+	local p = state.profile
+	hud.Text = if p
+		then string.format("$%d   ·   Friends +%d%%", p.cash, state.friendBoost or 0)
+		else "Loading profile…"
+	local active = me:GetAttribute("InCardMatch") == true
+	local matchGui = me.PlayerGui:FindFirstChild("MatchUI")
+	gui.Enabled = not active and not (matchGui and matchGui:IsA("ScreenGui") and matchGui.Enabled)
+	nav.Visible = not panel.Visible
+	pages.Visible = not panel.Visible
+	tableButtons.Visible = not panel.Visible and me:GetAttribute("WaitingTable") ~= nil
+	waiting.Text = string.format(
+		"%s · %s/%s",
+		me:GetAttribute("WaitingMode") or "Duel",
+		me:GetAttribute("TableOccupancy") or 0,
+		me:GetAttribute("TableSeats") or 2
+	)
+
+	if not panel.Visible then
+		return
+	end
+	local scroll = list.CanvasPosition
+	wheelDial = nil
+	countdown = nil
+	list:ClearAllChildren()
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 4)
+	layout.Parent = list
+	heading.Text = if opened == "Feedback" then "MAILBOX" else string.upper(opened or "")
+	if opened == "Feedback" then
+		addRow("Send a suggestion or report a bug to the developers.", "Write", writeFeedback)
+		addRow("For a bug, include what you were doing and how to reproduce it.")
+	end
+	if not p then
+		if opened == "Feedback" then
+			return
+		end
+		addRow("Your profile is still loading.")
+		return
+	end
+	if opened == "Skins" then
+		local _, label = addRow("Fresh stock in " .. timeLeft((state.refresh or os.time()) - os.time()))
+		countdown = label
+		for _, skin in Catalog.Skins do
+			if p.skins[skin.id] then
+				if p.skin == skin.id then
+					addRow(skin.name .. " · Equipped", nil, nil, skin.color)
+				else
+					buttonRow(skin.name, "Equip", "Buy", skin.id, skin.color)
+				end
+			elseif table.find(state.stock or {}, skin.id) then
+				buttonRow(skin.name, "$" .. skin.price, "Buy", skin.id, skin.color)
+			else
+				addRow(skin.name .. " · Out of stock", nil, nil, skin.color)
+			end
+		end
+	elseif opened == "Shop" then
+		addRow(
+			"Match Tool Credits · " .. tostring(me:GetAttribute("MatchToolCredits") or 0) .. " owned",
+			if ToolCheckout.Available() then "Robux" else "Unavailable",
+			function()
+				local issue = ToolCheckout.Prompt()
+				if issue then
+					toast(issue)
+				end
+			end
+		)
+		addRow("Cosmetics and progression boosts use game cash.")
+		for _, offer in Catalog.Offers do
+			local title = offer.name .. " · " .. offer.description
+			if p.offers[offer.id] or p.boosts[offer.id] then
+				addRow(title .. " · Owned")
+			else
+				buttonRow(title, "$" .. offer.price, "Buy", offer.id)
+			end
+		end
+	elseif opened == "Titles" then
+		for _, title in Catalog.Titles do
+			if p.title == title.id then
+				addRow(title.name .. " · Equipped")
+			elseif p.wins >= title.wins then
+				buttonRow(title.name, "Equip", "Title", title.id)
+			else
+				addRow(title.name .. " · " .. title.wins .. " wins required")
+			end
+		end
+		if p.offers.vip and p.title ~= "vip" then
+			buttonRow("VIP", "Equip", "Title", "vip")
+		end
+	elseif opened == "Index" then
+		showCatalog()
+	elseif opened == "Profile" then
+		addRow(me.DisplayName .. " · " .. tostring(me:GetAttribute("LobbyTitle") or "Rookie"))
+		addRow(string.format("%d matches  /  %d wins  /  %d best streak", p.matches, p.wins, p.bestStreak))
+		addRow(string.format("Tower floor %d  /  %d minutes played", p.floor, math.floor(p.playtime / 60)))
+		addRow("Friends boost +" .. (state.friendBoost or 0) .. "%", "Invite", invite)
+	elseif opened == "Daily" then
+		addRow("Daily streak: " .. p.dailyStreak)
+		if p.lastDaily == math.floor(os.time() / 86400) then
+			addRow("Claimed today. Resets at midnight UTC.")
+		else
+			buttonRow("Daily cash and a free spin", "Claim", "Daily", nil)
+		end
+	elseif opened == "Free" then
+		if state.gift then
+			addRow("You claimed this session's gift.")
+		elseif os.time() < (state.giftAt or 0) then
+			local _, label = addRow("Free gift in " .. timeLeft(state.giftAt - os.time()))
+			countdown = label
+		else
+			buttonRow("100 cash and a spin", "Claim", "Gift", nil)
+		end
+	elseif opened == "Quests" then
+		for _, quest in Catalog.Quests do
+			local count = math.min(p.quests[quest.id] or 0, quest.target)
+			local caption = string.format("%s · %d/%d · $%d", quest.name, count, quest.target, quest.cash)
+			if p.claims[quest.id] or count < quest.target then
+				addRow(caption .. (if p.claims[quest.id] then " · Claimed" else ""))
+			else
+				buttonRow(caption, "Claim", "Quest", quest.id)
+			end
+		end
+	elseif opened == "Wheel" then
+		createWheel()
+		buttonRow("Prize wheel · " .. p.spins .. " spins", "Spin", "Spin", nil)
+		buttonRow("Buy a spin", "$80", "Buy", "spin")
+		for i, prize in Catalog.Prizes do
+			local chance = if p.boosts.lucky then (if i == 4 then 2 else 1) / 6 else 1 / 5
+			addRow(string.format("%d. %s · %.1f%%", i, prize.name, chance * 100))
+		end
+	elseif opened == "Ranks" then
+		for _, key in { "cash", "wins", "bestStreak", "playtime", "floor" } do
+			addRow(BOARD_NAMES[key], if key == ranking then "Selected" else "View", function()
+				ranking = key
+				render()
+			end)
+		end
+		local ranks = state.rankings and state.rankings[ranking] or {}
+		if #ranks == 0 then
+			addRow("Leaderboard is warming up.")
+		end
+		for i, entry in ranks do
+			if i > 10 then
+				break
+			end
+			addRow(
+				string.format(
+					"#%d   %s   ·   %s",
+					i,
+					entry.name,
+					if ranking == "playtime" then math.floor(entry.score / 60) .. "m" else tostring(entry.score)
+				)
+			)
+		end
+	elseif opened == "Tower" then
+		addRow(string.format("Climb the tower · floor %d/%d", p.floor, Catalog.Settings.maxFloor))
+		if me:GetAttribute("TableSeats") == 2 and me:GetAttribute("TableOccupancy") == 1 then
+			addRow("Challenge the floor's bot", "Play", function()
+				tableRequest:FireServer("Tower")
+			end)
+		else
+			addRow("Sit alone at a two-seat table to start a floor.")
+		end
+	elseif opened == "Vote" then
+		local total = (state.votes[1] or 0) + (state.votes[2] or 0)
+		addRow("Enjoying the game? Give it a thumbs-up on the Anime Card Game page in Roblox.")
+		addRow("Community vote · Choose the next original challenger. Everyone can vote.")
+		for i, name in Catalog.VoteOptions do
+			local percentage = if total > 0 then math.floor(100 * (state.votes[i] or 0) / total) else 0
+			buttonRow(name .. " · " .. percentage .. "%", if p.vote == i then "Voted" else "Vote", "Vote", i)
+		end
+	elseif opened == "Feedback" then
+		addRow("Quick poll · Which part should we improve next?")
+		local reduced = me:GetAttribute("ReduceArenaEffects") == true
+		addRow("Party effects", if reduced then "Enable" else "Reduce", function()
+			me:SetAttribute("ReduceArenaEffects", not reduced)
+			render()
+		end)
+		for _, category in { "Balance", "Controls", "Lobby", "Connection" } do
+			buttonRow(category, "Send", "Feedback", category)
+		end
+	elseif opened == "Watch" then
+		local count = 0
+		for _, model in CollectionService:GetTagged("GameTable") do
+			local status = model:GetAttribute("PublicMatch")
+			if model:IsA("Model") and type(status) == "string" then
+				count += 1
+				addRow(model.Name .. " · " .. status, "Watch", function()
+					opened = nil
+					panel.Visible = false
+					render()
+					local camera = workspace.CurrentCamera
+					if not camera then
+						return
+					end
+					local point = model:GetPivot().Position
+					camera.CameraType = Enum.CameraType.Scriptable
+					camera.CFrame = CFrame.lookAt(point + Vector3.new(12, 9, 12), point)
+					toast("Watching " .. model.Name .. " for 10 seconds")
+					task.delay(10, function()
+						if camera.CameraType == Enum.CameraType.Scriptable then
+							camera.CameraType = Enum.CameraType.Custom
+						end
+					end)
+				end)
+			end
+		end
+		if count == 0 then
+			addRow("No matches to watch yet.")
+		end
+	end
+	list.CanvasPosition = scroll
+end
+
+pages = Theme.MakeFrame(gui, "PageButtons", nil, 0)
+pages.AnchorPoint = Vector2.new(1, 0)
+pages.Position = UDim2.new(1, -10, 0, 10)
+pages.Size = UDim2.fromOffset(278, 148)
+local grid = Instance.new("UIGridLayout")
+grid.CellSize = UDim2.fromOffset(88, 44)
+grid.CellPadding = UDim2.fromOffset(4, 4)
+grid.Parent = pages
+for i, page in PAGES do
+	local parent = if i <= 5 then nav else pages
+	local item = Style.Button(
+		parent,
+		page,
+		if page == "Feedback" then "Mailbox" else page,
+		if i % 3 == 0 then "purple" elseif i % 3 == 1 then "blue" else "yellow",
+		function()
+			openPage(if opened == page then nil else page)
+		end
+	)
+	item.button.Size = UDim2.fromOffset(104, 44)
+	navButtons[page] = item
+end
+local confetti = Style.Button(nav, "PartyPop", "Party Pop", "purple", function()
+	(remotes.MatchAction :: RemoteEvent):FireServer("Confetti")
+end)
+confetti.button.Size = UDim2.fromOffset(104, 44)
+
+for i, entry in { { "Mode", "Mode" }, { "Play Bot", "Bot" }, { "Invite", "Invite" }, { "Leave", "Leave" } } do
+	local item = Style.Button(
+		tableButtons,
+		entry[2],
+		entry[1],
+		if entry[2] == "Leave" then "red" else "blue",
+		function()
+			if entry[2] == "Invite" then
+				invite()
+			elseif entry[2] == "Leave" then
+				(remotes.LeaveTable :: RemoteEvent):FireServer()
+			elseif entry[2] == "Bot" and me:GetAttribute("WaitingMode") == "Tower" then
+				tableRequest:FireServer("Tower")
+			elseif entry[2] == "Bot" and me:GetAttribute("TableSeats") ~= 2 then
+				toast("Use a two-seat table to play a bot.")
+			else
+				tableRequest:FireServer(entry[2])
+			end
+		end
+	)
+	item.button.Position = UDim2.new((i - 1) * 0.25, 2, 0, 48)
+	item.button.Size = UDim2.new(0.25, -4, 0, 44)
+end
+
+function Lobby.Start()
+	gui.Parent = me.PlayerGui
+	local matchGui = me.PlayerGui:WaitForChild("MatchUI")
+	matchGui:GetPropertyChangedSignal("Enabled"):Connect(render)
+	for _, name in { "WaitingTable", "WaitingMode", "TableOccupancy", "InCardMatch", "MatchToolCredits" } do
+		me:GetAttributeChangedSignal(name):Connect(render)
+	end
+	(remotes.LobbyUpdated :: RemoteEvent).OnClientEvent:Connect(function(update)
+		if update.profile then
+			state = update
+		end
+		if update.openPage then
+			openPage(update.openPage)
+		end
+		if update.wheelIndex and opened == "Wheel" and wheelDial then
+			local dial = wheelDial
+			local angle = (update.wheelIndex - 1) * 360 / #Catalog.Prizes
+			dial.Rotation = 0
+			TweenService:Create(dial, TweenInfo.new(1.3, Enum.EasingStyle.Quart), { Rotation = 1080 - angle }):Play()
+			task.delay(1.3, function()
+				if update.notice then
+					toast(update.notice)
+				end
+			end)
+			return
+		end
+		if update.notice then
+			toast(update.notice)
+		end
+		render()
+	end)
+	request:FireServer("Snapshot")
+	while gui.Parent do
+		local p = state.profile
+		if p then
+			navButtons.Free.label.Text = if not state.gift and os.time() >= (state.giftAt or math.huge)
+				then "Free  !"
+				else "Free"
+			navButtons.Daily.label.Text = if p.lastDaily ~= math.floor(os.time() / 86400) then "Daily  !" else "Daily"
+			local ready = 0
+			for _, q in Catalog.Quests do
+				if not p.claims[q.id] and (p.quests[q.id] or 0) >= q.target then
+					ready += 1
+				end
+			end
+			navButtons.Quests.label.Text = if ready > 0 then "Quests  " .. ready else "Quests"
+		end
+		if opened == "Watch" and os.clock() >= lastWatchRefresh + 4 then
+			lastWatchRefresh = os.clock()
+			render()
+		elseif opened == "Free" and countdown and state.giftAt then
+			if state.giftAt <= os.time() then
+				render()
+			else
+				countdown.Text = "Free gift in " .. timeLeft(state.giftAt - os.time())
+			end
+		elseif opened == "Skins" and countdown and state.refresh then
+			countdown.Text = "Fresh stock in " .. timeLeft(state.refresh - os.time())
+			if os.time() >= state.refresh then
+				request:FireServer("Snapshot")
+			end
+		end
+		task.wait(1)
+	end
+end
+
+return Lobby

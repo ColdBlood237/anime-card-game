@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
+local ToolRules = require(ReplicatedStorage.Shared.MatchTools)
 local Config = require(ReplicatedStorage.Shared.Config)
 local UI = script.Parent.Parent.UI
 local AuctionView = require(UI.AuctionView)
@@ -12,6 +14,7 @@ local BattleView = require(UI.BattleView)
 local PlacementView = require(UI.PlacementView)
 local Style = require(UI.Style)
 local Theme = require(UI.Theme)
+local ToolCheckout = require(UI.ToolCheckout)
 local UniverseView = require(UI.UniverseView)
 
 local player = Players.LocalPlayer
@@ -131,6 +134,122 @@ for _, child in quitButton:GetChildren() do
 	end
 end
 
+local toolTray = Style.Panel(gui, "MatchTools", Style.Colors.blue, Style.Colors.navy, 10)
+toolTray.AnchorPoint = Vector2.new(0, 1)
+toolTray.Position = UDim2.new(0, 10, 1, -58)
+toolTray.Size = UDim2.fromOffset(280, 150)
+toolTray.Visible = false
+toolTray.ZIndex = 65
+local tools = Style.Button(gui, "Tools", "TOOLS", "purple", function()
+	toolTray.Visible = not toolTray.Visible
+end)
+tools.button.Size = UDim2.fromOffset(106, 44)
+tools.button.AnchorPoint = Vector2.new(0, 1)
+tools.button.Position = UDim2.new(0, 10, 1, -8)
+tools.button.Visible = false
+tools.button.ZIndex = 60
+for _, child in tools.button:GetChildren() do
+	if child:IsA("GuiObject") then
+		child.ZIndex = 61
+	end
+end
+local toolNote = Style.Text(gui, "ToolNotice", 19, Style.Colors.yellow)
+toolNote.AnchorPoint = Vector2.new(0.5, 1)
+toolNote.Position = UDim2.new(0.5, 0, 1, -60)
+toolNote.Size = UDim2.new(0.60, 0, 0, 42)
+toolNote.TextWrapped = true
+toolNote.ZIndex = 70
+toolNote.Text = ""
+local noteVersion = 0
+
+local function showToolNotice(message: string)
+	noteVersion += 1
+	local stamp = noteVersion
+	toolNote.Text = message
+	task.delay(3, function()
+		if stamp == noteVersion then
+			toolNote.Text = ""
+		end
+	end)
+end
+
+local buy = Style.Button(toolTray, "BuyCredit", "BUY TOOL CREDIT", "yellow", function()
+	local message = ToolCheckout.Prompt()
+	if message then
+		showToolNotice(message)
+	end
+end)
+buy.button.Position = UDim2.fromOffset(4, 101)
+buy.button.Size = UDim2.new(1, -8, 0, 44)
+buy.button.ZIndex = 66
+for _, child in buy.button:GetChildren() do
+	if child:IsA("GuiObject") then
+		child.ZIndex = 67
+	end
+end
+local activeCardId: string? = nil
+local function updateCredits()
+	local amount = player:GetAttribute("MatchToolCredits") or 0
+	buy.label.Text = if ToolCheckout.Available()
+		then string.format("BUY CREDIT  ·  %d OWNED", amount)
+		else "ROBUX TOOLS UNAVAILABLE"
+end
+player:GetAttributeChangedSignal("MatchToolCredits"):Connect(updateCredits)
+updateCredits()
+
+local toolPhase: string? = nil
+local toolButtons: { [string]: Style.Button } = {}
+
+local function showTools(phase: string, used: { [string]: boolean }?)
+	local group = if phase == "Auction" then "Auction" elseif phase == "Placement" then "Build" else nil
+	tools.button.Visible = group ~= nil
+	if group ~= toolPhase then
+		for _, button in toolButtons do
+			button.button:Destroy()
+		end
+		table.clear(toolButtons)
+		toolTray.Visible = false
+		toolPhase = group
+		if group then
+			tools.label.Text = if group == "Auction" then "LOT TOOLS" else "BUILD TOOLS"
+			local actions = if group == "Auction" then Catalog.AuctionActions else Catalog.BuildActions
+			for i, action in actions do
+				local control = Style.Button(toolTray, action, action, "blue", function()
+					if not toolButtons[action] or not toolButtons[action].button.Active then
+						return
+					end
+					if ToolRules.Paid[action] then
+						if not ToolCheckout.Available() then
+							showToolNotice("Robux tools are unavailable here.")
+							return
+						end
+						if (player:GetAttribute("MatchToolCredits") or 0) == 0 then
+							showToolNotice("Buy a Tool Credit to use this action.")
+							return
+						end
+					end
+					fire("MatchAction", action, activeCardId)
+				end)
+				control.button.Position = UDim2.new(((i - 1) % 3) / 3, 3, 0, math.floor((i - 1) / 3) * 48 + 3)
+				control.button.Size = UDim2.new(1 / 3, -6, 0, 44)
+				control.button.ZIndex = 66
+				for _, item in control.button:GetChildren() do
+					if item:IsA("GuiObject") then
+						item.ZIndex = 67
+					end
+				end
+				toolButtons[action] = control
+			end
+		end
+	end
+	for action, button in toolButtons do
+		local consumed = used and used[action] == true
+		button.label.Text = action .. (if ToolRules.Paid[action] then " · 1" else "")
+		button.button.Active = not consumed
+		button.label.TextTransparency = if consumed then 0.55 else 0
+	end
+end
+
 local function showContent(content: GuiObject)
 	for _, area in { universeView.root, auctionView.root, placementPanel, battleView.root, cancelled } do
 		area.Visible = area == content
@@ -168,6 +287,26 @@ local function onMatchUpdated(state: { [string]: any })
 		resetQuit()
 	end
 	quitButton.Visible = inMatch
+	activeCardId = nil
+	local used = state.used
+	if state.phase == "Auction" then
+		activeCardId = state.card.id
+		for _, side in state.players do
+			if side.userId == player.UserId then
+				used = side.used
+				break
+			end
+		end
+	end
+	if state.phase == "Placement" then
+		for _, side in state.sides do
+			if side.userId == player.UserId and not side.ready then
+				activeCardId = side.card.id
+				break
+			end
+		end
+	end
+	showTools(state.phase, used)
 
 	if state.phase == "UniverseVote" then
 		showContent(universeView.root)
@@ -187,6 +326,9 @@ local function onMatchUpdated(state: { [string]: any })
 	elseif state.phase == "Placement" or state.phase == "PlacementReveal" or state.phase == "PlacementDone" then
 		showContent(placementPanel)
 		placementTitle.Text, placementSubtitle.Text = placementView.Show(state :: PlacementView.State, isCurrent)
+		if state.toolNote then
+			placementSubtitle.Text = state.toolNote
+		end
 	elseif state.phase == "BattleIntro" then
 		showContent(battleView.root)
 		battleView.ShowIntro(state.fighters)
@@ -222,13 +364,54 @@ end)
 
 function MatchController.Start()
 	local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")
-	for _, name in { "CastUniverseVote", "PlaceBid", "PassCard", "PlaceCard", "RequestRematch", "LeaveTable" } do
+	for _, name in
+		{ "CastUniverseVote", "PlaceBid", "PassCard", "PlaceCard", "RequestRematch", "LeaveTable", "MatchAction" }
+	do
 		remotes[name] = remotesFolder:WaitForChild(name) :: RemoteEvent
 	end
 	local matchUpdated = remotesFolder:WaitForChild("MatchUpdated") :: RemoteEvent
 
 	gui.Parent = player:WaitForChild("PlayerGui")
 	matchUpdated.OnClientEvent:Connect(onMatchUpdated)
+	local toolNoticeRemote = remotesFolder.MatchToolNotice :: RemoteEvent
+	toolNoticeRemote.OnClientEvent:Connect(showToolNotice)
+	local overlay = Instance.new("ScreenGui")
+	overlay.Name = "ArenaEffects"
+	overlay.DisplayOrder = 20
+	overlay.ResetOnSpawn = false
+	overlay.Parent = player.PlayerGui
+	local enabled = true
+	local effect = remotesFolder.MatchEffect :: RemoteEvent
+	effect.OnClientEvent:Connect(function(action: string)
+		if not enabled or player:GetAttribute("ReduceArenaEffects") == true then
+			return
+		end
+		enabled = false
+		local tint = if action == "Mist"
+			then Color3.fromRGB(180, 193, 221)
+			elseif action == "Splash" then Color3.fromRGB(70, 111, 240)
+			else Color3.fromRGB(165, 88, 247)
+		local backdrop = Theme.MakeFrame(overlay, "PartyEffect", tint, 0)
+		backdrop.Size = UDim2.fromScale(1, 1)
+		backdrop.BackgroundTransparency = if action == "Confetti" then 1 else 0.78
+		local expires = TweenInfo.new(0.65)
+		for index = 1, 18 do
+			local fleck = Theme.MakeFrame(backdrop, "Spark", if index % 2 == 0 then Style.Colors.yellow else tint, 5)
+			fleck.Size = UDim2.fromOffset(12 + index % 8, 14)
+			fleck.Position = UDim2.fromScale((index * 0.173) % 1, (index * 0.253) % 0.8)
+			fleck.Rotation = if action == "Turn" then 180 else index * 23
+			TweenService:Create(fleck, expires, {
+				Position = fleck.Position + UDim2.fromScale(0, 0.28),
+				Rotation = fleck.Rotation + 90,
+				BackgroundTransparency = 1,
+			}):Play()
+		end
+		TweenService:Create(backdrop, expires, { BackgroundTransparency = 1 }):Play()
+		task.delay(0.7, function()
+			backdrop:Destroy()
+			enabled = true
+		end)
+	end)
 end
 
 return MatchController

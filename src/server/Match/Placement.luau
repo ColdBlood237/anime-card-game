@@ -7,15 +7,20 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Categories = require(ReplicatedStorage.Shared.Categories)
 local Cards = require(script.Parent.Parent.Data.Cards)
 
+local Contestant = require(script.Parent.Contestant)
+type Entry = Contestant.Contestant
+
 type SendToPlayer = (player: Player, state: { [string]: any }) -> ()
 
 export type Placement = {
-	players: { Player },
-	hands: { [Player]: { Cards.Card } },
-	placements: { [Player]: { [string]: string } },
+	players: { Entry },
+	hands: { [Entry]: { Cards.Card } },
+	placements: { [Entry]: { [string]: string } },
 	round: number,
 	endsAt: number,
 	open: boolean,
+	used: { [Entry]: { [string]: boolean } },
+	notes: { [Entry]: string },
 	stopped: boolean,
 	rng: Random,
 	sendToPlayer: SendToPlayer,
@@ -23,7 +28,7 @@ export type Placement = {
 
 local Placement = {}
 
-local function available(placement: Placement, player: Player): { string }
+local function available(placement: Placement, player: Entry): { string }
 	local used = {}
 	for _, id in placement.placements[player] do
 		used[id] = true
@@ -63,11 +68,17 @@ end
 local function broadcast(placement: Placement, phase: string)
 	local state = getState(placement, phase)
 	for _, player in placement.players do
-		placement.sendToPlayer(player, state)
+		local human = Contestant.AsPlayer(player)
+		if human then
+			local snapshot = table.clone(state)
+			snapshot.toolNote = placement.notes[player]
+			snapshot.used = placement.used[player]
+			placement.sendToPlayer(human, snapshot)
+		end
 	end
 end
 
-function Placement.Place(placement: Placement, player: Player, cardId: unknown, categoryId: unknown)
+function Placement.Place(placement: Placement, player: Entry, cardId: unknown, categoryId: unknown)
 	if type(cardId) ~= "string" or type(categoryId) ~= "string" then
 		return
 	end
@@ -87,6 +98,80 @@ function Placement.Place(placement: Placement, player: Player, cardId: unknown, 
 	broadcast(placement, "Placement")
 end
 
+function Placement.Use(placement: Placement, player: Entry, action: string): boolean
+	if not placement.open or placement.stopped or workspace:GetServerTimeNow() >= placement.endsAt then
+		return false
+	end
+	local hand = placement.hands[player]
+	local used = placement.used[player] or {}
+	if not hand or used[action] or placement.placements[player][hand[placement.round].id] then
+		return false
+	end
+	local index = placement.round
+	local card = hand[index]
+	local options = available(placement, player)
+	if action == "Scan" then
+		local values = {}
+		for _, category in Categories do
+			table.insert(values, category.short .. " " .. tostring((card.stats :: any)[category.id]))
+		end
+		placement.notes[player] = table.concat(values, "  /  ")
+	elseif action == "Hint" then
+		table.sort(options, function(a, b)
+			return (card.stats :: any)[a] > (card.stats :: any)[b]
+		end)
+		placement.notes[player] = "Best open attribute: " .. options[1]
+	elseif action == "Odds" then
+		local counts = {}
+		for i = index, #hand do
+			local tier = Cards.GetTier(hand[i])
+			counts[tier] = (counts[tier] or 0) + 1
+		end
+		placement.notes[player] = string.format(
+			"Unassigned tier mix: S %d / A %d / B %d / C %d",
+			counts.S or 0,
+			counts.A or 0,
+			counts.B or 0,
+			counts.C or 0
+		)
+	elseif action == "Cycle" or action == "Reverse" then
+		if index == #hand then
+			return false
+		end
+		if action == "Cycle" then
+			table.insert(hand, table.remove(hand, index) :: Cards.Card)
+		else
+			for i = index, math.floor((index + #hand - 1) / 2) do
+				local j = #hand - (i - index)
+				hand[i], hand[j] = hand[j], hand[i]
+			end
+		end
+		placement.notes[player] = "Your remaining cards changed order."
+	elseif action == "Exchange" then
+		local target: Entry? = nil
+		for _, candidate in placement.players do
+			if candidate ~= player and not placement.placements[candidate][placement.hands[candidate][index].id] then
+				target = candidate
+				break
+			end
+		end
+		if not target then
+			return false
+		end
+		hand[index], placement.hands[target][index] = placement.hands[target][index], card
+		placement.notes[player] = "Current cards exchanged."
+		placement.notes[target] = "Your current card was exchanged."
+	else
+		return false
+	end
+	if action ~= "Odds" then
+		used[action] = true
+		placement.used[player] = used
+	end
+	broadcast(placement, "Placement")
+	return true
+end
+
 local function allAssigned(placement: Placement): boolean
 	for _, player in placement.players do
 		local card = placement.hands[player][placement.round]
@@ -98,8 +183,8 @@ local function allAssigned(placement: Placement): boolean
 end
 
 function Placement.new(
-	players: { Player },
-	hands: { [Player]: { Cards.Card } },
+	players: { Entry },
+	hands: { [Entry]: { Cards.Card } },
 	rng: Random,
 	sendToPlayer: SendToPlayer
 ): Placement
@@ -114,6 +199,8 @@ function Placement.new(
 		round = 0,
 		endsAt = 0,
 		open = false,
+		used = {},
+		notes = {},
 		stopped = false,
 		rng = rng,
 		sendToPlayer = sendToPlayer,
@@ -123,9 +210,25 @@ end
 function Placement.Run(placement: Placement): boolean
 	for round = 1, #Categories do
 		placement.round = round
+		table.clear(placement.notes)
 		placement.endsAt = workspace:GetServerTimeNow() + Config.PlacementSeconds
 		placement.open = true
 		broadcast(placement, "Placement")
+		for _, player in placement.players do
+			if not Contestant.AsPlayer(player) then
+				task.delay(1.0, function()
+					if placement.round ~= round or not placement.open or placement.stopped then
+						return
+					end
+					local card = placement.hands[player][round]
+					local options = available(placement, player)
+					table.sort(options, function(a, b)
+						return (card.stats :: any)[a] > (card.stats :: any)[b]
+					end)
+					Placement.Place(placement, player, card.id, options[1])
+				end)
+			end
+		end
 
 		while
 			not placement.stopped

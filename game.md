@@ -133,9 +133,44 @@ Only this, from start to finish:
 - Play a full **1v1** match: universe vote, auction, placement, battle, winner shown.
 - Return to the hub afterwards.
 
-Out of scope for now unless the team decides otherwise: more than 2 players per table,
-card collections or packs that persist between matches, trading, Robux purchases,
-progression, leaderboards.
+## Lobby and progression
+
+- The HUD opens the card index, player profile, reward claims, quests, title locker,
+  skins, bundles, wheel, rankings, community vote, feedback and live tables. The
+  index exposes portraits, names, series and tiers. Base stats remain on the server.
+- Players earn **cash** from completed matches and quests. Cash is separate from the
+  auction budget. Friends in the same server increase match cash rewards. The shop
+  uses in-game cash for chair skins, bundles, one-win boosts, VIP cosmetics and spins.
+  Stock rotates every 15 minutes. Equipped chair colors are temporary art.
+- Players can claim a UTC daily reward and a timed session gift. The wheel's five
+  outcomes are equally likely before a purchased lucky-spin boost. Community votes are counted per live server with one
+  vote per player per week. Quick feedback polls are recorded for the current server.
+  The walk-up mailbox and its HUD shortcut open Roblox's written feedback form for
+  suggestions and bug reports. Responses go to Creator Dashboard → Audience → Feedback.
+- Profiles and the top cash, wins, streak, playtime and tower-floor rankings persist
+  in live servers. Studio uses isolated in-memory profiles; persistence requires a
+  separate published test place to verify.
+- Runtime lobby signs mark the shops, prize wheel, rewards, vote, feedback, tower and
+  leaderboard stands. An optional `ArenaLobbyAnchor` part relocates the stands together.
+  Nearby spectators see public match progress and acquired or assigned portraits only.
+- **Duel** is 1v1. **Practice** adds an auction bot and pays no progression rewards.
+  **Tower** uses a tougher bot as the player climbs, up to 100 floors. **Party** is four-player
+  free-for-all scored by final average; the showdown compares each viewer with their
+  strongest rival. Four-player tables offer only pools with at least 20 cards.
+- While waiting, the first seated player can change the table mode, invite friends,
+  leave, or start a solo match at a two-seat table. Table 02 gets temporary extra seats for four-player Party. The other default tables are two-seat tables.
+- One Robux Tool Credit buys one use of a match advantage. Swipe exchanges your latest
+  acquired card for the other side's highest-tier eligible card. Trade exchanges the
+  latest eligible lots. Build tools reveal the active card's stats or best free slot,
+  cycle or reverse your remaining order, or exchange two unassigned active cards.
+  Each advantage can be used once per match. Cosmetic effects and tier-count odds
+  are free. Paid order controls have predictable outcomes.
+- Tool Credits carry over between sessions. Roblox receipts grant credits on the server
+  and duplicate receipts are ignored. If a round moves on before a paid tool can
+  apply, the wallet gives the credit back. Checkout uses the repeatable developer
+  product configured in MatchTools.luau. A zero ID disables checkout.
+- The Support & Vote board explains how to give the experience a thumbs-up on its
+  Roblox page. The community vote is independent of platform likes.
 
 ## Rules for building it
 

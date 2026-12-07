@@ -1,0 +1,548 @@
+--!strict
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local RunService = game:GetService("RunService")
+
+local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
+local Settings = Catalog.Settings
+local Remotes = ReplicatedStorage.Remotes
+local request = Remotes.LobbyRequest :: RemoteEvent
+local updated = Remotes.LobbyUpdated :: RemoteEvent
+local studio = RunService:IsStudio()
+local store = DataStoreService:GetDataStore("PlayerProgressV1")
+local session = HttpService:GenerateGUID(false)
+local LEASE = 240
+local rng = Random.new()
+
+type Flags = { [string]: boolean }
+type Profile = {
+	cash: number,
+	wins: number,
+	matches: number,
+	streak: number,
+	bestStreak: number,
+	floor: number,
+	playtime: number,
+	spins: number,
+	skins: Flags,
+	offers: Flags,
+	boosts: Flags,
+	skin: string,
+	title: string,
+	lastDaily: number,
+	day: number,
+	dailyStreak: number,
+	lastGift: number,
+	quests: { [string]: number },
+	claims: Flags,
+	voteWeek: number,
+	vote: number,
+}
+type Record =
+	{ profile: Profile, saving: boolean, joined: number, lastTick: number, gift: boolean, friendBoost: number }
+
+local Progression = {}
+local records: { [Player]: Record } = {}
+local lastRequest: { [Player]: number } = {}
+local left: { [Player]: boolean } = {}
+local shuttingDown = false
+local feedback: { [number]: string } = {}
+local feedbackCounts = Instance.new("Folder")
+feedbackCounts.Name = "ArenaFeedbackTally"
+local week = 0
+local liveVotes: { [number]: number } = {}
+local boardKeys = { "cash", "wins", "bestStreak", "floor", "playtime" }
+local rankings: { [string]: { { name: string, score: number, userId: number } } } = {}
+
+local function defaults(): Profile
+	return {
+		cash = Settings.startingCash,
+		wins = 0,
+		matches = 0,
+		streak = 0,
+		bestStreak = 0,
+		floor = 0,
+		playtime = 0,
+		spins = 0,
+		skins = { classic = true },
+		offers = {},
+		boosts = {},
+		skin = "classic",
+		title = "rookie",
+		lastDaily = -1,
+		day = -1,
+		dailyStreak = 0,
+		lastGift = 0,
+		quests = {},
+		claims = {},
+		voteWeek = -1,
+		vote = 0,
+	}
+end
+
+local function normalize(value: any): Profile
+	local fresh = defaults()
+	if type(value) ~= "table" then
+		return fresh
+	end
+	for key, initial in fresh :: any do
+		if type(value[key]) == type(initial) then
+			(fresh :: any)[key] = value[key]
+		end
+	end
+	fresh.skins.classic = true
+	return fresh
+end
+
+local function rollDay(profile: Profile)
+	local day = math.floor(os.time() / 86400)
+	if profile.day ~= day then
+		profile.day = day
+		profile.quests = {}
+		profile.claims = {}
+	end
+end
+
+local function rollWeek()
+	local current = math.floor(os.time() / (7 * 86400))
+	if week ~= current then
+		week = current
+		table.clear(liveVotes)
+	end
+end
+
+local function titleName(profile: Profile): string
+	if profile.title == "vip" then
+		return "VIP"
+	end
+	for _, title in Catalog.Titles do
+		if title.id == profile.title then
+			return title.name
+		end
+	end
+	return "Rookie"
+end
+
+local function send(player: Player, record: Record, notice: string?)
+	local p = record.profile
+	rollDay(p)
+	rollWeek()
+	local counts = { 0, 0 }
+	for _, vote in liveVotes do
+		counts[vote] += 1
+	end
+	local stock, refresh = Catalog.GetStock(os.time())
+	player:SetAttribute("LobbyCash", p.cash)
+	player:SetAttribute("LobbyTitle", titleName(p))
+	player:SetAttribute("LobbyStreak", p.streak)
+	player:SetAttribute("ChairSkin", p.skin)
+	updated:FireClient(player, {
+		profile = p,
+		stock = stock,
+		refresh = refresh,
+		gift = record.gift,
+		giftAt = math.max(record.joined, p.lastGift) + Settings.giftSeconds,
+		friendBoost = record.friendBoost,
+		votes = counts,
+		rankings = rankings,
+		notice = notice,
+	})
+end
+
+local function updateTime(record: Record)
+	local now = os.time()
+	record.profile.playtime += math.max(0, now - record.lastTick)
+	record.lastTick = now
+end
+
+local function retry(action: () -> any): (boolean, any)
+	for i = 1, 3 do
+		local ok, result = pcall(action)
+		if ok then
+			return true, result
+		end
+		if i < 3 then
+			task.wait(i)
+		else
+			warn("[Progression] Storage request failed", result)
+		end
+	end
+	return false, nil
+end
+
+local function save(player: Player, release: boolean)
+	local record = records[player]
+	if not record then
+		return
+	end
+	while record.saving do
+		task.wait(0.1)
+	end
+	if records[player] ~= record then
+		return
+	end
+	record.saving = true
+	updateTime(record)
+	if not studio then
+		local snapshot = HttpService:JSONDecode(HttpService:JSONEncode(record.profile))
+		local ok, result = retry(function()
+			return store:UpdateAsync(tostring(player.UserId), function(old)
+				if type(old) ~= "table" or old.session ~= session then
+					return nil
+				end
+				return { profile = snapshot, session = if release then "" else session, expires = os.time() + LEASE }
+			end)
+		end)
+		if ok and not result and not release then
+			records[player] = nil
+			updated:FireClient(player, { notice = "Progress is locked by another session. Rejoin to continue." })
+		elseif ok and result then
+			task.spawn(function()
+				for _, key in boardKeys do
+					pcall(function()
+						DataStoreService:GetOrderedDataStore("Lobby_" .. key)
+							:SetAsync(tostring(player.UserId), snapshot[key])
+					end)
+				end
+			end)
+		end
+	end
+	if release then
+		records[player] = nil
+	end
+	record.saving = false
+end
+
+local function loadPlayer(player: Player)
+	if records[player] or shuttingDown then
+		return
+	end
+	local profile = defaults()
+	if not studio then
+		local ok, result = retry(function()
+			return store:UpdateAsync(tostring(player.UserId), function(old)
+				if
+					type(old) == "table"
+					and old.session ~= session
+					and old.session ~= ""
+					and (old.expires or 0) > os.time()
+				then
+					return nil
+				end
+				return {
+					profile = normalize(if type(old) == "table" then old.profile else nil),
+					session = session,
+					expires = os.time() + LEASE,
+				}
+			end)
+		end)
+		if not ok or not result then
+			if player.Parent then
+				updated:FireClient(player, { notice = "Progress is unavailable. Rejoin to retry." })
+			end
+			left[player] = nil
+			return
+		end
+		profile = normalize(result.profile)
+	end
+	local now = os.time()
+	local record = { profile = profile, saving = false, joined = now, lastTick = now, gift = false, friendBoost = 0 }
+	records[player] = record
+	if left[player] or not player.Parent or shuttingDown then
+		save(player, true)
+		left[player] = nil
+		return
+	end
+	rollWeek()
+	if profile.voteWeek == week and (profile.vote == 1 or profile.vote == 2) then
+		liveVotes[player.UserId] = profile.vote
+	end
+	send(player, record)
+end
+
+local function getItem(items: { any }, id: string): any
+	for _, item in items do
+		if item.id == id then
+			return item
+		end
+	end
+	return nil
+end
+
+local function buy(profile: Profile, id: string): string
+	local skin = getItem(Catalog.Skins, id)
+	if skin then
+		if profile.skins[id] then
+			profile.skin = id
+			return "Chair equipped."
+		end
+		local stock = Catalog.GetStock(os.time())
+		if not table.find(stock, id) or profile.cash < skin.price then
+			return "Chair is out of stock or you need more cash."
+		end
+		profile.cash -= skin.price
+		profile.skins[id] = true
+		profile.skin = id
+		return "Chair purchased and equipped."
+	end
+
+	local offer = getItem(Catalog.Offers, id)
+	if not offer or profile.cash < offer.price then
+		return "Offer unavailable or you need more cash."
+	end
+	if profile.offers[id] or profile.boosts[id] then
+		return "You already have this."
+	end
+	profile.cash -= offer.price
+	if id == "spin" then
+		profile.spins += 1
+	elseif id == "starter" then
+		profile.offers[id] = true
+		profile.skins.arcade = true
+		profile.spins += 1
+	elseif id == "duo" then
+		profile.offers[id] = true
+		profile.skins.ruby = true
+		profile.skins.grape = true
+	elseif id == "vip" then
+		profile.offers[id] = true
+		profile.skins.sun = true
+	else
+		profile.boosts[id] = true
+	end
+	return "Purchased!"
+end
+
+local function onRequest(player: Player, action: unknown, argument: unknown)
+	if type(action) ~= "string" or os.clock() - (lastRequest[player] or -1) < Settings.actionCooldown then
+		return
+	end
+	lastRequest[player] = os.clock()
+	local record = records[player]
+	if not record then
+		updated:FireClient(player, { notice = "Progress is loading or unavailable." })
+		return
+	end
+	local p = record.profile
+	rollDay(p)
+	rollWeek()
+	local message: string? = nil
+	local wheelIndex: number? = nil
+	local id = if type(argument) == "string" then argument else ""
+	if action == "Snapshot" then
+		updateTime(record)
+	elseif action == "Buy" then
+		message = buy(p, id)
+	elseif action == "Title" then
+		local title = getItem(Catalog.Titles, id)
+		if (title and p.wins >= title.wins) or (id == "vip" and p.offers.vip) then
+			p.title = id
+			message = "Title equipped."
+		end
+	elseif action == "Daily" and p.lastDaily ~= p.day then
+		p.dailyStreak = if p.lastDaily == p.day - 1 then p.dailyStreak + 1 else 1
+		p.lastDaily = p.day
+		p.cash += Settings.dailyCash + 25 * math.min(6, p.dailyStreak - 1)
+		p.spins += 1
+		message = "Daily cash and spin claimed!"
+	elseif
+		action == "Gift"
+		and not record.gift
+		and os.time() >= math.max(record.joined, p.lastGift) + Settings.giftSeconds
+	then
+		record.gift = true
+		p.lastGift = os.time()
+		p.cash += 100
+		p.spins += 1
+		message = "Free gift claimed!"
+	elseif action == "Spin" and p.spins > 0 then
+		p.spins -= 1
+		wheelIndex = rng:NextInteger(1, #Catalog.Prizes + (if p.boosts.lucky then 1 else 0))
+		if wheelIndex > #Catalog.Prizes then
+			wheelIndex = 4
+		end
+		p.boosts.lucky = nil
+		local prize = Catalog.Prizes[wheelIndex]
+		p.cash += if prize.skin and not p.skins[prize.skin] then 0 else (prize.cash or 0)
+		p.spins += prize.spin or 0
+		if prize.skin then
+			p.skins[prize.skin] = true
+		end
+		message = "Wheel prize: " .. prize.name
+	elseif action == "Quest" then
+		local quest = getItem(Catalog.Quests, id)
+		if quest and not p.claims[id] and (p.quests[id] or 0) >= quest.target then
+			p.claims[id] = true
+			p.cash += quest.cash
+			message = "Quest reward claimed!"
+		end
+	elseif action == "Vote" and (argument == 1 or argument == 2) and p.voteWeek ~= week then
+		p.vote = argument :: number
+		p.voteWeek = week
+		liveVotes[player.UserId] = p.vote
+		message = "Vote counted!"
+	elseif action == "Feedback" and table.find({ "Balance", "Controls", "Lobby", "Connection" }, id) then
+		local prior = feedback[player.UserId]
+		if prior ~= id then
+			if prior then
+				feedbackCounts:SetAttribute(prior, ((feedbackCounts:GetAttribute(prior) or 1) :: number) - 1)
+			end
+			feedbackCounts:SetAttribute(id, ((feedbackCounts:GetAttribute(id) or 0) :: number) + 1)
+			feedback[player.UserId] = id
+		end
+		message = "Feedback recorded for this server."
+	end
+	send(player, record, if wheelIndex then nil else message)
+	if wheelIndex then
+		updated:FireClient(player, { wheelIndex = wheelIndex, notice = message })
+	end
+end
+
+function Progression.RecordMatch(player: Player, won: boolean?, bought: number, mode: string)
+	local record = records[player]
+	if not record then
+		return
+	end
+	local p = record.profile
+	rollDay(p)
+	if mode == "Practice" then
+		return
+	end
+	p.matches += 1
+	p.quests.play = (p.quests.play or 0) + 1
+	p.quests.buy = (p.quests.buy or 0) + bought
+	local payout = if won then Settings.winCash else Settings.matchCash
+	if won then
+		p.wins += if p.boosts.doubleWins then 2 else 1
+		p.streak += if p.boosts.doubleStreak then 2 else 1
+		p.bestStreak = math.max(p.bestStreak, p.streak)
+		p.quests.win = (p.quests.win or 0) + 1
+		if p.boosts.doubleCash then
+			payout *= 2
+		end
+		p.boosts.doubleCash, p.boosts.doubleWins, p.boosts.doubleStreak = nil, nil, nil
+		if mode == "Tower" then
+			p.floor = math.min(Settings.maxFloor, p.floor + 1)
+		end
+	elseif won == false then
+		p.streak = 0
+	end
+	p.cash += math.floor(payout * (1 + record.friendBoost / 100))
+	send(player, record, "+$" .. payout .. " match reward")
+end
+
+function Progression.GetFloor(player: Player): number
+	local record = records[player]
+	return if record then record.profile.floor else 0
+end
+
+function Progression.GetRankings()
+	return rankings
+end
+
+local function refreshRankings()
+	local fresh = {}
+	for _, key in boardKeys do
+		local entries = {}
+		if not studio then
+			pcall(function()
+				local page =
+					DataStoreService:GetOrderedDataStore("Lobby_" .. key):GetSortedAsync(false, 10):GetCurrentPage()
+				for _, result in page do
+					local userId = tonumber(result.key)
+					if userId then
+						local ok, name = pcall(Players.GetNameFromUserIdAsync, Players, userId)
+						table.insert(entries, {
+							name = if ok then name else "Player " .. result.key,
+							score = result.value,
+							userId = userId,
+						})
+					end
+				end
+			end)
+		end
+		if #entries == 0 then
+			for player, record in records do
+				table.insert(
+					entries,
+					{ name = player.DisplayName, score = (record.profile :: any)[key], userId = player.UserId }
+				)
+			end
+			table.sort(entries, function(a, b)
+				return a.score > b.score
+			end)
+		end
+		fresh[key] = entries
+	end
+	rankings = fresh
+end
+
+function Progression.Start()
+	feedbackCounts.Parent = ServerStorage
+	request.OnServerEvent:Connect(onRequest)
+	Players.PlayerAdded:Connect(loadPlayer)
+	Players.PlayerRemoving:Connect(function(player)
+		lastRequest[player] = nil
+		if records[player] then
+			save(player, true)
+		else
+			left[player] = true
+			task.delay(LEASE, function()
+				left[player] = nil
+			end)
+		end
+	end)
+	for _, player in Players:GetPlayers() do
+		task.spawn(loadPlayer, player)
+	end
+	game:BindToClose(function()
+		shuttingDown = true
+		local pending = 0
+		for player in records do
+			pending += 1
+			task.spawn(function()
+				save(player, true)
+				pending -= 1
+			end)
+		end
+		local deadline = os.clock() + 25
+		while pending > 0 and os.clock() < deadline do
+			task.wait(0.1)
+		end
+	end)
+	task.spawn(function()
+		while not shuttingDown do
+			for player, record in records do
+				task.spawn(function()
+					local count = 0
+					for other in records do
+						if other ~= player then
+							local ok, isFriend = pcall(player.IsFriendsWithAsync, player, other.UserId)
+							if ok and isFriend then
+								count += 1
+							end
+						end
+					end
+					record.friendBoost = math.min(Settings.maxFriendPercent, count * Settings.friendPercent)
+					if records[player] == record and player.Parent then
+						updateTime(record)
+						send(player, record)
+					end
+				end)
+			end
+			task.wait(20)
+		end
+	end)
+	while not shuttingDown do
+		refreshRankings()
+		task.wait(Settings.playtimeSaveSeconds)
+		for player in records do
+			task.spawn(save, player, false)
+		end
+	end
+end
+
+return Progression

@@ -12,16 +12,18 @@ export type Result = { totals: { number }, winner: number? }
 
 local Battle = {}
 
-function Battle.Resolve(placement: Placement.Placement): ({ Clash }, Result)
+local Contestant = require(script.Parent.Contestant)
+type Fighter = Contestant.Contestant
+
+function Battle.Resolve(placement: Placement.Placement, facing: { Fighter }): ({ Clash }, Result)
 	local lineups: { [number]: { [string]: Cards.Card } } = {}
-	for index, player in placement.players do
+	for side, player in facing do
 		local lineup = {}
 		for _, card in placement.hands[player] do
 			lineup[placement.placements[player][card.id]] = card
 		end
-		lineups[index] = lineup
+		lineups[side] = lineup
 	end
-
 	local clashes: { Clash } = {}
 	local totals = { 0, 0 }
 	for _, category in Categories do
@@ -36,9 +38,16 @@ function Battle.Resolve(placement: Placement.Placement): ({ Clash }, Result)
 		local winner = if left > right then 1 elseif right > left then 2 else nil
 		table.insert(clashes, { categoryId = category.id, entries = entries, winner = winner })
 	end
-
 	local winner = if totals[1] > totals[2] then 1 elseif totals[2] > totals[1] then 2 else nil
 	return clashes, { totals = totals, winner = winner }
+end
+
+function Battle.Total(placement: Placement.Placement, fighter: Fighter): number
+	local value = 0
+	for _, card in placement.hands[fighter] do
+		value += (card.stats :: any)[placement.placements[fighter][card.id]]
+	end
+	return value
 end
 
 return Battle

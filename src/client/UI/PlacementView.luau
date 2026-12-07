@@ -134,8 +134,15 @@ function PlacementView.new(parent: Instance, onPlace: (string, string) -> ())
 	end
 
 	local function show(state: State, isCurrent: () -> boolean): (string, string)
-		local mySide = if state.sides[1].userId == Players.LocalPlayer.UserId then 1 else 2
-		local you, opponent = state.sides[mySide], state.sides[3 - mySide]
+		local mySide = 1
+		for i, side in state.sides do
+			if side.userId == Players.LocalPlayer.UserId then
+				mySide = i
+				break
+			end
+		end
+		local opponentIndex = (mySide - 1 + (state.round - 1) % (#state.sides - 1) + 1) % #state.sides + 1
+		local you, opponent = state.sides[mySide], state.sides[opponentIndex]
 		local choosing = state.phase == "Placement"
 		local newRound = choosing and currentRound ~= state.round
 		currentRound = if state.phase == "PlacementDone" then 0 else state.round

@@ -11,17 +11,21 @@
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Cards = require(script.Parent.Parent.Data.Cards)
 
+local Contestant = require(script.Parent.Contestant)
+type Entry = Contestant.Contestant
+
 type SendFn = (state: { [string]: any }) -> ()
 
 export type Auction = {
-	players: { Player },
+	players: { Entry },
 	cards: { Cards.Card },
-	budgets: { [Player]: number },
-	won: { [Player]: { Cards.Card } },
+	budgets: { [Entry]: number },
+	won: { [Entry]: { Cards.Card } },
 	index: number, -- current card
 	highestBid: number,
-	highestBidder: Player?,
-	passed: { [Player]: boolean },
+	highestBidder: Entry?,
+	used: { [Entry]: { [string]: boolean } },
+	passed: { [Entry]: boolean },
 	endsAt: number, -- workspace:GetServerTimeNow() when bidding on the current card ends
 	open: boolean, -- bidding on the current card is open
 	stopped: boolean, -- the match was cancelled
@@ -36,16 +40,16 @@ local function now(): number
 	return workspace:GetServerTimeNow()
 end
 
-local function isPlayer(auction: Auction, player: Player): boolean
+local function isPlayer(auction: Auction, player: Entry): boolean
 	return table.find(auction.players, player) ~= nil
 end
 
 -- A player who has passed, or can't afford the smallest raise, is out for this card.
-local function slotsLeft(auction: Auction, player: Player): number
+local function slotsLeft(auction: Auction, player: Entry): number
 	return Config.CardsPerPlayer - #auction.won[player]
 end
 
-local function maxBid(auction: Auction, player: Player): number
+local function maxBid(auction: Auction, player: Entry): number
 	local slots = slotsLeft(auction, player)
 	if slots <= 0 then
 		return 0
@@ -62,7 +66,7 @@ local function complete(auction: Auction): boolean
 	return true
 end
 
-local function canStillBid(auction: Auction, player: Player): boolean
+local function canStillBid(auction: Auction, player: Entry): boolean
 	return not auction.passed[player]
 		and player ~= auction.highestBidder
 		and maxBid(auction, player) >= auction.highestBid + MIN_INCREMENT
@@ -96,6 +100,7 @@ local function getPlayerStates(auction: Auction): { { [string]: any } }
 			maxBid = maxBid(auction, player),
 			passed = auction.passed[player] == true,
 			cardCount = #auction.won[player],
+			used = auction.used[player],
 			cards = getPublicCards(auction.won[player]),
 		})
 	end
@@ -117,7 +122,7 @@ local function sendCardState(auction: Auction)
 	})
 end
 
-function Auction.Bid(auction: Auction, player: Player, increment: unknown)
+function Auction.Bid(auction: Auction, player: Entry, increment: unknown)
 	if not auction.open or auction.stopped or now() >= auction.endsAt then
 		return
 	end
@@ -143,7 +148,7 @@ function Auction.Bid(auction: Auction, player: Player, increment: unknown)
 	sendCardState(auction)
 end
 
-function Auction.Pass(auction: Auction, player: Player)
+function Auction.Pass(auction: Auction, player: Entry)
 	if not auction.open or auction.stopped or now() >= auction.endsAt then
 		return
 	end
@@ -159,7 +164,51 @@ function Auction.Pass(auction: Auction, player: Player)
 	sendCardState(auction)
 end
 
-function Auction.new(players: { Player }, cards: { Cards.Card }, send: SendFn): Auction
+function Auction.CanExchange(auction: Auction, player: Entry, action: string): boolean
+	if not auction.open or auction.stopped or now() >= auction.endsAt or not isPlayer(auction, player) then
+		return false
+	end
+	local used = auction.used[player]
+	if (used and used[action]) or #auction.won[player] == 0 then
+		return false
+	end
+	for _, other in auction.players do
+		if other ~= player and #auction.won[other] > 0 then
+			return true
+		end
+	end
+	return false
+end
+
+function Auction.Exchange(auction: Auction, player: Entry, action: string): boolean
+	if not Auction.CanExchange(auction, player, action) then
+		return false
+	end
+	local used = auction.used[player] or {}
+	local yours = auction.won[player]
+	for _, other in auction.players do
+		local theirs = auction.won[other]
+		if other ~= player and #theirs > 0 then
+			local index = #theirs
+			if action == "Swipe" then
+				local rank = { S = 4, A = 3, B = 2, C = 1 }
+				for i, card in theirs do
+					if rank[Cards.GetTier(card)] > rank[Cards.GetTier(theirs[index])] then
+						index = i
+					end
+				end
+			end
+			yours[#yours], theirs[index] = theirs[index], yours[#yours]
+			used[action] = true
+			auction.used[player] = used
+			sendCardState(auction)
+			return true
+		end
+	end
+	return false
+end
+
+function Auction.new(players: { Entry }, cards: { Cards.Card }, send: SendFn): Auction
 	local budgets = {}
 	local won = {}
 	for _, player in players do
@@ -175,6 +224,7 @@ function Auction.new(players: { Player }, cards: { Cards.Card }, send: SendFn): 
 		highestBid = 0,
 		highestBidder = nil,
 		passed = {},
+		used = {},
 		endsAt = 0,
 		open = false,
 		stopped = false,
@@ -183,7 +233,7 @@ function Auction.new(players: { Player }, cards: { Cards.Card }, send: SendFn): 
 end
 
 -- Award once, then broadcast the ownership change to both players.
-local function closeLot(auction: Auction, card: Cards.Card, buyer: Player?, price: number, automatic: boolean)
+local function closeLot(auction: Auction, card: Cards.Card, buyer: Entry?, price: number, automatic: boolean)
 	if buyer then
 		auction.budgets[buyer] -= price
 		table.insert(auction.won[buyer], card)
@@ -205,7 +255,7 @@ end
 
 -- Returns false when the match is cancelled. Open bidding ends when both teams are full
 -- or the pool has been offered once. Unsold cards then fill any remaining slots.
-function Auction.Run(auction: Auction): boolean
+function Auction.Run(auction: Auction, botLimit: number?): boolean
 	local unsold: { Cards.Card } = {}
 	for index, card in auction.cards do
 		if auction.stopped then
@@ -222,7 +272,23 @@ function Auction.Run(auction: Auction): boolean
 		auction.open = true
 		sendCardState(auction)
 
+		local botNext = now() + 1
 		while not auction.stopped and now() < auction.endsAt and not isDecided(auction) do
+			if botLimit and now() >= botNext then
+				botNext = now() + 1.2
+				for _, player in auction.players do
+					if not Contestant.AsPlayer(player) and canStillBid(auction, player) then
+						local cap = botLimit + ((index * 7) % 17)
+						if auction.highestBid + 5 <= math.min(maxBid(auction, player), cap) then
+							Auction.Bid(auction, player, 5)
+						elseif auction.highestBid + MIN_INCREMENT <= math.min(maxBid(auction, player), cap) then
+							Auction.Bid(auction, player, MIN_INCREMENT)
+						else
+							Auction.Pass(auction, player)
+						end
+					end
+				end
+			end
 			task.wait(0.1)
 		end
 		auction.open = false

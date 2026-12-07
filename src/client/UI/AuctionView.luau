@@ -116,6 +116,25 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		showTeams()
 	end)
 
+	local otherIndex = 1
+	local lastPlayers: { PlayerState } = {}
+	local currentLeader: number? = nil
+	local setPlayers: ({ PlayerState }, number?) -> PlayerState?
+	local nextTeam = Style.Button(root, "NextTeam", "NEXT RIVAL", "blue", function()
+		otherIndex = otherIndex % math.max(1, #lastPlayers - 1) + 1
+		setPlayers(lastPlayers, currentLeader)
+	end)
+	nextTeam.button.AnchorPoint = Vector2.new(1, 1)
+	nextTeam.button.Position = UDim2.new(1, -8, 1, -8)
+	nextTeam.button.Size = UDim2.fromOffset(104, 44)
+	nextTeam.button.Visible = false
+	nextTeam.button.ZIndex = 10
+	for _, child in nextTeam.button:GetChildren() do
+		if child:IsA("GuiObject") then
+			child.ZIndex = 11
+		end
+	end
+
 	local function layout()
 		local v = root.AbsoluteSize
 		if v.X < 1 or v.Y < 1 then
@@ -213,16 +232,23 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 
 	local currentId: string? = nil
 	local currentArt: Frame? = nil
-	local function setPlayers(states: { PlayerState }, leader: number?): PlayerState?
-		local me, rival = nil :: PlayerState?, nil :: PlayerState?
+	function setPlayers(states: { PlayerState }, leader: number?): PlayerState?
+		lastPlayers, currentLeader = states, leader
+		local me: PlayerState? = nil
+		local rivals: { PlayerState } = {}
 		for _, state in states do
 			if state.userId == player.UserId then
 				me = state
 			else
-				rival = state
+				table.insert(rivals, state)
 			end
 		end
-		teams.SetPlayers(me, rival, leader)
+		otherIndex = math.clamp(otherIndex, 1, math.max(1, #rivals))
+		nextTeam.button.Visible = #rivals > 1
+		if #rivals > 1 then
+			nextTeam.label.Text = string.format("RIVAL %d/%d", otherIndex, #rivals)
+		end
+		teams.SetPlayers(me, rivals[otherIndex], leader)
 		return me
 	end
 
