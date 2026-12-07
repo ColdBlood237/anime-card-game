@@ -11,6 +11,8 @@ local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local Style = require(script.Parent.Parent.UI.Style)
 local CardView = require(script.Parent.Parent.UI.CardView)
 local MenuTile = require(script.Parent.Parent.UI.MenuTile)
+local OfferSlot = require(script.Parent.Parent.UI.OfferSlot)
+local Config = require(ReplicatedStorage.Shared.Config)
 local ToolCheckout = require(script.Parent.Parent.UI.ToolCheckout)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local C = Style.Colors
@@ -41,6 +43,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "ArenaLobby"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 2
+gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets -- clear of the notch and of the Roblox top bar
 
 -- Left rail: the four big menu tiles (see MenuTile.luau), sized to the screen.
 local nav = Theme.MakeFrame(gui, "Menu", nil, 0)
@@ -93,6 +96,8 @@ local wheelDial: Frame? = nil
 local countdown: TextLabel? = nil
 local lastWatchRefresh = 0
 local noticeSeq = 0
+local focusOffer: string? = nil -- offer to highlight (and scroll to) when the Shop opens
+local scrollToFocus = false
 local tableButtons = Theme.MakeFrame(gui, "Waiting", nil, 0)
 tableButtons.AnchorPoint = Vector2.new(0.5, 1)
 tableButtons.Position = UDim2.fromScale(0.55, 0.88)
@@ -101,6 +106,7 @@ local waiting = Style.Text(tableButtons, "Mode", 23, C.yellow)
 waiting.Size = UDim2.new(1, 0, 0, 48)
 local render: () -> ()
 local pages: Frame
+local rail: Frame
 local navButtons: { [string]: Style.Button } = {}
 
 local function toast(message: string)
@@ -145,6 +151,9 @@ local function writeFeedback()
 end
 
 local function openPage(page: string?)
+	if page ~= "Shop" then
+		focusOffer = nil
+	end
 	opened = page
 	panel.Visible = page ~= nil
 	list.CanvasPosition = Vector2.zero
@@ -263,6 +272,7 @@ function render()
 	local matchGui = me.PlayerGui:FindFirstChild("MatchUI")
 	gui.Enabled = not active and not (matchGui and matchGui:IsA("ScreenGui") and matchGui.Enabled)
 	nav.Visible = not panel.Visible
+	rail.Visible = not panel.Visible
 	pages.Visible = not panel.Visible
 	tableButtons.Visible = not panel.Visible and me:GetAttribute("WaitingTable") ~= nil
 	waiting.Text = string.format(
@@ -324,10 +334,24 @@ function render()
 		addRow("Cosmetics and progression boosts use game cash.")
 		for _, offer in Catalog.Offers do
 			local title = offer.name .. " · " .. offer.description
+			local row
 			if p.offers[offer.id] or p.boosts[offer.id] then
-				addRow(title .. " · Owned")
+				row = addRow(title .. " · Owned")
 			else
-				buttonRow(title, "$" .. offer.price, "Buy", offer.id)
+				row = buttonRow(title, "$" .. offer.price, "Buy", offer.id)
+			end
+			if offer.id == focusOffer then
+				-- Opened from a rail offer: highlight it and bring it into view once.
+				Theme.AddStroke(row, 3, C.yellow)
+				if scrollToFocus then
+					scrollToFocus = false
+					task.defer(function()
+						if row.Parent then
+							local y = row.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y
+							list.CanvasPosition = Vector2.new(0, math.max(0, y - 8))
+						end
+					end)
+				end
 			end
 		end
 	elseif opened == "Titles" then
@@ -462,7 +486,7 @@ end
 pages = Theme.MakeFrame(gui, "PageButtons", nil, 0)
 pages.AnchorPoint = Vector2.new(1, 0)
 pages.Position = UDim2.new(1, -10, 0, 10)
-pages.Size = UDim2.fromOffset(278, 188)
+pages.Size = UDim2.fromOffset(278, 140)
 local grid = Instance.new("UIGridLayout")
 grid.CellSize = UDim2.fromOffset(88, 44)
 grid.CellPadding = UDim2.fromOffset(4, 4)
@@ -504,8 +528,8 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTiles)
 task.defer(layoutTiles)
 
 for i, page in PAGES do
-	if i <= #TILES then
-		continue -- shown as a big tile
+	if i <= #TILES or page == "Index" or page == "Profile" then
+		continue -- shown as big tiles on the left / right rails
 	end
 	local item = Style.Button(
 		pages,
@@ -523,6 +547,208 @@ local confetti = Style.Button(pages, "PartyPop", "Party Pop", "purple", function
 	(remotes.MatchAction :: RemoteEvent):FireServer("Confetti")
 end)
 confetti.button.Size = UDim2.fromOffset(104, 44)
+
+-- Right rail: Index and Profile tiles, the Starter Pack and a rotating featured offer.
+rail = Theme.MakeFrame(gui, "OfferRail", nil, 0)
+rail.AnchorPoint = Vector2.new(1, 0)
+local RAIL_GAP = 10
+local function pickIndexCard(window: Frame)
+	task.spawn(function()
+		local folder = ReplicatedStorage:WaitForChild("PublicCardIndex", 30)
+		if not folder or not window.Parent then
+			return
+		end
+		local best: StringValue? = nil
+		for _, item in folder:GetChildren() do -- a fixed S-tier face for the Index tile
+			if item:IsA("StringValue") and item:GetAttribute("Tier") == "S" then
+				if not best or item.Value < best.Value then
+					best = item
+				end
+			end
+		end
+		if not best then
+			return
+		end
+		local size = best:GetAttribute("RectSize")
+		local portrait = CardView.CreatePortrait({
+			id = best.Name,
+			name = best.Value,
+			anime = best:GetAttribute("Series") :: string,
+			image = best:GetAttribute("Portrait") :: string,
+			imageRect = if type(size) == "number"
+				then { x = best:GetAttribute("RectX") :: number, y = best:GetAttribute("RectY") :: number, size = size }
+				else nil,
+			tier = "S",
+		})
+		portrait.Size = UDim2.fromScale(1, 1)
+		portrait.ZIndex = 3
+		for _, child in portrait:GetDescendants() do -- above the window frame
+			if child:IsA("GuiObject") then
+				child.ZIndex = 4
+			end
+		end
+		portrait.Parent = window
+	end)
+end
+local indexTile = MenuTile.new(rail, {
+	name = "Index",
+	label = "Index",
+	content = pickIndexCard,
+	motion = "lift",
+	top = Color3.fromRGB(176, 120, 255),
+	bottom = Color3.fromRGB(100, 50, 210),
+	onActivate = function()
+		openPage(if opened == "Index" then nil else "Index")
+	end,
+})
+local profileTile = MenuTile.new(rail, {
+	name = "Profile",
+	label = "Profile",
+	content = function(window: Frame)
+		window.BackgroundColor3 = Color3.fromRGB(255, 236, 244)
+		local face = Instance.new("ImageLabel")
+		face.BackgroundTransparency = 1
+		face.Size = UDim2.fromScale(1, 1)
+		face.ZIndex = 3
+		face.Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", me.UserId)
+		face.Parent = window
+	end,
+	motion = "lift",
+	top = Color3.fromRGB(255, 140, 190),
+	bottom = Color3.fromRGB(225, 50, 120),
+	onActivate = function()
+		openPage(if opened == "Profile" then nil else "Profile")
+	end,
+})
+
+-- Offer art per shop item (names, prices and ownership come from LobbyCatalog / the profile).
+local OFFER_ART: { [string]: { art: string, glow: Color3 } } = {
+	starter = { art = "starter", glow = Color3.fromRGB(80, 255, 120) },
+	doubleStreak = { art = "flame", glow = Color3.fromRGB(255, 80, 60) },
+	doubleWins = { art = "trophy", glow = Color3.fromRGB(255, 210, 60) },
+	vip = { art = "crown", glow = Color3.fromRGB(255, 190, 40) },
+	doubleCash = { art = "cash", glow = Color3.fromRGB(80, 255, 120) },
+}
+local FEATURED = { "doubleStreak", "doubleWins", "vip", "doubleCash" }
+local function offerEntry(id: string): OfferSlot.Entry?
+	for _, offer in Catalog.Offers do
+		if offer.id == id then
+			local p = state.profile
+			local owned = p ~= nil and (p.offers[id] or p.boosts[id]) ~= nil
+			local look = OFFER_ART[id]
+			return {
+				id = id,
+				label = offer.name,
+				price = if owned then "OWNED" else "$" .. offer.price,
+				art = look.art,
+				glow = look.glow,
+			}
+		end
+	end
+	return nil
+end
+local function openOffer(id: string)
+	focusOffer = id
+	scrollToFocus = true
+	openPage("Shop")
+end
+local starterSlot = OfferSlot.new(rail, "StarterPack", openOffer)
+local featuredSlot = OfferSlot.new(rail, "FeaturedOffer", openOffer)
+
+-- Featured offers the player doesn't own yet (all of them if everything is owned).
+local function featuredList(): { string }
+	local p = state.profile
+	local ids = {}
+	for _, id in FEATURED do
+		if not (p and (p.offers[id] or p.boosts[id])) then
+			table.insert(ids, id)
+		end
+	end
+	return if #ids > 0 then ids else FEATURED
+end
+local featuredIndex = 1
+local function refreshOffers(animate: boolean)
+	local starter = offerEntry("starter")
+	if starter then
+		starterSlot.Show(starter, false)
+	end
+	local ids = featuredList()
+	featuredIndex = (featuredIndex - 1) % #ids + 1
+	local entry = offerEntry(ids[featuredIndex])
+	if entry then
+		featuredSlot.Show(entry, animate)
+	end
+end
+-- Rotate the featured slot every few seconds, but never while it's hovered, focused or
+-- pressed, so the player can always pick the offer they're looking at.
+task.spawn(function()
+	local shown = 0
+	while gui do
+		task.wait(0.1)
+		if featuredSlot.Busy() or not rail.Visible then
+			continue
+		end
+		shown += 0.1
+		if shown >= Config.LobbyOfferRotateSeconds then
+			shown = 0
+			featuredIndex += 1
+			refreshOffers(true)
+		end
+	end
+end)
+
+-- Rail and page buttons share the right side: rail at the edge, page buttons to its left.
+-- Short (phone) screens use a 2 × 2 block that stays above the jump button.
+local function layoutRail()
+	local size = gui.AbsoluteSize
+	if size.Y < 1 then
+		return
+	end
+	local touch = UserInputService.TouchEnabled
+	local available = size.Y - 10 - (if touch then 120 else 64)
+	-- One column: tile, tile, offer, offer (offers are 1.3× a tile).
+	local tile = math.floor((available - 3 * RAIL_GAP) / 4.6)
+	local columns = if tile >= 64 then 1 else 2
+	if columns == 2 then
+		tile = math.floor((available - RAIL_GAP) / 2.3)
+	end
+	tile = math.clamp(tile, 44, 104)
+	local offer = math.floor(tile * 1.3)
+	local items = {
+		{ indexTile.hitbox, tile },
+		{ profileTile.hitbox, tile },
+		{ starterSlot.hitbox, offer },
+		{ featuredSlot.hitbox, offer },
+	}
+	local width, height
+	if columns == 1 then
+		width = offer
+		local y = 0
+		for _, item in items do
+			local box, side = item[1], item[2]
+			box.Position = UDim2.fromOffset(math.floor((offer - side) / 2), y)
+			box.Size = UDim2.fromOffset(side, side)
+			y += side + RAIL_GAP
+		end
+		height = y - RAIL_GAP
+	else
+		width = 2 * offer + RAIL_GAP
+		for i, item in items do
+			local box, side = item[1], item[2]
+			local column = (i - 1) % 2
+			local y = if i <= 2 then 0 else tile + RAIL_GAP
+			local slotWidth = offer
+			box.Position = UDim2.fromOffset(column * (offer + RAIL_GAP) + math.floor((slotWidth - side) / 2), y)
+			box.Size = UDim2.fromOffset(side, side)
+		end
+		height = tile + RAIL_GAP + offer
+	end
+	rail.Size = UDim2.fromOffset(width, height)
+	rail.Position = UDim2.new(1, -12, 0, 12)
+	pages.Position = UDim2.new(1, -(width + 12 + 12), 0, 10)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutRail)
+task.defer(layoutRail)
 
 for i, entry in { { "Mode", "Mode" }, { "Play Bot", "Bot" }, { "Invite", "Invite" }, { "Leave", "Leave" } } do
 	local item = Style.Button(
@@ -576,6 +802,7 @@ function Lobby.Start()
 			toast(update.notice)
 		end
 		render()
+		refreshOffers(false)
 	end)
 	request:FireServer("Snapshot")
 	while gui.Parent do

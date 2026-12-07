@@ -3,6 +3,9 @@
 -- Put numbers here instead of hard-coding them in scripts.
 
 local Config = {
+	-- Lobby
+	LobbyOfferRotateSeconds = 4, -- how long each featured offer stays in the right rail's bottom slot
+
 	-- Card tables (TableService)
 	TablePromptActionText = "Sit & Play",
 	TablePromptDistance = 8, -- studs from the seat at which the prompt appears

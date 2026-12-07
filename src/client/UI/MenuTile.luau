@@ -25,11 +25,16 @@ local ICONS: { [string]: number } = { gift = 0, basket = 1, chair = 2, book = 3 
 local HOVER_SCALE = 1.09
 local ROCK_ANGLE = 6
 local ROCK_HALF_PERIOD = 0.45
+local LIFT_SCALE = 1.06
+local LIFT_ANGLE = 5
+local LIFTED = UDim2.new(0.5, 0, 0.5, -4)
 
 export type Options = {
 	name: string,
 	label: string,
-	icon: string,
+	icon: string?, -- a cell of the lobby icon atlas...
+	content: ((holder: Frame) -> ())?, -- ...or custom content (portrait, headshot) built here
+	motion: ("rock" | "lift")?, -- hover: rocking (left rail) or a single lift and tilt (right rail)
 	top: Color3,
 	bottom: Color3,
 	onActivate: () -> (),
@@ -153,7 +158,7 @@ function MenuTile.new(parent: Instance, options: Options): Tile
 	corner(gloss, 12)
 	gloss.Parent = visual
 
-	-- Oversized icon that spills past the top edge.
+	-- Oversized icon that spills past the top edge (or custom content in a framed window).
 	local icon = Instance.new("ImageLabel")
 	icon.Name = "Icon"
 	icon.BackgroundTransparency = 1
@@ -166,6 +171,26 @@ function MenuTile.new(parent: Instance, options: Options): Tile
 	icon.Size = UDim2.fromScale(1.12, 1.12)
 	icon.ZIndex = 3
 	icon.Parent = visual
+	if options.content then
+		icon.Image = ""
+		local window = Instance.new("Frame")
+		window.Name = "Window"
+		window.AnchorPoint = Vector2.new(0.5, 0)
+		window.Position = UDim2.fromScale(0.5, 0.08)
+		window.Size = UDim2.fromScale(0.78, 0.62)
+		window.BackgroundColor3 = C.navySoft
+		window.BorderSizePixel = 0
+		window.ClipsDescendants = true
+		window.ZIndex = 3
+		corner(window, 10)
+		local frameStroke = Instance.new("UIStroke")
+		frameStroke.Color = C.navy
+		frameStroke.Thickness = 3
+		frameStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		frameStroke.Parent = window
+		window.Parent = visual
+		options.content(window)
+	end
 
 	local label = Style.Text(visual, "Label", 30, C.white)
 	label.AnchorPoint = Vector2.new(0.5, 1)
@@ -239,7 +264,7 @@ function MenuTile.new(parent: Instance, options: Options): Tile
 		if hovered == self then
 			hovered = nil
 		end
-		setRock(tween(visual, 0.2, { Rotation = 0 }))
+		setRock(tween(visual, 0.2, { Rotation = 0, Position = UDim2.fromScale(0.5, 0.5) }))
 		setScale(tween(scale, 0.2, { Scale = 1 }))
 	end
 	self.leave = leave
@@ -252,6 +277,12 @@ function MenuTile.new(parent: Instance, options: Options): Tile
 			hovered.leave()
 		end
 		hovered = self
+		if options.motion == "lift" then
+			-- Right rail: lift up a little, tilt once, hold until the pointer leaves.
+			setScale(tween(scale, 0.18, { Scale = LIFT_SCALE }, Enum.EasingStyle.Back))
+			setRock(tween(visual, 0.18, { Rotation = -LIFT_ANGLE, Position = LIFTED }, Enum.EasingStyle.Back))
+			return
+		end
 		setScale(tween(scale, 0.18, { Scale = HOVER_SCALE }, Enum.EasingStyle.Back))
 		-- Lean one way first, then rock back and forth until the pointer leaves.
 		local lean = tween(visual, ROCK_HALF_PERIOD / 2, { Rotation = -ROCK_ANGLE }, Enum.EasingStyle.Sine)
