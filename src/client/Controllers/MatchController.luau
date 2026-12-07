@@ -42,7 +42,14 @@ local auctionView = AuctionView.new(gui, {
 	end,
 })
 
-local battleView = BattleView.new(gui)
+local battleView = BattleView.new(gui, {
+	onRematch = function()
+		fire("RequestRematch")
+	end,
+	onLeave = function()
+		fire("LeaveTable")
+	end,
+})
 
 local placementPanel = Theme.MakeFrame(gui, "PlacementPanel", COLORS.cream, 16)
 placementPanel.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -100,6 +107,14 @@ local function hideLater(myVersion: number, seconds: number)
 end
 
 local function onMatchUpdated(state: { [string]: any })
+	-- Rematch votes only update the result screen that is already showing.
+	if state.phase == "RematchUpdated" then
+		if gui.Enabled then
+			battleView.UpdateRematch(state :: BattleView.RematchState)
+		end
+		return
+	end
+
 	version += 1
 	local myVersion = version
 	local function isCurrent(): boolean
@@ -129,10 +144,11 @@ local function onMatchUpdated(state: { [string]: any })
 		showContent(battleView.root)
 		battleView.ShowIntro(state.fighters)
 	elseif state.phase == "BattleClash" then
+		showContent(battleView.root)
 		battleView.ShowClash(state.index, state.clash, isCurrent)
 	elseif state.phase == "BattleResult" then
-		battleView.ShowResult(state.result, player.UserId)
-		hideLater(myVersion, Config.BattleResultSeconds)
+		showContent(battleView.root)
+		battleView.ShowResult(state :: BattleView.ResultState, isCurrent)
 	elseif state.phase == "Cancelled" then
 		showContent(cancelled)
 		reason.Text = state.reason
@@ -146,7 +162,7 @@ function MatchController.Init() end
 
 function MatchController.Start()
 	local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")
-	for _, name in { "CastUniverseVote", "PlaceBid", "PassCard", "PlaceCard" } do
+	for _, name in { "CastUniverseVote", "PlaceBid", "PassCard", "PlaceCard", "RequestRematch", "LeaveTable" } do
 		remotes[name] = remotesFolder:WaitForChild(name) :: RemoteEvent
 	end
 	local matchUpdated = remotesFolder:WaitForChild("MatchUpdated") :: RemoteEvent

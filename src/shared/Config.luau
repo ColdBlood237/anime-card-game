@@ -36,9 +36,14 @@ local Config = {
 	PlaceCooldown = 0.15, -- seconds a player must wait between two placement requests
 
 	-- Battle
-	BattleIntroSeconds = 2,
-	BattleClashSeconds = 2.4,
-	BattleResultSeconds = 8,
+	BattleIntroSeconds = 2.5, -- showdown screen before the first clash
+	BattleClashSeconds = 2.4, -- time per clash
+	BattleEliminationSeconds = 1.6, -- loser drops out before the winner screen
+	GradeMinAverages = { S = 85, A = 75, B = 65 }, -- average needed per build grade; below B is C
+
+	-- Result screen
+	RematchSeconds = 30, -- time to press Rematch; after it, players are stood up
+	ResultCooldown = 0.5, -- seconds a player must wait between two Rematch / Leave presses
 }
 
 return table.freeze(Config)

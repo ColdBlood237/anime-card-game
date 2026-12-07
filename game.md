@@ -89,11 +89,20 @@ The match starts with a universe vote, then goes through auction, fighter buildi
 
 ### 3. Battle
 
-- The five assigned portraits form each player's animated fighter.
-- The fighters clash once per attribute. Each clash reveals both assigned cards and
-  scores, and the score display updates to the average of the stats revealed so far.
+- **Showdown:** each player has a column with their Roblox avatar and name, the five
+  attribute rows (icon, assigned card, hidden value) and an **AVG SCORE**.
+- The players clash once per attribute. Each clash reveals both values, colours the
+  winning row green and the losing row pink, and the AVG SCORE updates to the average of
+  the stats revealed so far.
 - The higher average across all five attributes wins. Equal averages result in a draw.
-- The result shows both builds with every contributing card and stat.
+  The loser's column drops out.
+- **Winner screen:** the winner's avatar with a crown, a **grade** for the build (S/A/B/C
+  from the average, thresholds in `Config.GradeMinAverages`; display only), the five
+  cards and stats, and a radar chart of the build. On a draw it shows your own build.
+- **Rematch / Leave:** for `Config.RematchSeconds` (30 s) players can press **Rematch**;
+  when both do, a new match starts at the same table. **Leave**, or the timer running
+  out, stands the player up and returns them to the hub. If one player leaves, the other
+  keeps the result screen with Rematch disabled.
 
 ## The hub
 
@@ -176,6 +185,12 @@ holds the individually exportable 224 × 224 character portraits. Roblox packs p
 into image sheets. The `imageRect` field identifies the square to display on a sheet,
 with `x` and `y` measured in pixels from its top-left corner. For an individual Roblox
 image, omit `imageRect`. Use `CardView.CreatePortrait` to render either format.
+
+**UI art** (VS badge, stat icons, crown, trophy, S/A/B/C tier badges) is rendered in
+Blender in a bright, chunky, toy-like style: source `assets/ui/ui-art.blend`, packed into
+`assets/ui/ui-sheet.png` and uploaded to Roblox as one image. `src/client/UI/Art.luau`
+cuts the icons out of it; to change one, edit the .blend, re-render, re-pack, re-upload
+and update the image ID there.
 
 The match screens live in `src/client/UI/UniverseView.luau`,
 `src/client/UI/AuctionView.luau`, `src/client/UI/PurchaseView.luau`,

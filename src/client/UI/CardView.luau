@@ -6,6 +6,7 @@
 -- and the card shows "Stats hidden" instead.
 
 local Categories = require(game:GetService("ReplicatedStorage").Shared.Categories)
+local Art = require(script.Parent.Art)
 
 export type Stats = { strength: number, speed: number, durability: number, ability: number, iq: number }
 export type ImageRect = { x: number, y: number, size: number }
@@ -108,22 +109,18 @@ function CardView.CreatePortrait(card: CardInfo): Frame
 	return art
 end
 
-local function buildArt(card: CardInfo, tierColor: Color3, parent: Instance)
+local function buildArt(card: CardInfo, parent: Instance)
 	local art = CardView.CreatePortrait(card)
 	art.Position = UDim2.fromScale(0.06, 0.045)
 	art.Size = UDim2.fromScale(0.88, 0.52)
 	art.Parent = parent
 
-	local badge = Instance.new("Frame")
+	local badge = Art.Image(nil, "tier" .. card.tier)
 	badge.Name = "TierBadge"
-	badge.Position = UDim2.fromScale(0.04, 0.04)
-	badge.Size = UDim2.fromScale(0.24, 0.24)
-	badge.BackgroundColor3 = tierColor
+	badge.Position = UDim2.fromScale(0.02, 0.02)
+	badge.Size = UDim2.fromScale(0.3, 0.3)
+	badge.ZIndex = 3
 	badge.Parent = art
-	addCorner(badge, 0.3)
-	local badgeText = makeLabel(badge, "Tier", Enum.Font.GothamBlack, COLORS.badgeText)
-	badgeText.Size = UDim2.fromScale(1, 1)
-	badgeText.Text = card.tier
 end
 
 local function buildStats(stats: Stats?, parent: Instance)
@@ -175,7 +172,7 @@ function CardView.Create(card: CardInfo): Frame
 	ratio.AspectRatio = CARD_ASPECT
 	ratio.Parent = frame
 
-	buildArt(card, tierColor, frame)
+	buildArt(card, frame)
 
 	local name = makeLabel(frame, "Name", Enum.Font.GothamBold, COLORS.text)
 	name.Position = UDim2.fromScale(0.06, 0.6)
