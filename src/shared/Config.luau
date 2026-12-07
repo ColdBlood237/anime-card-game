@@ -3,8 +3,6 @@
 -- Put numbers here instead of hard-coding them in scripts.
 
 local Config = {
-	StartingCoins = 0,
-
 	-- Card tables (TableService)
 	TablePromptActionText = "Sit & Play",
 	TablePromptDistance = 8, -- studs from the seat at which the prompt appears
