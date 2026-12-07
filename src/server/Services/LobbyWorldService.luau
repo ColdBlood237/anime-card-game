@@ -15,7 +15,6 @@ local PANELS = {
 	{ "Shop", "EXCLUSIVES & BUNDLES", -26, 13 },
 	{ "Wheel", "PRIZE WHEEL", 28, -15 },
 	{ "Free", "FREE GIFT", 28, 12 },
-	{ "Tower", "BATTLE TOWER", 17, -23 },
 	{ "Vote", "SUPPORT & VOTE", -17, -23 },
 	{ "Feedback", "MAILBOX", 0, -23 },
 	{ "Toy", "FOAM GLOVE", -26, 19 },

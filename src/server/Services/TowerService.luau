@@ -1,0 +1,349 @@
+--!strict
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Categories = require(ReplicatedStorage.Shared.Categories)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Cards = require(script.Parent.Parent.Data.Cards)
+local Battle = require(script.Parent.Parent.Match.Battle)
+local Tower = require(script.Parent.Parent.Match.Tower)
+local Progression = require(script.Parent.ProgressionService)
+
+local request = ReplicatedStorage.Remotes.TowerAction :: RemoteEvent
+local updated = ReplicatedStorage.Remotes.TowerUpdated :: RemoteEvent
+local rng = Random.new()
+local Service = {}
+
+type Session = {
+	portal: Model,
+	phase: string,
+	humanoid: Humanoid,
+	speed: number,
+	autoRotate: boolean,
+	run: Tower.Run?,
+}
+local sessions: { [Player]: Session } = {}
+local requests: { [Player]: number } = {}
+local prompts: { [Model]: ProximityPrompt } = {}
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+local function send(player: Player, state: { [string]: any })
+	if player.Parent == Players then
+		updated:FireClient(player, state)
+	end
+end
+
+local function close(player: Player)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	sessions[player] = nil
+	local humanoid = session.humanoid
+	if humanoid.Parent then
+		humanoid.WalkSpeed = session.speed
+		humanoid.AutoRotate = session.autoRotate
+	end
+	player:SetAttribute("InTower", false)
+	send(player, { phase = "Closed" })
+end
+
+local function preview(player: Player, session: Session)
+	local floor = Progression.GetTower(player)
+	if floor == nil then
+		close(player)
+		send(player, { phase = "Unavailable", message = "Progress is unavailable. Rejoin to try again." })
+		return
+	end
+	local complete = floor >= Config.TowerFloors
+	session.phase = "Preview"
+	session.run = nil
+	send(player, {
+		phase = "Preview",
+		floor = math.min(floor + 1, Config.TowerFloors),
+		completed = floor,
+		boss = if complete then nil else Tower.PublicBoss(Tower.Boss(floor + 1)),
+		portal = session.portal,
+		complete = complete,
+	})
+end
+
+local function open(player: Player, portal: Model, prompt: ProximityPrompt)
+	if
+		sessions[player]
+		or player.Parent ~= Players
+		or player:GetAttribute("WaitingTable")
+		or player:GetAttribute("InCardMatch")
+	then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or humanoid.Health <= 0 or humanoid.SeatPart or not root or not root:IsA("BasePart") then
+		return
+	end
+	local source = prompt.Parent
+	local position = if source and source:IsA("BasePart") then source.Position else portal:GetPivot().Position
+	if (position - root.Position).Magnitude > Config.TowerPortalDistance + 2 then
+		return
+	end
+	if Progression.GetTower(player) == nil then
+		send(player, { phase = "Unavailable", message = "Your progress is loading. Try the portal again in a moment." })
+		return
+	end
+	local session = {
+		portal = portal,
+		phase = "Preview",
+		humanoid = humanoid,
+		speed = humanoid.WalkSpeed,
+		autoRotate = humanoid.AutoRotate,
+		run = nil,
+	}
+	sessions[player] = session
+	player:SetAttribute("InTower", true)
+	humanoid.WalkSpeed = 0
+	humanoid.AutoRotate = false
+	preview(player, session)
+end
+
+local function sendRoll(player: Player, run: Tower.Run)
+	local current = run.current
+	send(player, {
+		phase = "Build",
+		round = run.round,
+		revision = run.revision,
+		endsAt = run.endsAt,
+		rerolls = run.rerolls,
+		card = if current then Cards.ToPublic(current) else nil,
+		slots = Tower.PublicLineup(run.lineup),
+	})
+end
+
+local function finishWin(player: Player, session: Session, run: Tower.Run): boolean
+	if Progression.ClearTowerFloor(player, run.floor) then
+		return true
+	end
+	if sessions[player] == session then
+		send(
+			player,
+			{ phase = "SaveFailed", message = "Your clear could not be confirmed. Retry saving before continuing." }
+		)
+	end
+	return false
+end
+
+local function playFloor(player: Player, session: Session, run: Tower.Run)
+	task.wait(Config.TowerReadySeconds + Config.TowerGoSeconds)
+	if sessions[player] ~= session then
+		return
+	end
+	session.phase = "Build"
+
+	for _ = 1, #Categories do
+		Tower.BeginRound(run, now())
+		sendRoll(player, run)
+		while sessions[player] == session and run.current and now() < run.endsAt do
+			task.wait(0.1)
+		end
+		if sessions[player] ~= session then
+			return
+		end
+		Tower.AutoPlace(run, rng)
+		sendRoll(player, run)
+		task.wait(Config.TowerAssignPauseSeconds)
+		if sessions[player] ~= session then
+			return
+		end
+	end
+
+	session.phase = "Battle"
+	local bossLineup = {}
+	for _, category in Categories do
+		bossLineup[category.id] = run.boss
+	end
+	local clashes, result = Battle.ResolveLineups({ run.lineup, bossLineup })
+	send(player, {
+		phase = "BattleIntro",
+		fighters = {
+			{ userId = player.UserId, name = player.DisplayName, cards = Tower.PublicLineup(run.lineup) },
+			{
+				userId = 0,
+				name = run.boss.name,
+				cards = Tower.PublicLineup(bossLineup),
+				portrait = Cards.ToPublic(run.boss),
+			},
+		},
+	})
+	task.wait(Config.BattleIntroSeconds)
+	for index, clash in clashes do
+		if sessions[player] ~= session then
+			return
+		end
+		send(player, { phase = "Clash", index = index, clash = clash })
+		task.wait(Config.BattleClashSeconds)
+	end
+	if sessions[player] ~= session then
+		return
+	end
+
+	local won = result.winner == 1
+	session.phase = if won then "Saving" else "Results"
+	local saved = not won or finishWin(player, session, run)
+	if sessions[player] ~= session then
+		return
+	end
+	session.phase = if saved then "Results" else "SaveFailed"
+	local complete = won and run.floor == Config.TowerFloors
+	send(player, {
+		phase = "Result",
+		result = result,
+		tower = {
+			floor = run.floor,
+			won = won,
+			complete = complete,
+			saved = saved,
+			reward = if won then Config.TowerReward(run.floor) else 0,
+			nextReward = if run.floor < Config.TowerFloors then Config.TowerReward(run.floor + 1) else nil,
+		},
+	})
+end
+
+local function startFloor(player: Player, session: Session)
+	local floor = Progression.GetTower(player)
+	if floor == nil or floor >= Config.TowerFloors then
+		return
+	end
+	local run = Tower.new(floor + 1, rng)
+	session.run = run
+	session.phase = "Ready"
+	send(player, {
+		phase = "Ready",
+		floor = run.floor,
+		completed = floor,
+		boss = Tower.PublicBoss(run.boss),
+		endsAt = now() + Config.TowerReadySeconds,
+	})
+	task.spawn(playFloor, player, session, run)
+end
+
+local function onAction(player: Player, action: unknown, revision: unknown, cardId: unknown, categoryId: unknown)
+	if type(action) ~= "string" or now() - (requests[player] or 0) < Config.TowerActionCooldown then
+		return
+	end
+	requests[player] = now()
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	if action == "Leave" then
+		close(player)
+	elseif action == "Enter" and (session.phase == "Preview" or session.phase == "Results") then
+		startFloor(player, session)
+	elseif action == "Skip" and session.phase == "Preview" then
+		local floor, skips = Progression.GetTower(player)
+		if not floor or revision ~= floor + 1 or skips == 0 or floor + 1 >= Config.TowerFloors then
+			return
+		end
+		session.phase = "Skipping"
+		local used = Progression.UseTowerSkip(player, floor + 1)
+		if sessions[player] == session then
+			preview(player, session)
+			send(player, {
+				phase = "Notice",
+				message = if used
+					then ("Floor skipped · +$%d cash"):format(Config.TowerReward(floor + 1))
+					else "Could not confirm the skip. Try again.",
+			})
+		end
+	elseif action == "RetrySave" and session.phase == "SaveFailed" and session.run then
+		session.phase = "Saving"
+		local saved = finishWin(player, session, session.run)
+		if sessions[player] == session then
+			session.phase = if saved then "Results" else "SaveFailed"
+			if saved then
+				preview(player, session)
+			end
+		end
+	elseif session.phase == "Build" and session.run and type(revision) == "number" then
+		local run = session.run
+		local changed = if action == "Reroll"
+			then Tower.Reroll(run, revision, now())
+			elseif action == "Place" and type(cardId) == "string" and type(categoryId) == "string" then Tower.Place(
+				run,
+				cardId,
+				categoryId,
+				revision,
+				now()
+			)
+			else false
+		if changed then
+			sendRoll(player, run)
+		end
+	end
+end
+
+local function setupPortal(instance: Instance)
+	if not instance:IsA("Model") or prompts[instance] then
+		return
+	end
+	local contact = instance.PrimaryPart
+	if not contact then
+		warn("[Tower] TowerPortal must have a PrimaryPart:", instance:GetFullName())
+		return
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "EnterTower"
+	prompt.ActionText = "Open Tower"
+	prompt.ObjectText = "Battle Tower"
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = Config.TowerPortalDistance
+	prompt.Parent = contact
+	prompts[instance] = prompt
+	prompt.Triggered:Connect(function(player)
+		open(player, instance, prompt)
+	end)
+end
+
+local function watch(player: Player)
+	player.CharacterRemoving:Connect(function()
+		close(player)
+	end)
+end
+
+function Service.Start()
+	request.OnServerEvent:Connect(onAction)
+	Players.PlayerAdded:Connect(watch)
+	Players.PlayerRemoving:Connect(function(player)
+		close(player)
+		requests[player] = nil
+	end)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+	CollectionService:GetInstanceAddedSignal("TowerPortal"):Connect(setupPortal)
+	CollectionService:GetInstanceRemovedSignal("TowerPortal"):Connect(function(instance)
+		if not instance:IsA("Model") then
+			return
+		end
+		local prompt = prompts[instance]
+		if prompt then
+			prompt:Destroy()
+		end
+		prompts[instance] = nil
+		for player, session in sessions do
+			if session.portal == instance then
+				close(player)
+			end
+		end
+	end)
+	for _, portal in CollectionService:GetTagged("TowerPortal") do
+		setupPortal(portal)
+	end
+end
+
+return Service

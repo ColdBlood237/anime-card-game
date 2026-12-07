@@ -11,6 +11,7 @@ local store = DataStoreService:GetDataStore("MatchToolWalletV1")
 local notice = ReplicatedStorage.Remotes.MatchToolNotice :: RemoteEvent
 local HOLD_SECONDS = 120
 local checkout = {}
+local Progression = require(script.Parent.ProgressionService)
 
 type Wallet = { credits: number, receipts: { [string]: boolean }, holds: { [string]: number } }
 type Receipt = { PlayerId: number, ProductId: number, PurchaseId: string }
@@ -121,7 +122,31 @@ function checkout.Redeem(player: Player, activate: () -> boolean)
 end
 
 local function processReceipt(receipt: Receipt): Enum.ProductPurchaseDecision
-	if not enabled() or closing or receipt.ProductId ~= Tools.ProductId then
+	if closing or Tools.UniverseId ~= game.GameId or RunService:IsStudio() then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	if receipt.ProductId == Tools.TowerSkipProductId then
+		local player = Players:GetPlayerByUserId(receipt.PlayerId)
+		if not player then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		onlineOps += 1
+		local deadline = os.clock() + 8
+		while
+			player.Parent == Players
+			and not closing
+			and Progression.GetTower(player) == nil
+			and os.clock() < deadline
+		do
+			task.wait(0.25)
+		end
+		local saved = Progression.GrantTowerSkip(player, receipt.PurchaseId)
+		onlineOps -= 1
+		return if saved
+			then Enum.ProductPurchaseDecision.PurchaseGranted
+			else Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	if not enabled() or receipt.ProductId ~= Tools.ProductId then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	onlineOps += 1

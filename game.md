@@ -150,11 +150,11 @@ Only this, from start to finish:
 - Profiles and the top cash, wins, streak, playtime and tower-floor rankings persist
   in live servers. Studio uses isolated in-memory profiles; persistence requires a
   separate published test place to verify.
-- Runtime lobby signs mark the shops, prize wheel, rewards, vote, feedback, tower and
+- Runtime lobby signs mark the shops, prize wheel, rewards, vote, feedback and
   leaderboard stands. An optional `ArenaLobbyAnchor` part relocates the stands together.
   Nearby spectators see public match progress and acquired or assigned portraits only.
 - **Duel** is 1v1. **Practice** adds an auction bot and pays no progression rewards.
-  **Tower** uses a tougher bot as the player climbs, up to 100 floors. **Party** is four-player
+  **Party** is four-player
   free-for-all scored by final average; the showdown compares each viewer with their
   strongest rival. Four-player tables offer only pools with at least 20 cards.
 - While waiting, the first seated player can change the table mode, invite friends,
@@ -171,6 +171,28 @@ Only this, from start to finish:
   product configured in MatchTools.luau. A zero ID disables checkout.
 - The Support & Vote board explains how to give the experience a thumbs-up on its
   Roblox page. The community vote is independent of platform likes.
+
+## Battle Tower
+
+- Use the **Battle Tower** portal in the hub. The portal model in Team Create is tagged
+  `TowerPortal`. Its PrimaryPart holds the prompt and the optional `View` part sets the
+  preview camera. Tower is a separate solo challenge.
+- The portal shows the next floor, its boss and a progress rail with milestones at
+  10, 25, 50, 75 and 100. The boss uses one roster card for all five stats. Bosses are
+  distinct and ordered by increasing total stats. The boss's values and average are
+  public in Tower.
+- After the ready countdown, the server rolls five distinct cards. Assign each to a
+  free stat within 20 seconds. A timeout uses a random free stat. Each floor has
+  three rerolls from the unused pool. Rerolling keeps the current timer running. The
+  player's numbers stay hidden until the showdown.
+- Beat the boss's average to clear the floor. A tie or loss stays on the same floor
+  with a free retry. Clears pay $100 on floor one and $10 more per floor. Floor 100
+  ends with **Tower Complete**. Leaving retains saved progress.
+- A 9-Robux developer product grants one saved skip. Redeem it at the portal to move
+  up one floor and collect that floor's full cash reward. The final boss must be
+  defeated. The server saves the skip redemption, advancement and reward together
+  and deduplicates purchase receipts. Checkout and persistent saves require a private
+  published test before release.
 
 ## Rules for building it
 

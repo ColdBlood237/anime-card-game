@@ -302,10 +302,7 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 	match.auction = auction
 	print(`[MatchService] {match.tableModel.Name}: auction started, deck of {#deck} cards`)
 
-	local cap = if match.mode == "Tower"
-		then 9 + math.min(35, Progression.GetFloor(match.players[1]))
-		elseif match.mode == "Practice" then 10
-		else nil
+	local cap = if match.mode == "Practice" then 10 else nil
 	if not Auction.Run(auction, cap) or match.ended then
 		return
 	end
@@ -425,12 +422,12 @@ end
 
 function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: string?)
 	mode = mode or "Duel"
-	local count = if mode == "Party" then 4 elseif mode == "Practice" or mode == "Tower" then 1 else 2
+	local count = if mode == "Party" then 4 elseif mode == "Practice" then 1 else 2
 	if #players ~= count or matchesByTable[tableModel] then
 		return
 	end
 	for _, player in players do
-		if matchByPlayer[player] then
+		if matchByPlayer[player] or player:GetAttribute("InTower") then
 			return
 		end
 	end
@@ -440,10 +437,7 @@ function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: s
 		table.insert(contestants, player)
 	end
 	if count == 1 then
-		local name = if mode == "Tower"
-			then "Floor " .. (Progression.GetFloor(players[1]) + 1) .. " Rival"
-			else "Practice Bot"
-		table.insert(contestants, Contestant.NewBot(name, 0))
+		table.insert(contestants, Contestant.NewBot("Practice Bot", 0))
 	end
 	local match: Match = {
 		tableModel = tableModel,

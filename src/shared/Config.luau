@@ -33,6 +33,20 @@ local Config = {
 	PlacementResultSeconds = 2, -- how long the final lineup stays on screen
 	PlaceCooldown = 0.15, -- seconds a player must wait between two placement requests
 
+	-- Battle Tower
+	TowerFloors = 100,
+	TowerFirstBossRank = 12,
+	TowerRoundSeconds = 20,
+	TowerReadySeconds = 3,
+	TowerGoSeconds = 0.35,
+	TowerRollRevealSeconds = 0.5,
+	TowerAssignPauseSeconds = 0.45,
+	TowerRerolls = 3,
+	TowerBaseReward = 100,
+	TowerRewardStep = 10,
+	TowerActionCooldown = 0.18,
+	TowerPortalDistance = 10,
+
 	-- Battle
 	BattleIntroSeconds = 2.5, -- showdown screen before the first clash
 	BattleClashSeconds = 2.4, -- time per clash
@@ -43,5 +57,9 @@ local Config = {
 	RematchSeconds = 30, -- time to press Rematch; after it, players are stood up
 	ResultCooldown = 0.5, -- seconds a player must wait between two Rematch / Leave presses
 }
+
+function Config.TowerReward(floor: number): number
+	return Config.TowerBaseReward + (floor - 1) * Config.TowerRewardStep
+end
 
 return table.freeze(Config)

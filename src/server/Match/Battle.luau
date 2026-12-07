@@ -24,6 +24,10 @@ function Battle.Resolve(placement: Placement.Placement, facing: { Fighter }): ({
 		end
 		lineups[side] = lineup
 	end
+	return Battle.ResolveLineups(lineups)
+end
+
+function Battle.ResolveLineups(lineups: { [number]: { [string]: Cards.Card } }): ({ Clash }, Result)
 	local clashes: { Clash } = {}
 	local totals = { 0, 0 }
 	for _, category in Categories do

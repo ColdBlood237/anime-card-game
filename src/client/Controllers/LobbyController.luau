@@ -29,7 +29,6 @@ local PAGES = {
 	"Quests",
 	"Ranks",
 	"Wheel",
-	"Tower",
 	"Vote",
 	"Feedback",
 	"Watch",
@@ -253,7 +252,7 @@ function render()
 	hud.Text = if p
 		then string.format("$%d   ·   Friends +%d%%", p.cash, state.friendBoost or 0)
 		else "Loading profile…"
-	local active = me:GetAttribute("InCardMatch") == true
+	local active = me:GetAttribute("InCardMatch") == true or me:GetAttribute("InTower") == true
 	local matchGui = me.PlayerGui:FindFirstChild("MatchUI")
 	gui.Enabled = not active and not (matchGui and matchGui:IsA("ScreenGui") and matchGui.Enabled)
 	nav.Visible = not panel.Visible
@@ -402,15 +401,6 @@ function render()
 				)
 			)
 		end
-	elseif opened == "Tower" then
-		addRow(string.format("Climb the tower · floor %d/%d", p.floor, Catalog.Settings.maxFloor))
-		if me:GetAttribute("TableSeats") == 2 and me:GetAttribute("TableOccupancy") == 1 then
-			addRow("Challenge the floor's bot", "Play", function()
-				tableRequest:FireServer("Tower")
-			end)
-		else
-			addRow("Sit alone at a two-seat table to start a floor.")
-		end
 	elseif opened == "Vote" then
 		local total = (state.votes[1] or 0) + (state.votes[2] or 0)
 		addRow("Enjoying the game? Give it a thumbs-up on the Anime Card Game page in Roblox.")
@@ -500,8 +490,6 @@ for i, entry in { { "Mode", "Mode" }, { "Play Bot", "Bot" }, { "Invite", "Invite
 				invite()
 			elseif entry[2] == "Leave" then
 				(remotes.LeaveTable :: RemoteEvent):FireServer()
-			elseif entry[2] == "Bot" and me:GetAttribute("WaitingMode") == "Tower" then
-				tableRequest:FireServer("Tower")
 			elseif entry[2] == "Bot" and me:GetAttribute("TableSeats") ~= 2 then
 				toast("Use a two-seat table to play a bot.")
 			else
@@ -517,7 +505,7 @@ function Lobby.Start()
 	gui.Parent = me.PlayerGui
 	local matchGui = me.PlayerGui:WaitForChild("MatchUI")
 	matchGui:GetPropertyChangedSignal("Enabled"):Connect(render)
-	for _, name in { "WaitingTable", "WaitingMode", "TableOccupancy", "InCardMatch", "MatchToolCredits" } do
+	for _, name in { "WaitingTable", "WaitingMode", "TableOccupancy", "InCardMatch", "InTower", "MatchToolCredits" } do
 		me:GetAttributeChangedSignal(name):Connect(render)
 	end
 	(remotes.LobbyUpdated :: RemoteEvent).OnClientEvent:Connect(function(update)

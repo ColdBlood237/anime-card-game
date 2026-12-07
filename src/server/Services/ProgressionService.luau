@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local RunService = game:GetService("RunService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local Settings = Catalog.Settings
 local Remotes = ReplicatedStorage.Remotes
@@ -18,6 +19,7 @@ local LEASE = 240
 local rng = Random.new()
 
 type Flags = { [string]: boolean }
+type TowerProgress = { floor: number, earned: number, skips: number, receipts: Flags, operation: string }
 type Profile = {
 	cash: number,
 	wins: number,
@@ -25,6 +27,7 @@ type Profile = {
 	streak: number,
 	bestStreak: number,
 	floor: number,
+	tower: TowerProgress,
 	playtime: number,
 	spins: number,
 	skins: Flags,
@@ -65,6 +68,7 @@ local function defaults(): Profile
 		streak = 0,
 		bestStreak = 0,
 		floor = 0,
+		tower = { floor = 0, earned = 0, skips = 0, receipts = {}, operation = "" },
 		playtime = 0,
 		spins = 0,
 		skins = { classic = true },
@@ -93,6 +97,10 @@ local function normalize(value: any): Profile
 			(fresh :: any)[key] = value[key]
 		end
 	end
+	if type(value.tower) ~= "table" then
+		fresh.tower.floor = fresh.floor -- migrate legacy table Tower progress
+	end
+	fresh.floor = fresh.tower.floor
 	fresh.skins.classic = true
 	return fresh
 end
@@ -139,8 +147,12 @@ local function send(player: Player, record: Record, notice: string?)
 	player:SetAttribute("LobbyTitle", titleName(p))
 	player:SetAttribute("LobbyStreak", p.streak)
 	player:SetAttribute("ChairSkin", p.skin)
+	local publicProfile = table.clone(p)
+	local data = publicProfile :: any
+	data.tower = nil -- receipt and operation IDs stay on the server
+	player:SetAttribute("TowerSkipCredits", p.tower.skips)
 	updated:FireClient(player, {
-		profile = p,
+		profile = publicProfile,
 		stock = stock,
 		refresh = refresh,
 		gift = record.gift,
@@ -173,6 +185,14 @@ local function retry(action: () -> any): (boolean, any)
 	return false, nil
 end
 
+-- The stored Tower ledger is authoritative. Merge it into regular saves too,
+-- so an acknowledged-late write cannot be overwritten by a stale session snapshot.
+local function syncTower(profile: Profile, tower: TowerProgress)
+	profile.cash += tower.earned - profile.tower.earned
+	profile.tower = tower
+	profile.floor = tower.floor
+end
+
 local function save(player: Player, release: boolean)
 	local record = records[player]
 	if not record then
@@ -187,24 +207,30 @@ local function save(player: Player, release: boolean)
 	record.saving = true
 	updateTime(record)
 	if not studio then
-		local snapshot = HttpService:JSONDecode(HttpService:JSONEncode(record.profile))
+		local snapshot = HttpService:JSONEncode(record.profile)
 		local ok, result = retry(function()
 			return store:UpdateAsync(tostring(player.UserId), function(old)
 				if type(old) ~= "table" or old.session ~= session then
 					return nil
 				end
-				return { profile = snapshot, session = if release then "" else session, expires = os.time() + LEASE }
+				local copy = normalize(HttpService:JSONDecode(snapshot))
+				syncTower(copy, normalize(old.profile).tower)
+				return { profile = copy, session = if release then "" else session, expires = os.time() + LEASE }
 			end)
 		end)
 		if ok and not result and not release then
 			records[player] = nil
 			updated:FireClient(player, { notice = "Progress is locked by another session. Rejoin to continue." })
 		elseif ok and result then
+			syncTower(record.profile, result.profile.tower)
+			if not release and player.Parent then
+				send(player, record)
+			end
 			task.spawn(function()
 				for _, key in boardKeys do
 					pcall(function()
 						DataStoreService:GetOrderedDataStore("Lobby_" .. key)
-							:SetAsync(tostring(player.UserId), snapshot[key])
+							:SetAsync(tostring(player.UserId), result.profile[key])
 					end)
 				end
 			end)
@@ -424,9 +450,6 @@ function Progression.RecordMatch(player: Player, won: boolean?, bought: number, 
 			payout *= 2
 		end
 		p.boosts.doubleCash, p.boosts.doubleWins, p.boosts.doubleStreak = nil, nil, nil
-		if mode == "Tower" then
-			p.floor = math.min(Settings.maxFloor, p.floor + 1)
-		end
 	elseif won == false then
 		p.streak = 0
 	end
@@ -434,9 +457,104 @@ function Progression.RecordMatch(player: Player, won: boolean?, bought: number, 
 	send(player, record, "+$" .. payout .. " match reward")
 end
 
-function Progression.GetFloor(player: Player): number
+function Progression.GetTower(player: Player): (number?, number)
 	local record = records[player]
-	return if record then record.profile.floor else 0
+	return if record then record.profile.floor else nil, if record then record.profile.tower.skips else 0
+end
+
+type TowerChange = { floor: number?, reward: number?, receipt: string?, consume: boolean? }
+
+local function writeTower(player: Player, change: TowerChange): boolean
+	local record = records[player]
+	if not record then
+		return false
+	end
+	while record.saving do
+		task.wait(0.1)
+	end
+	if records[player] ~= record or not player.Parent or shuttingDown then
+		return false
+	end
+	record.saving = true
+	local operation = HttpService:GenerateGUID(false)
+
+	local function mutate(profile: Profile): boolean
+		local tower = profile.tower
+		if tower.operation == operation then
+			return true
+		end
+		if change.receipt then
+			if not tower.receipts[change.receipt] then
+				tower.receipts[change.receipt] = true
+				tower.skips += 1
+			end
+		else
+			local floor = change.floor
+			if not floor or floor > Config.TowerFloors then
+				return false
+			end
+			if floor == tower.floor then
+				return true
+			end -- recover an acknowledged-late write
+			if floor ~= tower.floor + 1 then
+				return false
+			end
+			if change.consume then
+				if floor >= Config.TowerFloors or tower.skips == 0 then
+					return false
+				end
+				tower.skips -= 1
+			end
+			local reward = change.reward or 0
+			tower.earned += reward
+			profile.cash += reward
+			tower.floor = floor
+			profile.floor = floor
+		end
+		tower.operation = operation
+		return true
+	end
+
+	local confirmed
+	if studio then
+		confirmed = change.receipt == nil and mutate(record.profile)
+	else
+		local snapshot = HttpService:JSONEncode(record.profile)
+		local ok, result = retry(function()
+			return store:UpdateAsync(tostring(player.UserId), function(old)
+				if type(old) ~= "table" or old.session ~= session then
+					return nil
+				end
+				local copy = normalize(HttpService:JSONDecode(snapshot))
+				syncTower(copy, normalize(old.profile).tower)
+				if not mutate(copy) then
+					return nil
+				end
+				return { profile = copy, session = session, expires = os.time() + LEASE }
+			end)
+		end)
+		confirmed = ok and result ~= nil
+		if confirmed then
+			syncTower(record.profile, result.profile.tower)
+		end
+	end
+	record.saving = false
+	if confirmed and player.Parent then
+		send(player, record)
+	end
+	return confirmed
+end
+
+function Progression.ClearTowerFloor(player: Player, floor: number): boolean
+	return writeTower(player, { floor = floor, reward = Config.TowerReward(floor) })
+end
+
+function Progression.UseTowerSkip(player: Player, floor: number): boolean
+	return writeTower(player, { floor = floor, reward = Config.TowerReward(floor), consume = true })
+end
+
+function Progression.GrantTowerSkip(player: Player, receipt: string): boolean
+	return writeTower(player, { receipt = receipt })
 end
 
 function Progression.GetRankings()

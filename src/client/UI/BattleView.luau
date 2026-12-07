@@ -52,12 +52,25 @@ end
 
 local BattleView = {}
 
-export type Fighter = { userId: number, name: string, cards: { [string]: CardView.CardInfo } }
+export type Fighter = {
+	userId: number,
+	name: string,
+	cards: { [string]: CardView.CardInfo },
+	portrait: CardView.CardInfo?,
+}
 type Entry = { card: CardView.CardInfo, value: number }
 export type Clash = { categoryId: string, entries: { Entry }, winner: number? }
 export type Result = { totals: { number }, winner: number? }
 export type RematchState = { voted: { number }, needed: number, endsAt: number, opponentLeft: boolean }
-export type ResultState = { result: Result, rematch: RematchState }
+export type TowerResult = {
+	floor: number,
+	won: boolean,
+	saved: boolean,
+	complete: boolean,
+	reward: number,
+	nextReward: number?,
+}
+export type ResultState = { result: Result, rematch: RematchState?, tower: TowerResult? }
 export type ForfeitState = { opponentName: string, endsAt: number }
 export type Callbacks = { onRematch: () -> (), onLeave: () -> () }
 
@@ -136,7 +149,16 @@ local function addScale(item: GuiObject): UIScale
 	return scale
 end
 
-local function avatar(parent: Instance, userId: number, name: string): Frame
+local function avatar(parent: Instance, userId: number, name: string, portrait: CardView.CardInfo?): Frame
+	if portrait then
+		local face = CardView.CreatePortrait(portrait)
+		Theme.AddStroke(face, 3, COLORS.ink)
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio = 1
+		aspect.Parent = face
+		face.Parent = parent
+		return face
+	end
 	local frame = Theme.MakeFrame(parent, "Avatar", COLORS.cream, 14)
 	Theme.AddStroke(frame, 3, COLORS.ink)
 	local aspect = Instance.new("UIAspectRatioConstraint")
@@ -350,13 +372,13 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		local head = panel(group, "Head", colors.top, 16)
 		rect(head, 0.01, 0.005, 0.98, 0.2)
 		Theme.AddGradient(head, colors.top, colors.bottom)
-		square(head, avatar(head, fighter.userId, fighter.name), 0.03, 0.1, 0.8)
+		square(head, avatar(head, fighter.userId, fighter.name, fighter.portrait), 0.03, 0.1, 0.8)
 		local name = titleLabel(head, "Name", 32)
 		rect(name, 0.27, 0.12, 0.7, 0.5)
 		name.Text = fighter.name
 		local tag = label(head, "Tag", Theme.DisplayFont, COLORS.white, 20)
 		rect(tag, 0.27, 0.6, 0.7, 0.3)
-		tag.Text = if fighter.userId == myUserId then "YOU" else "OPPONENT"
+		tag.Text = if fighter.userId == myUserId then "YOU" elseif fighter.portrait then "BOSS" else "OPPONENT"
 
 		local rows = {}
 		for index, category in Categories do
@@ -510,12 +532,12 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		end
 	end
 
-	local function buildWinnerScreen(result: Result, isCurrent: () -> boolean)
+	local function buildWinnerScreen(result: Result, isCurrent: () -> boolean, tower: TowerResult?)
 		board:ClearAllChildren()
 		local winner = result.winner
-		local shownSide = winner or (if fighters[2].userId == myUserId then 2 else 1)
+		local shownSide = if tower then 1 else winner or (if fighters[2].userId == myUserId then 2 else 1)
 		local fighter = fighters[shownSide]
-		local iWon = winner ~= nil and fighter.userId == myUserId
+		local iWon = winner ~= nil and winner == shownSide and fighter.userId == myUserId
 
 		local heading = titleLabel(board, "Heading", 28, COLORS.lemon)
 		rect(heading, 0.3, 0, 0.4, 0.07)
@@ -523,6 +545,13 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		local name = titleLabel(board, "Name", 54)
 		rect(name, 0.15, 0.065, 0.7, 0.12)
 		name.Text = if winner then fighter.name else "Same average!"
+		if tower then
+			heading.Text = "BATTLE TOWER"
+			name.Text = if tower.complete and tower.saved
+				then "TOWER COMPLETE!"
+				elseif tower.won then ("FLOOR %d CLEARED!"):format(tower.floor)
+				else ("FLOOR %d FAILED"):format(tower.floor)
+		end
 		pop(addScale(name), 1)
 
 		-- Left: the shown build
@@ -561,12 +590,12 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		holder.BackgroundTransparency = 1
 		rect(holder, 0.37, 0.27, 0.26, 0.38)
 		holder.Parent = board
-		local face = avatar(holder, fighter.userId, fighter.name)
+		local face = avatar(holder, fighter.userId, fighter.name, fighter.portrait)
 		face.AnchorPoint = Vector2.new(0.5, 0)
 		face.Position = UDim2.fromScale(0.5, 0.08)
 		face.Size = UDim2.fromScale(0.92, 0.92)
 		face.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		if winner then
+		if winner == shownSide then
 			local crown = Art.Image(holder, "crown")
 			crown.AnchorPoint = Vector2.new(0.5, 0.5)
 			crown.Size = UDim2.fromScale(0.4, 0.4)
@@ -603,6 +632,23 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		radarPanel.BackgroundTransparency = 0.35
 		rect(radarPanel, 0.65, 0.2, 0.34, 0.6)
 		buildRadar(radarPanel, values)
+		if tower then
+			rect(radarPanel, 0.66, 0.18, 0.32, 0.49)
+			local rewards = panel(board, "TowerRewards", COLORS.ink, 12, 2)
+			rect(rewards, 0.66, 0.69, 0.32, 0.16)
+			local caption = titleLabel(rewards, "Cash", 26, COLORS.lemon)
+			rect(caption, 0.03, 0.06, 0.94, 0.42)
+			caption.Text = if tower.won and tower.saved
+				then "+$" .. tower.reward .. " CASH"
+				elseif tower.won then "REWARD PENDING"
+				else "NO CASH EARNED"
+			local nextFloor = titleLabel(rewards, "NextReward", 17)
+			rect(nextFloor, 0.03, 0.51, 0.94, 0.42)
+			nextFloor.Text = if tower.complete
+				then "100 FLOORS"
+				elseif tower.won then "NEXT FLOOR: $" .. tostring(tower.nextReward)
+				else "FREE RETRY"
+		end
 
 		-- Bottom: what it means for me, Rematch and Leave
 		local verdict = titleLabel(board, "Verdict", 22, if iWon then COLORS.mint else COLORS.white)
@@ -612,7 +658,17 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 			elseif iWon then "You win!"
 			else "You lost... try again!"
 
-		local again, sub = button(board, "Rematch", COLORS.lemon, "REMATCH")
+		local actionLabel = if not tower
+			then "REMATCH"
+			elseif not tower.saved then "RETRY SAVE"
+			elseif not tower.won then "TRY AGAIN"
+			else "NEXT FLOOR"
+		local again, sub = button(board, "Rematch", COLORS.lemon, actionLabel)
+		if tower then
+			again.Visible = not (tower.complete and tower.saved)
+			sub.Visible = false
+			verdict.Visible = false
+		end
 		rect(again, 0.27, 0.87, 0.22, 0.12)
 		again.Activated:Connect(function()
 			if again.Active then
@@ -626,8 +682,17 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		local leaveLabel = leave:FindFirstChild("Label") :: TextLabel
 		rect(leaveLabel, 0.05, 0.15, 0.9, 0.7)
 		leave.Activated:Connect(callbacks.onLeave)
+		if tower then
+			for _, control in { again, leave } do
+				control.AnchorPoint = Vector2.new(0, 1)
+				control.Position = UDim2.fromScale(control.Position.X.Scale, 0.995)
+				local touchSize = Instance.new("UISizeConstraint")
+				touchSize.MinSize = Vector2.new(0, 44)
+				touchSize.Parent = control
+			end
+		end
 
-		if rematch then
+		if rematch and not tower then
 			setRematch(rematch)
 		end
 		task.spawn(function()
@@ -673,7 +738,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		end
 		task.delay(if winner then Config.BattleEliminationSeconds else 1, function()
 			if isCurrent() then
-				buildWinnerScreen(state.result, isCurrent)
+				buildWinnerScreen(state.result, isCurrent, state.tower)
 			end
 		end)
 	end

@@ -103,7 +103,7 @@ local function onTableChanged(tableModel: Model)
 		end
 	end
 	local mode = tableModel:GetAttribute("Mode") or "Duel"
-	if mode ~= "Practice" and mode ~= "Tower" and #seated == #getSeats(tableModel) then
+	if mode ~= "Practice" and #seated == #getSeats(tableModel) then
 		MatchService.StartMatch(tableModel, seated, mode :: string)
 	end
 end
@@ -147,16 +147,19 @@ local function onAction(player: Player, action: unknown)
 	end
 	local capacity = #getSeats(model)
 	if action == "Mode" then
-		local modes = if capacity == 4 then { "Party" } else { "Duel", "Practice", "Tower" }
+		local modes = if capacity == 4 then { "Party" } else { "Duel", "Practice" }
 		local current = table.find(modes, model:GetAttribute("Mode") or "Duel") or 0
 		model:SetAttribute("Mode", modes[current % #modes + 1])
 		refresh(model)
-	elseif capacity == 2 and (action == "Bot" or action == "Tower") then
-		MatchService.StartMatch(model, seated, if action == "Tower" then "Tower" else "Practice")
+	elseif capacity == 2 and action == "Bot" then
+		MatchService.StartMatch(model, seated, "Practice")
 	end
 end
 
 local function trySit(player: Player, seat: Seat)
+	if player:GetAttribute("InTower") then
+		return
+	end
 	-- Rate limit: ignore a player who triggers prompts too quickly.
 	local now = os.clock()
 	if now - (lastPromptUse[player] or 0) < Config.TablePromptCooldown then
@@ -171,7 +174,7 @@ local function trySit(player: Player, seat: Seat)
 	local model = seat.Parent
 	if model and model:IsA("Model") then
 		local mode = model:GetAttribute("Mode")
-		if (mode == "Practice" or mode == "Tower") and #TableService.GetSeatedPlayers(model) > 0 then
+		if mode == "Practice" and #TableService.GetSeatedPlayers(model) > 0 then
 			return
 		end
 	end
@@ -271,7 +274,7 @@ local function setupTable(instance: Instance)
 		return
 	end
 	local mode = instance:GetAttribute("Mode")
-	if mode == nil or mode == "Pairs" then
+	if mode == nil or mode == "Pairs" or mode == "Tower" then
 		mode = if instance.Name == "Table 02" or #getSeats(instance) == 4 then "Party" else "Duel"
 		instance:SetAttribute("Mode", mode)
 	end
