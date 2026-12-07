@@ -30,7 +30,7 @@ File suffixes (Rojo): `.server.luau` = Script, `.client.luau` = LocalScript,
   with optional `Init()` and `Start()`. `Main.server.luau` / `Main.client.luau` load them
   automatically: all `Init` run first (setup, no yielding), then each `Start` in its own thread.
   Do not add more `.server.luau` / `.client.luau` scripts; add a module instead.
-- See `LeaderstatsService.luau` and `HelloController.luau` for the pattern.
+- See `TableService.luau` (server) and `MatchController.luau` (client) for the pattern.
 - Tuning numbers (prices, speeds, cooldowns) go in `src/shared/Config.luau`.
 - Start every file with `--!strict` and type function parameters.
 - Use `game:GetService(...)`, `task.wait` / `task.spawn` / `task.delay` (never `wait`, `spawn`, `delay`).
