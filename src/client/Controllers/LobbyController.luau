@@ -13,6 +13,7 @@ local CardView = require(script.Parent.Parent.UI.CardView)
 local MenuTile = require(script.Parent.Parent.UI.MenuTile)
 local OfferSlot = require(script.Parent.Parent.UI.OfferSlot)
 local PlusButton = require(script.Parent.Parent.UI.PlusButton)
+local TopPill = require(script.Parent.Parent.UI.TopPill)
 local Config = require(ReplicatedStorage.Shared.Config)
 local ToolCheckout = require(script.Parent.Parent.UI.ToolCheckout)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -107,6 +108,7 @@ tableButtons.Size = UDim2.new(0.76, 0, 0, 106)
 local waiting = Style.Text(tableButtons, "Mode", 23, C.yellow)
 waiting.Size = UDim2.new(1, 0, 0, 48)
 local render: () -> ()
+local pillsGui: ScreenGui? = nil
 local pages: Frame
 local rail: Frame
 local navButtons: { [string]: Style.Button } = {}
@@ -372,6 +374,9 @@ function render()
 	local active = me:GetAttribute("InCardMatch") == true or me:GetAttribute("InTower") == true
 	local matchGui = me.PlayerGui:FindFirstChild("MatchUI")
 	gui.Enabled = not active and not (matchGui and matchGui:IsA("ScreenGui") and matchGui.Enabled)
+	if pillsGui then
+		pillsGui.Enabled = gui.Enabled
+	end
 	nav.Visible = not panel.Visible
 	rail.Visible = not panel.Visible
 	pages.Visible = not panel.Visible
@@ -587,7 +592,7 @@ end
 pages = Theme.MakeFrame(gui, "PageButtons", nil, 0)
 pages.AnchorPoint = Vector2.new(1, 0)
 pages.Position = UDim2.new(1, -10, 0, 10)
-pages.Size = UDim2.fromOffset(278, 140)
+pages.Size = UDim2.fromOffset(278, 92)
 local grid = Instance.new("UIGridLayout")
 grid.CellSize = UDim2.fromOffset(88, 44)
 grid.CellPadding = UDim2.fromOffset(4, 4)
@@ -629,8 +634,8 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTiles)
 task.defer(layoutTiles)
 
 for i, page in PAGES do
-	if i <= #TILES or page == "Index" or page == "Profile" then
-		continue -- shown as big tiles on the left / right rails
+	if i <= #TILES or page == "Index" or page == "Profile" or page == "Daily" or page == "Quests" then
+		continue -- big tiles on the left / right rails, or pills in the top bar
 	end
 	local item = Style.Button(
 		pages,
@@ -851,6 +856,69 @@ end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutRail)
 task.defer(layoutRail)
 
+-- Top-bar pills: Daily Rewards and Quests, in the Roblox top bar row (TopbarSafeInsets),
+-- or below the native controls (under the page buttons) when the top bar is too narrow.
+local topGui = Instance.new("ScreenGui")
+pillsGui = topGui
+topGui.Name = "TopBarPills"
+topGui.ResetOnSpawn = false
+topGui.DisplayOrder = 3
+pcall(function()
+	topGui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
+end)
+local pillRow = Theme.MakeFrame(topGui, "Pills", nil, 0)
+local PILL_GAP = 10
+local dailyPill = TopPill.new(pillRow, "DailyRewards", "Daily Rewards", "gift", function()
+	openPage(if opened == "Daily" then nil else "Daily")
+end)
+local questsPill = TopPill.new(pillRow, "Quests", "Quests", "scroll", function()
+	openPage(if opened == "Quests" then nil else "Quests")
+end)
+local function layoutPills()
+	local widths = { dailyPill.Width(), questsPill.Width() }
+	local total = widths[1] + widths[2] + PILL_GAP
+	local inTopBar = topGui.AbsoluteSize.X >= total + 16 and topGui.AbsoluteSize.Y >= 28
+	local height = if inTopBar then math.clamp(topGui.AbsoluteSize.Y - 10, 30, 44) else 34
+	if inTopBar then
+		pillRow.Parent = topGui
+		pillRow.AnchorPoint = Vector2.new(1, 0.5)
+		pillRow.Position = UDim2.new(1, -8, 0.5, 0)
+	else
+		pillRow.Parent = gui -- below the native controls, right-aligned under the page buttons
+		pillRow.AnchorPoint = Vector2.new(1, 0)
+		pillRow.Position = pages.Position + UDim2.fromOffset(0, pages.Size.Y.Offset + 8)
+	end
+	pillRow.Size = UDim2.fromOffset(total, height)
+	local x = 0
+	for i, pill in { dailyPill, questsPill } do
+		pill.hitbox.Position = UDim2.fromOffset(x, 0)
+		pill.hitbox.Size = UDim2.fromOffset(widths[i], height)
+		x += widths[i] + PILL_GAP
+	end
+end
+topGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutPills)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	task.defer(layoutPills) -- after layoutRail has moved the page buttons
+end)
+task.defer(layoutPills)
+
+-- Badges from the server's profile: Daily = today's reward is claimable,
+-- Quests = completed quests not claimed yet. Hidden at zero.
+local function updatePills()
+	local p = state.profile
+	if not p then
+		return
+	end
+	dailyPill.SetBadge(if p.lastDaily ~= math.floor(os.time() / 86400) then 1 else 0)
+	local ready = 0
+	for _, q in Catalog.Quests do
+		if not p.claims[q.id] and (p.quests[q.id] or 0) >= q.target then
+			ready += 1
+		end
+	end
+	questsPill.SetBadge(ready)
+end
+
 for i, entry in { { "Mode", "Mode" }, { "Play Bot", "Bot" }, { "Invite", "Invite" }, { "Leave", "Leave" } } do
 	local item = Style.Button(
 		tableButtons,
@@ -875,6 +943,9 @@ end
 
 function Lobby.Start()
 	gui.Parent = me.PlayerGui
+	if pillsGui then
+		pillsGui.Parent = me.PlayerGui
+	end
 	local matchGui = me.PlayerGui:WaitForChild("MatchUI")
 	matchGui:GetPropertyChangedSignal("Enabled"):Connect(render)
 	for _, name in { "WaitingTable", "WaitingMode", "TableOccupancy", "InCardMatch", "InTower", "MatchToolCredits" } do
@@ -904,6 +975,7 @@ function Lobby.Start()
 		end
 		render()
 		refreshOffers(false)
+		updatePills()
 	end)
 	request:FireServer("Snapshot")
 	while gui.Parent do
@@ -932,14 +1004,7 @@ function Lobby.Start()
 				end
 			end
 			menuTiles.Titles.SetBadge(titles)
-			navButtons.Daily.label.Text = if p.lastDaily ~= math.floor(os.time() / 86400) then "Daily  !" else "Daily"
-			local ready = 0
-			for _, q in Catalog.Quests do
-				if not p.claims[q.id] and (p.quests[q.id] or 0) >= q.target then
-					ready += 1
-				end
-			end
-			navButtons.Quests.label.Text = if ready > 0 then "Quests  " .. ready else "Quests"
+			updatePills()
 		end
 		if opened == "Watch" and os.clock() >= lastWatchRefresh + 4 then
 			lastWatchRefresh = os.clock()
