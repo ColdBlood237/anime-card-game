@@ -169,7 +169,10 @@ local function onMatchUpdated(state: { [string]: any })
 		return version == myVersion
 	end
 	gui.Enabled = true
-	local inMatch = state.phase ~= "BattleResult" and state.phase ~= "Cancelled" and state.phase ~= "Closed"
+	local inMatch = state.phase ~= "BattleResult"
+		and state.phase ~= "ForfeitWin"
+		and state.phase ~= "Cancelled"
+		and state.phase ~= "Closed"
 	if inMatch ~= quitButton.Visible then
 		resetQuit()
 	end
@@ -202,6 +205,9 @@ local function onMatchUpdated(state: { [string]: any })
 	elseif state.phase == "BattleResult" then
 		showContent(battleView.root)
 		battleView.ShowResult(state :: BattleView.ResultState, isCurrent)
+	elseif state.phase == "ForfeitWin" then
+		showContent(battleView.root)
+		battleView.ShowForfeit(state :: BattleView.ForfeitState, isCurrent)
 	elseif state.phase == "Cancelled" then
 		showContent(cancelled)
 		reason.Text = state.reason

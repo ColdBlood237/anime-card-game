@@ -173,7 +173,9 @@ local function closeResult(match: Match)
 	end
 	finish(match)
 	for _, player in match.players do
-		if player.Parent and not matchByPlayer[player] then
+		-- Only players still at this table and not in a new match: someone who already
+		-- left may be sitting at another table by now.
+		if player.Parent and not matchByPlayer[player] and getSeatAt(player, match.tableModel) then
 			sendToPlayer(player, { phase = "Closed" })
 			standUp(player)
 		end
@@ -400,12 +402,40 @@ function MatchService.CancelMatch(tableModel: Model, reason: string)
 		return
 	end
 
+	local stayed, left = {}, {}
+	for _, player in match.players do
+		table.insert(if getSeatAt(player, tableModel) then stayed else left, player)
+	end
+
+	if #left > 0 and #stayed > 0 then
+		-- Someone quit (Quit button, or left the game) mid-match: whoever stayed wins.
+		-- They keep a winner screen until they leave or Config.RematchSeconds runs out.
+		local names = {}
+		for _, player in left do
+			table.insert(names, player.DisplayName)
+			sendToPlayer(player, { phase = "Closed" })
+		end
+		local quitter = table.concat(names, ", ")
+		print(`[MatchService] {tableModel.Name}: {quitter} quit; win by forfeit`)
+		match.phase = "Result"
+		match.opponentLeft = true
+		for _, player in stayed do
+			sendToPlayer(player, {
+				phase = "ForfeitWin",
+				opponentName = quitter,
+				endsAt = workspace:GetServerTimeNow() + Config.RematchSeconds,
+			})
+		end
+		task.delay(Config.RematchSeconds, closeResult, match)
+		return
+	end
+
 	print(`[MatchService] {tableModel.Name}: match cancelled ({reason})`)
 	for _, player in match.players do
 		if getSeatAt(player, tableModel) then
 			sendToPlayer(player, { phase = "Cancelled", reason = reason })
 		else
-			sendToPlayer(player, { phase = "Closed" }) -- the one who left already knows
+			sendToPlayer(player, { phase = "Closed" })
 		end
 	end
 end

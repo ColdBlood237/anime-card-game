@@ -41,9 +41,11 @@ The match starts with a universe vote, then goes through auction, fighter buildi
 - **Most votes wins. A tie is broken at random** between the tied universes. **No votes
   at all means Multiverse.**
 - During a match players can't jump (that would stand them up by accident; the phone
-  jump button disappears). To leave, they tap **Quit** (top right) twice. If a player
-  quits or leaves the game during the match, the match is cancelled and the opponent
-  sees "Your opponent left the match."
+  jump button disappears). To leave, they tap **Quit** (top right) twice.
+- **Quitting forfeits:** if a player quits or leaves the game during the match, the
+  player who stayed **wins by forfeit** ("YOU WIN! <name> quit the match", with a Leave
+  button; back to the hub after `Config.RematchSeconds`). No rewards exist yet; when wins
+  start to count for something, a forfeit win counts like a normal win.
 
 ### 1. Auction: bid for cards
 
@@ -219,6 +221,4 @@ Not decided yet. Do not invent answers in code: ask, then record the decision he
 - **Auction:** does money left over matter after the auction?
 - **Cards:** should the tier set a starting price in the auction?
 - **Hub:** how many tables? Can people watch a match at a table?
-- **Leaving:** for now the match is cancelled when a player stands up or leaves. Once
-  matches have stakes, should the player who stays win instead?
 - **Rewards:** does winning give anything (coins, stats) that is saved between sessions?
