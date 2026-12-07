@@ -4,11 +4,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
 
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local Style = require(script.Parent.Parent.UI.Style)
 local CardView = require(script.Parent.Parent.UI.CardView)
+local MenuTile = require(script.Parent.Parent.UI.MenuTile)
 local ToolCheckout = require(script.Parent.Parent.UI.ToolCheckout)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local C = Style.Colors
@@ -40,12 +42,17 @@ gui.Name = "ArenaLobby"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 2
 
+-- Left rail: the four big menu tiles (see MenuTile.luau), sized to the screen.
 local nav = Theme.MakeFrame(gui, "Menu", nil, 0)
-nav.Position = UDim2.fromOffset(10, 58)
-nav.Size = UDim2.new(0, 110, 1, -115)
-local navList = Instance.new("UIListLayout")
-navList.Padding = UDim.new(0, 5)
-navList.Parent = nav
+nav.Position = UDim2.fromOffset(14, 58)
+local TILES = {
+	{ page = "Free", icon = "gift", top = Color3.fromRGB(190, 130, 255), bottom = Color3.fromRGB(112, 60, 220) },
+	{ page = "Shop", icon = "basket", top = Color3.fromRGB(255, 214, 90), bottom = Color3.fromRGB(240, 140, 20) },
+	{ page = "Skins", icon = "chair", top = Color3.fromRGB(110, 180, 255), bottom = Color3.fromRGB(31, 90, 230) },
+	{ page = "Titles", icon = "book", top = Color3.fromRGB(110, 230, 120), bottom = Color3.fromRGB(24, 150, 60) },
+}
+local TILE_GAP = 8
+local menuTiles: { [string]: MenuTile.Tile } = {}
 
 local panel = Style.Panel(gui, "LobbyPanel", C.blue, C.navy, 14)
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -455,15 +462,53 @@ end
 pages = Theme.MakeFrame(gui, "PageButtons", nil, 0)
 pages.AnchorPoint = Vector2.new(1, 0)
 pages.Position = UDim2.new(1, -10, 0, 10)
-pages.Size = UDim2.fromOffset(278, 148)
+pages.Size = UDim2.fromOffset(278, 188)
 local grid = Instance.new("UIGridLayout")
 grid.CellSize = UDim2.fromOffset(88, 44)
 grid.CellPadding = UDim2.fromOffset(4, 4)
 grid.Parent = pages
+for _, tile in TILES do
+	menuTiles[tile.page] = MenuTile.new(nav, {
+		name = tile.page,
+		label = tile.page,
+		icon = tile.icon,
+		top = tile.top,
+		bottom = tile.bottom,
+		onActivate = function()
+			openPage(if opened == tile.page then nil else tile.page)
+		end,
+	})
+end
+-- Keeps the tiles square, stacked tight, and clear of the wallet line (and, on touch
+-- screens, of the joystick in the bottom-left). Short phones get a 2 × 2 block.
+local function layoutTiles()
+	local height = gui.AbsoluteSize.Y
+	if height < 1 then
+		return
+	end
+	local reserve = if UserInputService.TouchEnabled then 140 else 64
+	local available = height - 58 - reserve
+	local columnSize = math.floor((available - TILE_GAP * (#TILES - 1)) / #TILES)
+	local columns = if columnSize >= 64 then 1 else 2
+	local rows = math.ceil(#TILES / columns)
+	local size = math.clamp(math.floor((available - TILE_GAP * (rows - 1)) / rows), 48, 104)
+	nav.Size = UDim2.fromOffset(columns * size + (columns - 1) * TILE_GAP + 16, rows * size + (rows - 1) * TILE_GAP)
+	for i, tile in TILES do
+		local hitbox = menuTiles[tile.page].hitbox
+		local column, row = (i - 1) % columns, math.floor((i - 1) / columns)
+		hitbox.Position = UDim2.fromOffset(column * (size + TILE_GAP), row * (size + TILE_GAP))
+		hitbox.Size = UDim2.fromOffset(size, size)
+	end
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTiles)
+task.defer(layoutTiles)
+
 for i, page in PAGES do
-	local parent = if i <= 5 then nav else pages
+	if i <= #TILES then
+		continue -- shown as a big tile
+	end
 	local item = Style.Button(
-		parent,
+		pages,
 		page,
 		if page == "Feedback" then "Mailbox" else page,
 		if i % 3 == 0 then "purple" elseif i % 3 == 1 then "blue" else "yellow",
@@ -474,7 +519,7 @@ for i, page in PAGES do
 	item.button.Size = UDim2.fromOffset(104, 44)
 	navButtons[page] = item
 end
-local confetti = Style.Button(nav, "PartyPop", "Party Pop", "purple", function()
+local confetti = Style.Button(pages, "PartyPop", "Party Pop", "purple", function()
 	(remotes.MatchAction :: RemoteEvent):FireServer("Confetti")
 end)
 confetti.button.Size = UDim2.fromOffset(104, 44)
@@ -536,9 +581,29 @@ function Lobby.Start()
 	while gui.Parent do
 		local p = state.profile
 		if p then
-			navButtons.Free.label.Text = if not state.gift and os.time() >= (state.giftAt or math.huge)
-				then "Free  !"
-				else "Free"
+			-- Tile badges from real state: what's waiting for the player in each page.
+			menuTiles.Free.SetBadge(if not state.gift and os.time() >= (state.giftAt or math.huge) then 1 else 0)
+			local affordable = 0
+			for _, offer in Catalog.Offers do
+				if not (p.offers[offer.id] or p.boosts[offer.id]) and (p.cash or 0) >= offer.price then
+					affordable += 1
+				end
+			end
+			menuTiles.Shop.SetBadge(affordable)
+			local skins = 0
+			for _, skin in Catalog.Skins do
+				if not p.skins[skin.id] and table.find(state.stock or {}, skin.id) and (p.cash or 0) >= skin.price then
+					skins += 1
+				end
+			end
+			menuTiles.Skins.SetBadge(skins)
+			local titles = 0
+			for _, title in Catalog.Titles do
+				if p.title ~= title.id and p.wins >= title.wins and title.id ~= "rookie" then
+					titles += 1
+				end
+			end
+			menuTiles.Titles.SetBadge(titles)
 			navButtons.Daily.label.Text = if p.lastDaily ~= math.floor(os.time() / 86400) then "Daily  !" else "Daily"
 			local ready = 0
 			for _, q in Catalog.Quests do
