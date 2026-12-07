@@ -1,14 +1,6 @@
 --!strict
--- Phase 2, placement (see game.md). Each player puts each of their cards into one of the
--- five categories, one card per category, within Config.PlacementSeconds. Players place
--- at the same time and only see their own lineup (the opponent's progress, not their
--- choices). A player can lock in once every card is placed; when everyone has locked in,
--- the phase ends early. When time runs out, unplaced cards go into the empty categories
--- at random.
---
--- The server decides everything here; Place and LockIn are requests from clients and are
--- validated. Stats stay hidden: clients get public cards only.
-
+-- Each reveal presents the next card from the auction hand. Both players assign
+-- that card to a free category before advancing, or receive a random free category.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -20,158 +12,89 @@ type SendToPlayer = (player: Player, state: { [string]: any }) -> ()
 export type Placement = {
 	players: { Player },
 	hands: { [Player]: { Cards.Card } },
-	placements: { [Player]: { [string]: string } }, -- card id -> category id
-	autoPlaced: { [Player]: { string } }, -- card ids placed at random when time ran out
-	lockedIn: { [Player]: boolean },
-	endsAt: number, -- workspace:GetServerTimeNow() when placement ends
+	placements: { [Player]: { [string]: string } },
+	round: number,
+	endsAt: number,
 	open: boolean,
-	stopped: boolean, -- the match was cancelled
+	stopped: boolean,
 	rng: Random,
 	sendToPlayer: SendToPlayer,
 }
 
 local Placement = {}
 
-local function now(): number
-	return workspace:GetServerTimeNow()
-end
-
-local function isCategory(id: string): boolean
+local function available(placement: Placement, player: Player): { string }
+	local used = {}
+	for _, id in placement.placements[player] do
+		used[id] = true
+	end
+	local options = {}
 	for _, category in Categories do
-		if category.id == id then
-			return true
+		if not used[category.id] then
+			table.insert(options, category.id)
 		end
 	end
-	return false
+	return options
 end
 
-local function ownsCard(placement: Placement, player: Player, cardId: string): boolean
-	for _, card in placement.hands[player] do
-		if card.id == cardId then
-			return true
+local function getState(placement: Placement, phase: string): { [string]: any }
+	local sides = {}
+	for side, player in placement.players do
+		local slots = {}
+		local current = placement.hands[player][placement.round]
+		local assignments = placement.placements[player]
+		for _, card in placement.hands[player] do
+			local categoryId = assignments[card.id]
+			if categoryId then
+				slots[categoryId] = Cards.ToPublic(card)
+			end
 		end
-	end
-	return false
-end
-
-local function countPlaced(placement: Placement, player: Player): number
-	local count = 0
-	for _ in placement.placements[player] do
-		count += 1
-	end
-	return count
-end
-
-local function getPublicHand(placement: Placement, player: Player): { Cards.PublicCard }
-	local cards = {}
-	for _, card in placement.hands[player] do
-		table.insert(cards, Cards.ToPublic(card))
-	end
-	return cards
-end
-
--- Everyone's progress, without revealing which card went where.
-local function getProgress(placement: Placement): { { [string]: any } }
-	local progress = {}
-	for _, player in placement.players do
-		table.insert(progress, {
+		sides[side] = {
 			userId = player.UserId,
 			name = player.DisplayName,
-			placedCount = countPlaced(placement, player),
-			cardCount = #placement.hands[player],
-			lockedIn = placement.lockedIn[player] == true,
-		})
+			card = Cards.ToPublic(current),
+			slots = slots,
+			ready = assignments[current.id] ~= nil,
+		}
 	end
-	return progress
+	return { phase = phase, round = placement.round, endsAt = placement.endsAt, sides = sides }
 end
 
-local function sendState(placement: Placement)
+local function broadcast(placement: Placement, phase: string)
+	local state = getState(placement, phase)
 	for _, player in placement.players do
-		placement.sendToPlayer(player, {
-			phase = "Placement",
-			endsAt = placement.endsAt,
-			cards = getPublicHand(placement, player),
-			placements = placement.placements[player],
-			lockedIn = placement.lockedIn[player] == true,
-			players = getProgress(placement),
-		})
+		placement.sendToPlayer(player, state)
 	end
 end
 
-local function canChange(placement: Placement, player: Player): boolean
-	return placement.open
-		and not placement.stopped
-		and now() < placement.endsAt
-		and table.find(placement.players, player) ~= nil
-		and not placement.lockedIn[player]
-end
-
--- Puts a card into a category. If another card is already there, the two swap places
--- (or the other card goes back to the hand if the moved card came from the hand).
 function Placement.Place(placement: Placement, player: Player, cardId: unknown, categoryId: unknown)
 	if type(cardId) ~= "string" or type(categoryId) ~= "string" then
 		return
 	end
-	if not canChange(placement, player) or not ownsCard(placement, player, cardId) or not isCategory(categoryId) then
+	if not placement.open or placement.stopped or workspace:GetServerTimeNow() >= placement.endsAt then
+		return
+	end
+	local hand = placement.hands[player]
+	local card = if hand then hand[placement.round] else nil
+	if not card or card.id ~= cardId or placement.placements[player][cardId] then
+		return
+	end
+	if not table.find(available(placement, player), categoryId) then
 		return
 	end
 
-	local placements = placement.placements[player]
-	local from = placements[cardId]
-	if from == categoryId then
-		return
-	end
-	for otherId, otherCategory in placements do
-		if otherCategory == categoryId then
-			placements[otherId] = from -- swap, or back to the hand when `from` is nil
-			break
-		end
-	end
-	placements[cardId] = categoryId
-	sendState(placement)
+	placement.placements[player][cardId] = categoryId
+	broadcast(placement, "Placement")
 end
 
--- Locks in a player's lineup. Only allowed once every card is placed; final.
-function Placement.LockIn(placement: Placement, player: Player)
-	if not canChange(placement, player) then
-		return
-	end
-	if countPlaced(placement, player) < #placement.hands[player] then
-		return
-	end
-	placement.lockedIn[player] = true
-	sendState(placement)
-end
-
-local function allLockedIn(placement: Placement): boolean
+local function allAssigned(placement: Placement): boolean
 	for _, player in placement.players do
-		if not placement.lockedIn[player] then
+		local card = placement.hands[player][placement.round]
+		if not placement.placements[player][card.id] then
 			return false
 		end
 	end
 	return true
-end
-
--- Puts every unplaced card into a random empty category.
-local function placeRemainingAtRandom(placement: Placement, player: Player)
-	local placements = placement.placements[player]
-	local used = {}
-	for _, categoryId in placements do
-		used[categoryId] = true
-	end
-	local empty = {}
-	for _, category in Categories do
-		if not used[category.id] then
-			table.insert(empty, category.id)
-		end
-	end
-	for _, card in placement.hands[player] do
-		if not placements[card.id] and #empty > 0 then
-			local categoryId = table.remove(empty, placement.rng:NextInteger(1, #empty)) :: string
-			placements[card.id] = categoryId
-			table.insert(placement.autoPlaced[player], card.id)
-		end
-	end
 end
 
 function Placement.new(
@@ -181,17 +104,14 @@ function Placement.new(
 	sendToPlayer: SendToPlayer
 ): Placement
 	local placements = {}
-	local autoPlaced = {}
 	for _, player in players do
 		placements[player] = {}
-		autoPlaced[player] = {}
 	end
 	return {
 		players = table.clone(players),
 		hands = hands,
 		placements = placements,
-		autoPlaced = autoPlaced,
-		lockedIn = {},
+		round = 0,
 		endsAt = 0,
 		open = false,
 		stopped = false,
@@ -200,35 +120,42 @@ function Placement.new(
 	}
 end
 
--- Runs placement; yields until time runs out or everyone has locked in.
--- Returns false if it was stopped (match cancelled).
 function Placement.Run(placement: Placement): boolean
-	placement.endsAt = now() + Config.PlacementSeconds
-	placement.open = true
-	sendState(placement)
+	for round = 1, #Categories do
+		placement.round = round
+		placement.endsAt = workspace:GetServerTimeNow() + Config.PlacementSeconds
+		placement.open = true
+		broadcast(placement, "Placement")
 
-	while not placement.stopped and now() < placement.endsAt and not allLockedIn(placement) do
-		task.wait(0.1)
-	end
-	placement.open = false
-	if placement.stopped then
-		return false
-	end
+		while
+			not placement.stopped
+			and workspace:GetServerTimeNow() < placement.endsAt
+			and not allAssigned(placement)
+		do
+			task.wait(0.1)
+		end
+		placement.open = false
+		if placement.stopped then
+			return false
+		end
 
-	for _, player in placement.players do
-		placeRemainingAtRandom(placement, player)
+		for _, player in placement.players do
+			local card = placement.hands[player][round]
+			local slots = placement.placements[player]
+			if not slots[card.id] then
+				local options = available(placement, player)
+				slots[card.id] = options[placement.rng:NextInteger(1, #options)]
+			end
+		end
+		broadcast(placement, if round == #Categories then "PlacementDone" else "PlacementReveal")
+		if round < #Categories then
+			task.wait(Config.PlacementRevealSeconds)
+			if placement.stopped then
+				return false
+			end
+		end
 	end
 	return true
-end
-
--- A player's final lineup, for the end-of-placement screen.
-function Placement.GetResult(placement: Placement, player: Player): { [string]: any }
-	return {
-		phase = "PlacementDone",
-		cards = getPublicHand(placement, player),
-		placements = placement.placements[player],
-		autoPlaced = placement.autoPlaced[player],
-	}
 end
 
 return Placement

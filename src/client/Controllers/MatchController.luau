@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local UI = script.Parent.Parent.UI
 local AuctionView = require(UI.AuctionView)
+local BattleView = require(UI.BattleView)
 local PlacementView = require(UI.PlacementView)
 local Theme = require(UI.Theme)
 local UniverseView = require(UI.UniverseView)
@@ -41,6 +42,8 @@ local auctionView = AuctionView.new(gui, {
 	end,
 })
 
+local battleView = BattleView.new(gui)
+
 local placementPanel = Theme.MakeFrame(gui, "PlacementPanel", COLORS.cream, 16)
 placementPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 placementPanel.Position = UDim2.fromScale(0.5, 0.5)
@@ -51,20 +54,15 @@ local placementLimit = Instance.new("UISizeConstraint")
 placementLimit.MaxSize = Vector2.new(960, 520)
 placementLimit.Parent = placementPanel
 local placementTitle = Theme.MakeLabel(placementPanel, "Title", Theme.DisplayFont, COLORS.ink, 34)
-placementTitle.Position = UDim2.fromOffset(14, 12)
-placementTitle.Size = UDim2.new(1, -28, 0, 40)
+placementTitle.Position = UDim2.fromScale(0.04, 0.025)
+placementTitle.Size = UDim2.fromScale(0.92, 0.12)
 local placementSubtitle = Theme.MakeLabel(placementPanel, "Subtitle", Enum.Font.GothamBold, COLORS.ink, 18)
-placementSubtitle.Position = UDim2.fromOffset(14, 54)
-placementSubtitle.Size = UDim2.new(1, -28, 0, 32)
-local placementView = PlacementView.new(placementPanel, {
-	onPlace = function(cardId: string, categoryId: string)
-		fire("PlaceCard", cardId, categoryId)
-	end,
-	onLockIn = function()
-		fire("LockInPlacement")
-	end,
-})
-placementView.root.Visible = true
+placementSubtitle.Position = UDim2.fromScale(0.04, 0.15)
+placementSubtitle.Size = UDim2.fromScale(0.92, 0.11)
+placementSubtitle.TextWrapped = true
+local placementView = PlacementView.new(placementPanel, function(cardId: string, categoryId: string)
+	fire("PlaceCard", cardId, categoryId)
+end)
 
 local cancelled = Theme.MakeFrame(gui, "Cancelled", COLORS.cream, 22)
 cancelled.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -88,7 +86,7 @@ reason.Size = UDim2.new(1, -32, 0, 72)
 reason.TextWrapped = true
 
 local function showContent(content: GuiObject)
-	for _, area in { universeView.root, auctionView.root, placementPanel, cancelled } do
+	for _, area in { universeView.root, auctionView.root, placementPanel, battleView.root, cancelled } do
 		area.Visible = area == content
 	end
 end
@@ -124,13 +122,17 @@ local function onMatchUpdated(state: { [string]: any })
 	elseif state.phase == "AuctionDone" then
 		showContent(auctionView.root)
 		auctionView.ShowSummary(state :: AuctionView.SummaryState)
-	elseif state.phase == "Placement" then
+	elseif state.phase == "Placement" or state.phase == "PlacementReveal" or state.phase == "PlacementDone" then
 		showContent(placementPanel)
-		placementTitle.Text, placementSubtitle.Text = placementView.ShowPlacement(state, isCurrent)
-	elseif state.phase == "PlacementDone" then
-		showContent(placementPanel)
-		placementTitle.Text, placementSubtitle.Text = placementView.ShowResult(state)
-		hideLater(myVersion, Config.PlacementResultSeconds)
+		placementTitle.Text, placementSubtitle.Text = placementView.Show(state :: PlacementView.State, isCurrent)
+	elseif state.phase == "BattleIntro" then
+		showContent(battleView.root)
+		battleView.ShowIntro(state.fighters)
+	elseif state.phase == "BattleClash" then
+		battleView.ShowClash(state.index, state.clash, isCurrent)
+	elseif state.phase == "BattleResult" then
+		battleView.ShowResult(state.result, player.UserId)
+		hideLater(myVersion, Config.BattleResultSeconds)
 	elseif state.phase == "Cancelled" then
 		showContent(cancelled)
 		reason.Text = state.reason
@@ -144,7 +146,7 @@ function MatchController.Init() end
 
 function MatchController.Start()
 	local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")
-	for _, name in { "CastUniverseVote", "PlaceBid", "PassCard", "PlaceCard", "LockInPlacement" } do
+	for _, name in { "CastUniverseVote", "PlaceBid", "PassCard", "PlaceCard" } do
 		remotes[name] = remotesFolder:WaitForChild(name) :: RemoteEvent
 	end
 	local matchUpdated = remotesFolder:WaitForChild("MatchUpdated") :: RemoteEvent
