@@ -12,6 +12,7 @@ local Style = require(script.Parent.Parent.UI.Style)
 local CardView = require(script.Parent.Parent.UI.CardView)
 local MenuTile = require(script.Parent.Parent.UI.MenuTile)
 local OfferSlot = require(script.Parent.Parent.UI.OfferSlot)
+local PlusButton = require(script.Parent.Parent.UI.PlusButton)
 local Config = require(ReplicatedStorage.Shared.Config)
 local ToolCheckout = require(script.Parent.Parent.UI.ToolCheckout)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -80,10 +81,11 @@ list.CanvasSize = UDim2.fromOffset(0, 0)
 list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.Parent = panel
 
-local hud = Style.Text(gui, "Wallet", 22, C.yellow)
-hud.AnchorPoint = Vector2.new(0, 1)
-hud.Position = UDim2.new(0, 12, 1, -8)
-hud.Size = UDim2.fromOffset(230, 44)
+-- Bottom-left wallet: "FRIENDS BOOST: +X%" [+] over [cash] $1,234 [+]. Built below,
+-- once invite() and openPage() exist; render() fills in the numbers.
+local wallet = Theme.MakeFrame(gui, "Wallet", nil, 0)
+local boostLabel: TextLabel
+local balanceLabel: TextLabel
 local notice = Style.Text(gui, "Notice", 21, C.yellow)
 notice.AnchorPoint = Vector2.new(0.5, 1)
 notice.Position = UDim2.fromScale(0.53, 0.98)
@@ -161,6 +163,106 @@ local function openPage(page: string?)
 	if page then
 		request:FireServer("Snapshot")
 	end
+end
+
+-- Wallet rows (see the comment where `wallet` is declared).
+local function hudText(parent: Instance, name: string, size: number, color: Color3): TextLabel
+	local label = Style.Text(parent, name, size, color)
+	label.TextScaled = false
+	label.TextSize = size
+	label.AutomaticSize = Enum.AutomaticSize.X
+	label.Size = UDim2.fromOffset(0, size + 6)
+	local sizeLimit = label:FindFirstChildOfClass("UITextSizeConstraint")
+	if sizeLimit then
+		sizeLimit:Destroy()
+	end
+	local stroke = label:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Thickness = 4
+	end
+	return label
+end
+local function hudRow(name: string, order: number, gap: number): Frame
+	local row = Theme.MakeFrame(wallet, name, nil, 0)
+	row.LayoutOrder = order
+	row.AutomaticSize = Enum.AutomaticSize.XY
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, gap)
+	layout.Parent = row
+	return row
+end
+do
+	wallet.AnchorPoint = Vector2.new(0, 1)
+	wallet.AutomaticSize = Enum.AutomaticSize.XY
+	local stack = Instance.new("UIListLayout")
+	stack.SortOrder = Enum.SortOrder.LayoutOrder
+	stack.Padding = UDim.new(0, 2)
+	stack.Parent = wallet
+	local walletScale = Instance.new("UIScale")
+	walletScale.Parent = wallet
+
+	local boostRow = hudRow("Boost", 1, 10)
+	boostLabel = hudText(boostRow, "BoostText", 36, C.yellow)
+	boostLabel.LayoutOrder = 1
+	local invitePlus = PlusButton.new(boostRow, "InviteFriends", "yellow", invite)
+	invitePlus.hitbox.LayoutOrder = 2
+	invitePlus.hitbox.Size = UDim2.fromOffset(48, 48)
+
+	local cashRow = hudRow("Cash", 2, 8)
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "CashIcon"
+	icon.BackgroundTransparency = 1
+	icon.Image = "rbxassetid://131462996962337" -- offer atlas, cash stack cell (OfferSlot.luau)
+	icon.ImageRectOffset = Vector2.new(256, 256)
+	icon.ImageRectSize = Vector2.new(256, 256)
+	icon.Size = UDim2.fromOffset(64, 64)
+	icon.LayoutOrder = 1
+	icon.Parent = cashRow
+	balanceLabel = hudText(cashRow, "Balance", 56, Color3.fromRGB(150, 255, 60))
+	balanceLabel.LayoutOrder = 2
+	local shopPlus = PlusButton.new(cashRow, "CashShop", "green", function()
+		openPage("Shop")
+	end)
+	shopPlus.hitbox.LayoutOrder = 3
+	shopPlus.hitbox.Size = UDim2.fromOffset(48, 48)
+
+	-- Bottom-left, scaled down on small screens; on touch screens it starts to the right
+	-- of the movement joystick so neither + sits under the thumb controls.
+	local function layoutWallet()
+		local size = gui.AbsoluteSize
+		if size.Y < 1 then
+			return
+		end
+		walletScale.Scale = math.clamp(size.Y / 760, 0.62, 1)
+		local x = 14
+		if UserInputService.TouchEnabled then
+			local touch = me.PlayerGui:FindFirstChild("TouchGui")
+			local stick = touch and touch:FindFirstChild("ThumbstickFrame", true)
+			x = if stick
+					and stick:IsA("GuiObject")
+					and stick.Visible
+				then math.floor(stick.AbsolutePosition.X + stick.AbsoluteSize.X + 8)
+				else 150
+		end
+		wallet.Position = UDim2.new(0, x, 1, -8)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutWallet)
+	task.defer(layoutWallet)
+	task.delay(2, layoutWallet) -- the touch controls appear a moment after spawning
+end
+
+-- 3280 -> "3,280"
+local function withCommas(n: number): string
+	local text = tostring(math.floor(n))
+	local sign, digits = string.match(text, "^(%-?)(%d+)$")
+	if not digits then
+		return text
+	end
+	local grouped = string.reverse((string.gsub(string.reverse(digits), "(%d%d%d)", "%1,")))
+	return sign .. (string.gsub(grouped, "^,", ""))
 end
 
 local exits = Style.Button(panel, "Close", "CLOSE", "red", function()
@@ -265,9 +367,8 @@ end
 
 function render()
 	local p = state.profile
-	hud.Text = if p
-		then string.format("$%d   ·   Friends +%d%%", p.cash, state.friendBoost or 0)
-		else "Loading profile…"
+	boostLabel.Text = string.format("FRIENDS BOOST: +%d%%", state.friendBoost or 0)
+	balanceLabel.Text = if p then "$" .. withCommas(p.cash) else "…"
 	local active = me:GetAttribute("InCardMatch") == true or me:GetAttribute("InTower") == true
 	local matchGui = me.PlayerGui:FindFirstChild("MatchUI")
 	gui.Enabled = not active and not (matchGui and matchGui:IsA("ScreenGui") and matchGui.Enabled)
