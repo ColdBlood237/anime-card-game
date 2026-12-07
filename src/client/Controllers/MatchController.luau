@@ -94,6 +94,54 @@ reason.Position = UDim2.fromOffset(16, 73)
 reason.Size = UDim2.new(1, -32, 0, 72)
 reason.TextWrapped = true
 
+-- Quit button, shown during a match (the result screen has its own Leave button).
+-- Jumping is off during a match, so this is the way out. Tap twice to confirm, so a
+-- stray tap doesn't end the match for both players.
+local QUIT_CONFIRM_SECONDS = 3
+local quitButton = Instance.new("TextButton")
+quitButton.Name = "Quit"
+quitButton.AnchorPoint = Vector2.new(1, 0)
+quitButton.Position = UDim2.new(1, -12, 0, 10)
+quitButton.Size = UDim2.fromOffset(112, 44)
+quitButton.BackgroundColor3 = Color3.fromRGB(255, 95, 95)
+quitButton.Font = Theme.DisplayFont
+quitButton.TextColor3 = COLORS.white
+quitButton.TextScaled = true
+quitButton.Text = "QUIT"
+quitButton.ZIndex = 50
+quitButton.Visible = false
+Theme.AddCorner(quitButton, 12)
+Theme.AddStroke(quitButton, 3, COLORS.ink)
+local quitPadding = Instance.new("UIPadding")
+quitPadding.PaddingTop = UDim.new(0, 8)
+quitPadding.PaddingBottom = UDim.new(0, 8)
+quitPadding.PaddingLeft = UDim.new(0, 8)
+quitPadding.PaddingRight = UDim.new(0, 8)
+quitPadding.Parent = quitButton
+quitButton.Parent = gui
+
+local quitArmedAt = 0
+local function resetQuit()
+	quitArmedAt = 0
+	quitButton.Text = "QUIT"
+	quitButton.BackgroundColor3 = Color3.fromRGB(255, 95, 95)
+end
+quitButton.Activated:Connect(function()
+	if os.clock() - quitArmedAt < QUIT_CONFIRM_SECONDS then
+		resetQuit()
+		fire("LeaveTable")
+		return
+	end
+	quitArmedAt = os.clock()
+	quitButton.Text = "SURE?"
+	quitButton.BackgroundColor3 = Color3.fromRGB(200, 40, 70)
+	task.delay(QUIT_CONFIRM_SECONDS, function()
+		if quitArmedAt ~= 0 and os.clock() - quitArmedAt >= QUIT_CONFIRM_SECONDS then
+			resetQuit()
+		end
+	end)
+end)
+
 local function showContent(content: GuiObject)
 	for _, area in { universeView.root, auctionView.root, placementPanel, battleView.root, cancelled } do
 		area.Visible = area == content
@@ -123,6 +171,14 @@ local function onMatchUpdated(state: { [string]: any })
 		return version == myVersion
 	end
 	gui.Enabled = true
+	local inMatch = state.phase ~= "BattleResult"
+		and state.phase ~= "ForfeitWin"
+		and state.phase ~= "Cancelled"
+		and state.phase ~= "Closed"
+	if inMatch ~= quitButton.Visible then
+		resetQuit()
+	end
+	quitButton.Visible = inMatch
 
 	if state.phase == "UniverseVote" then
 		showContent(universeView.root)
@@ -151,6 +207,9 @@ local function onMatchUpdated(state: { [string]: any })
 	elseif state.phase == "BattleResult" then
 		showContent(battleView.root)
 		battleView.ShowResult(state :: BattleView.ResultState, isCurrent)
+	elseif state.phase == "ForfeitWin" then
+		showContent(battleView.root)
+		battleView.ShowForfeit(state :: BattleView.ForfeitState, isCurrent)
 	elseif state.phase == "Cancelled" then
 		showContent(cancelled)
 		reason.Text = state.reason
