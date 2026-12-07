@@ -3,7 +3,7 @@
 -- into assets/ui/ui-sheet.png (4 x 3 cells of 256 px) and uploaded as one Roblox image.
 -- To change an icon: edit the .blend, re-render, re-pack the sheet, upload it and update SHEET.
 
-local SHEET = "rbxassetid://72665898698836"
+local SHEET = "rbxassetid://116426301127887"
 local CELL = 256
 
 local CELLS: { [string]: Vector2 } = {
