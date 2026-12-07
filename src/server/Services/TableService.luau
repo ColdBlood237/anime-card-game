@@ -68,7 +68,7 @@ local function onTableChanged(tableModel: Model)
 		MatchService.StartMatch(tableModel, seated)
 	else
 		-- Someone stood up or left: a match at this table can't go on.
-		MatchService.CancelMatch(tableModel, "a player left the table")
+		MatchService.CancelMatch(tableModel, "Your opponent left the match.")
 	end
 end
 

@@ -40,7 +40,10 @@ The match starts with a universe vote, then goes through auction, fighter buildi
   Players can change their vote until then.
 - **Most votes wins. A tie is broken at random** between the tied universes. **No votes
   at all means Multiverse.**
-- If a player stands up or leaves during the match, the match is cancelled.
+- During a match players can't jump (that would stand them up by accident; the phone
+  jump button disappears). To leave, they tap **Quit** (top right) twice. If a player
+  quits or leaves the game during the match, the match is cancelled and the opponent
+  sees "Your opponent left the match."
 
 ### 1. Auction: bid for cards
 
@@ -103,6 +106,11 @@ The match starts with a universe vote, then goes through auction, fighter buildi
   when both do, a new match starts at the same table. **Leave**, or the timer running
   out, stands the player up and returns them to the hub. If one player leaves, the other
   keeps the result screen with Rematch disabled.
+
+## Screen orientation
+
+The game is **landscape only** (`StarterGui.ScreenOrientation = LandscapeSensor`, set in
+Studio): the match screens don't fit an upright phone.
 
 ## The hub
 

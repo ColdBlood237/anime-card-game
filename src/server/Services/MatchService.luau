@@ -73,6 +73,34 @@ local function sendToPlayer(player: Player, state: { [string]: any })
 	end
 end
 
+-- While in a match a player can't jump: jumping off the seat would cancel the match for
+-- both players (and Roblox hides the phone jump button when jumping is off). They quit
+-- with the Quit button instead. The original values are kept on the Humanoid.
+local function setJumpLocked(player: Player, locked: boolean)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	if locked then
+		if humanoid:GetAttribute("SavedJumpHeight") == nil then
+			humanoid:SetAttribute("SavedJumpHeight", humanoid.JumpHeight)
+			humanoid:SetAttribute("SavedJumpPower", humanoid.JumpPower)
+		end
+		humanoid.JumpHeight = 0
+		humanoid.JumpPower = 0
+	else
+		local height = humanoid:GetAttribute("SavedJumpHeight")
+		local power = humanoid:GetAttribute("SavedJumpPower")
+		if type(height) == "number" and type(power) == "number" then
+			humanoid.JumpHeight = height
+			humanoid.JumpPower = power
+		end
+		humanoid:SetAttribute("SavedJumpHeight", nil)
+		humanoid:SetAttribute("SavedJumpPower", nil)
+	end
+end
+
 local function finish(match: Match)
 	match.ended = true
 	if match.auction then
@@ -87,6 +115,7 @@ local function finish(match: Match)
 	for _, player in match.players do
 		if matchByPlayer[player] == match then
 			matchByPlayer[player] = nil
+			setJumpLocked(player, false)
 		end
 	end
 end
@@ -341,6 +370,7 @@ function MatchService.StartMatch(tableModel: Model, players: { Player })
 	matchesByTable[tableModel] = match
 	for _, player in players do
 		matchByPlayer[player] = match
+		setJumpLocked(player, true)
 	end
 
 	print(`[MatchService] {tableModel.Name}: match started, universe vote open`)
@@ -371,7 +401,13 @@ function MatchService.CancelMatch(tableModel: Model, reason: string)
 	end
 
 	print(`[MatchService] {tableModel.Name}: match cancelled ({reason})`)
-	sendToMatch(match, { phase = "Cancelled", reason = reason })
+	for _, player in match.players do
+		if getSeatAt(player, tableModel) then
+			sendToPlayer(player, { phase = "Cancelled", reason = reason })
+		else
+			sendToPlayer(player, { phase = "Closed" }) -- the one who left already knows
+		end
+	end
 end
 
 local function onCastVote(player: Player, universeId: unknown)
@@ -474,13 +510,10 @@ local function onRequestRematch(player: Player)
 	MatchService.StartMatch(match.tableModel, match.players)
 end
 
--- Only offered on the result screen; during a match players leave by jumping.
+-- The Quit button (during a match) and the Leave button (result screen). Standing up
+-- frees the seat; TableService then cancels the match, or ends the result screen.
 local function onLeaveTable(player: Player)
 	if isTooSoon(player, Config.ResultCooldown) then
-		return
-	end
-	local match = matchByPlayer[player]
-	if match and not match.ended and match.phase ~= "Result" then
 		return
 	end
 	sendToPlayer(player, { phase = "Closed" })
