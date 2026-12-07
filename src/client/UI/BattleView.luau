@@ -14,15 +14,29 @@ local Categories = require(ReplicatedStorage.Shared.Categories)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Art = require(script.Parent.Art)
 local CardView = require(script.Parent.CardView)
+local Style = require(script.Parent.Style)
 local Theme = require(script.Parent.Theme)
 
-local COLORS = Theme.Colors
-local SIDE_COLORS = {
-	{ top = Color3.fromRGB(95, 200, 255), bottom = Color3.fromRGB(70, 120, 255) },
-	{ top = Color3.fromRGB(255, 140, 200), bottom = Color3.fromRGB(255, 95, 130) },
+-- The "Look & feel" palette (Style.luau), under the names this file uses.
+local S = Style.Colors
+local COLORS = {
+	white = S.white,
+	cream = Color3.fromRGB(238, 243, 255),
+	ink = S.navy,
+	muted = Color3.fromRGB(84, 96, 140),
+	lemon = S.yellow,
+	mint = S.green,
+	pink = Color3.fromRGB(255, 120, 110),
+	berry = S.red,
+	sky = S.blueLight,
+	lavender = S.purple,
+	peach = S.yellowDark,
 }
-local WIN_ROW = Color3.fromRGB(170, 255, 190)
-local LOSE_ROW = Color3.fromRGB(255, 205, 215)
+-- You are always blue, the opponent red.
+local YOU_COLORS = { top = S.blueLight, bottom = S.blue }
+local THEM_COLORS = { top = Color3.fromRGB(255, 120, 110), bottom = S.redDark }
+local WIN_ROW = Color3.fromRGB(170, 255, 180)
+local LOSE_ROW = Color3.fromRGB(255, 200, 200)
 local CONFETTI = {
 	COLORS.pink,
 	COLORS.lemon,
@@ -31,6 +45,10 @@ local CONFETTI = {
 	COLORS.lavender,
 	COLORS.peach,
 }
+
+local function sideColors(userId: number): { top: Color3, bottom: Color3 }
+	return if userId == Players.LocalPlayer.UserId then YOU_COLORS else THEM_COLORS
+end
 
 local BattleView = {}
 
@@ -281,8 +299,8 @@ local function button(parent: Instance, name: string, color: Color3, text: strin
 	local main = titleLabel(item, "Label", 30)
 	rect(main, 0.05, 0.08, 0.9, 0.58)
 	main.Text = text
-	local sub = label(item, "Sub", Enum.Font.GothamBold, COLORS.ink, 16)
-	rect(sub, 0.05, 0.64, 0.9, 0.3)
+	local sub = label(item, "Sub", Enum.Font.GothamBlack, COLORS.ink, 20)
+	rect(sub, 0.05, 0.6, 0.9, 0.36)
 	item.Parent = parent
 	return item, sub
 end
@@ -291,20 +309,12 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 	local root = Instance.new("Frame")
 	root.Name = "Battle"
 	root.Size = UDim2.fromScale(1, 1)
-	root.BackgroundColor3 = COLORS.white
-	root.BackgroundTransparency = 0.2
+	root.BackgroundColor3 = S.navy
+	root.BackgroundTransparency = 0.55
 	root.BorderSizePixel = 0
 	root.Visible = false
 	root.ClipsDescendants = true
 	root.Parent = parent
-	local backdrop = Instance.new("UIGradient")
-	backdrop.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 215, 255)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(200, 170, 255)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 170, 215)),
-	})
-	backdrop.Rotation = 35
-	backdrop.Parent = root
 
 	local board = Instance.new("Frame")
 	board.Name = "Board"
@@ -336,7 +346,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		rect(group, x, 0.1, 0.37, 0.9)
 		group.Parent = board
 
-		local colors = SIDE_COLORS[side]
+		local colors = sideColors(fighter.userId)
 		local head = panel(group, "Head", colors.top, 16)
 		rect(head, 0.01, 0.005, 0.98, 0.2)
 		Theme.AddGradient(head, colors.top, colors.bottom)
@@ -549,7 +559,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		local average = result.totals[shownSide] / #Categories
 		local holder = Instance.new("Frame")
 		holder.BackgroundTransparency = 1
-		rect(holder, 0.37, 0.24, 0.26, 0.4)
+		rect(holder, 0.37, 0.27, 0.26, 0.38)
 		holder.Parent = board
 		local face = avatar(holder, fighter.userId, fighter.name)
 		face.AnchorPoint = Vector2.new(0.5, 0)
@@ -559,7 +569,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		if winner then
 			local crown = Art.Image(holder, "crown")
 			crown.AnchorPoint = Vector2.new(0.5, 0.5)
-			crown.Size = UDim2.fromScale(0.5, 0.5)
+			crown.Size = UDim2.fromScale(0.4, 0.4)
 			crown.SizeConstraint = Enum.SizeConstraint.RelativeYY
 			crown.Rotation = -10
 			crown.ZIndex = 5
@@ -580,7 +590,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 
 		local avgBox = panel(board, "Average", COLORS.ink, 14)
 		rect(avgBox, 0.4, 0.66, 0.2, 0.14)
-		Theme.AddGradient(avgBox, SIDE_COLORS[shownSide].bottom, COLORS.ink)
+		Theme.AddGradient(avgBox, sideColors(fighter.userId).bottom, COLORS.ink)
 		local avgCaption = label(avgBox, "Caption", Theme.DisplayFont, COLORS.white, 16)
 		rect(avgCaption, 0, 0.04, 1, 0.32)
 		avgCaption.Text = "AVG SCORE"
@@ -693,7 +703,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		face.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		local crown = Art.Image(holder, "crown")
 		crown.AnchorPoint = Vector2.new(0.5, 0.5)
-		crown.Size = UDim2.fromScale(0.5, 0.5)
+		crown.Size = UDim2.fromScale(0.4, 0.4)
 		crown.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		crown.Rotation = -10
 		crown.ZIndex = 5

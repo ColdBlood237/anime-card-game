@@ -3,14 +3,15 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Style = require(script.Parent.Style)
 local Theme = require(script.Parent.Theme)
 
 local player = Players.LocalPlayer
 local rect, frame = Theme.SetRect, Theme.MakeFrame
-local BLACK = Color3.fromRGB(13, 15, 23)
-local WHITE = Color3.fromRGB(255, 255, 255)
-local GOLD = Color3.fromRGB(255, 204, 30)
-local GREEN = Color3.fromRGB(63, 223, 81)
+local C = Style.Colors
+local NAVY = C.navy
+local WHITE = C.white
+local GOLD = C.yellow
 local TINTS = {
 	Color3.fromRGB(107, 73, 170),
 	Color3.fromRGB(150, 72, 48),
@@ -51,15 +52,12 @@ export type VoteState = {
 }
 export type ResultState = { universeId: string, universeName: string, wasTie: boolean, noVotes: boolean }
 export type View = { root: Frame, ShowVote: (VoteState, () -> boolean) -> (), ShowResult: (ResultState) -> () }
-type Tile = { button: TextButton, pick: TextLabel, stroke: UIStroke, title: string }
+type Tile = { button: TextButton, pick: TextLabel, stroke: UIStroke, title: string, selected: boolean }
 
 local UniverseView = {}
 
 local function label(parent: Instance, name: string, color: Color3, size: number): TextLabel
-	local n = Theme.MakeLabel(parent, name, Enum.Font.GothamBlack, color, size)
-	n.TextStrokeColor3 = BLACK
-	n.TextStrokeTransparency = 0
-	return n
+	return Style.Text(parent, name, size, color, if size >= 20 then Style.TitleFont else Style.LabelFont)
 end
 
 local function addTitleArtwork(button: TextButton, index: number)
@@ -80,6 +78,19 @@ local function addTitleArtwork(button: TextButton, index: number)
 	ratio.Parent = art
 
 	art.Image = TITLE_SHEET
+
+	-- Light plate behind the logo, so dark logos stay readable on every tile colour.
+	local plate = Instance.new("Frame")
+	plate.Name = "LogoPlate"
+	plate.BackgroundColor3 = WHITE
+	plate.BackgroundTransparency = 0.12
+	plate.BorderSizePixel = 0
+	plate.AnchorPoint = Vector2.new(0.5, 0.5)
+	plate.Position = UDim2.fromScale(0.5, 0.4)
+	plate.Size = UDim2.fromScale(0.9, 0.66)
+	plate.ZIndex = 1
+	Theme.AddCorner(plate, 8)
+	plate.Parent = button
 	art.Parent = button
 end
 
@@ -91,42 +102,39 @@ local function createTile(parent: Instance, option: Option, index: number, onVot
 	b.BackgroundColor3 = WHITE
 	b.BorderSizePixel = 0
 	b.LayoutOrder = index
-	Theme.AddCorner(b, 8)
-	local outline = Theme.AddStroke(b, 2, BLACK)
+	b.AutoButtonColor = false
+	Theme.AddCorner(b, 12)
+	local outline = Theme.AddStroke(b, 3, NAVY)
 	local fill = Instance.new("UIGradient")
-	fill.Rotation = 25
-	fill.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, tint:Lerp(BLACK, 0.46)),
-		ColorSequenceKeypoint.new(0.47, tint),
-		ColorSequenceKeypoint.new(1, tint:Lerp(BLACK, 0.62)),
-	})
+	fill.Rotation = 90
+	fill.Color = ColorSequence.new(tint:Lerp(WHITE, 0.25), tint:Lerp(NAVY, 0.25))
 	fill.Parent = b
+	local scale = Instance.new("UIScale")
+	scale.Parent = b
 	b.Parent = parent
 
 	local slot = TITLE_SLOTS[option.id]
 	if slot then
 		addTitleArtwork(b, slot)
 	end
-	local pick = label(b, "Votes", GOLD, 12)
+	local pick = label(b, "Votes", GOLD, 14)
 	pick.ZIndex = 3
-	pick.Position = UDim2.fromScale(0.06, 0.77)
-	pick.Size = UDim2.fromScale(0.88, 0.16)
+	pick.Position = UDim2.fromScale(0.04, 0.76)
+	pick.Size = UDim2.fromScale(0.92, 0.2)
 	b.Activated:Connect(function()
 		if b.Interactable then
 			onVote(option.id)
 		end
 	end)
-	return { button = b, pick = pick, stroke = outline, title = option.name }
+	return { button = b, pick = pick, stroke = outline, title = option.name, selected = false }
 end
 
 function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 	local root = frame(parent, "UniverseSelection", nil, 0)
 	root.Size = UDim2.fromScale(1, 1)
 	root.Visible = false
-	local badge = label(root, "YourPick", GOLD, 24)
-	badge.Text = "YOUR PICK"
-	local title = label(root, "Heading", WHITE, 53)
-	title.Text = "CHOOSE THE UNIVERSE"
+	local title = label(root, "Heading", WHITE, 56)
+	title.Text = "PICK A UNIVERSE!"
 
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "UniverseGrid"
@@ -134,7 +142,7 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 	scroll.BorderSizePixel = 0
 	scroll.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-	scroll.ScrollBarImageColor3 = WHITE
+	scroll.ScrollBarImageColor3 = GOLD
 	scroll.Parent = root
 	local grid = Instance.new("UIGridLayout")
 	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -145,19 +153,17 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 	insets.PaddingTop = UDim.new(0, 3)
 	insets.PaddingBottom = UDim.new(0, 3)
 	insets.Parent = scroll
-	local track = frame(root, "VoteTimer", BLACK, 13)
-	Theme.AddStroke(track, 2, BLACK)
+	local track = Style.Panel(root, "VoteTimer", NAVY, nil, 13)
 	track.ClipsDescendants = true
-	local fill = frame(track, "TimeRemaining", GREEN, 13)
-	local seconds = label(track, "Seconds", WHITE, 17)
+	local fill = frame(track, "TimeRemaining", GOLD, 13)
+	local seconds = label(track, "Seconds", WHITE, 18)
 	seconds.Size = UDim2.fromScale(1, 1)
 	seconds.ZIndex = 2
 	local footer = label(root, "VoteStatus", WHITE, 25)
-	local result = frame(root, "Result", Color3.fromRGB(35, 25, 61), 10)
-	Theme.AddStroke(result, 3, BLACK)
-	local resultName = label(result, "SelectedUniverse", WHITE, 45)
+	local result = Style.Panel(root, "Result", C.blueLight, C.blue, 18)
+	local resultName = label(result, "SelectedUniverse", GOLD, 52)
 	resultName.TextWrapped = true
-	local detail = label(result, "Message", GOLD, 20)
+	local detail = label(result, "Message", WHITE, 22)
 	detail.TextWrapped = true
 
 	local tiles: { [string]: Tile } = {}
@@ -177,8 +183,7 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 		local top = if short then 12 else math.clamp(v.Y * 0.095, 26, 64)
 		local titleH = if short then 35 else 56
 		local gridY = top + titleH + 34
-		rect(badge, x, top, width, 22)
-		rect(title, x - 4, top + 22, width + 8, titleH)
+		rect(title, x - 4, top + 10, width + 8, titleH)
 
 		local columns = if wide then 6 elseif v.X >= 720 then 4 elseif v.X >= 440 then 3 else 2
 		local rows = math.ceil(count / columns)
@@ -205,8 +210,7 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 
 	local function mode(isResult: boolean)
 		showingResult = isResult
-		title.Text = if showingResult then "UNIVERSE CHOSEN" else "CHOOSE THE UNIVERSE"
-		badge.Visible = not showingResult
+		title.Text = if showingResult then "UNIVERSE CHOSEN!" else "PICK A UNIVERSE!"
 		scroll.Visible = not showingResult
 		track.Visible = not showingResult
 		footer.Visible = not showingResult
@@ -242,11 +246,16 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 		end
 		local selected = mine or state.defaultUniverseId or "multiverse"
 		local chosen = tiles[selected]
-		footer.Text = if mine and chosen then "Your pick: " .. chosen.title else "Tap a universe to vote."
+		footer.Text = if mine and chosen then "Your pick: " .. chosen.title else "Tap a universe to vote!"
 		for id, t in tiles do
 			local votes = counts[id] or 0
-			t.stroke.Color = if id == selected then GOLD else BLACK
-			t.stroke.Thickness = if id == selected then 4 else 2
+			local isSelected = id == selected
+			t.stroke.Color = if isSelected then GOLD else NAVY
+			t.stroke.Thickness = if isSelected then 5 else 3
+			if isSelected and not t.selected then
+				Style.Pop(t.button)
+			end
+			t.selected = isSelected
 			t.pick.Text = if id == selected
 				then (if mine then "YOUR PICK" else "DEFAULT PICK")
 				elseif votes > 0 then tostring(votes) .. (if votes == 1 then " VOTE" else " VOTES")
@@ -255,6 +264,7 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 		local function redraw(): boolean
 			local left = math.max(0, state.endsAt - workspace:GetServerTimeNow())
 			fill.Size = UDim2.fromScale(math.clamp(left / Config.UniverseVoteSeconds, 0, 1), 1)
+			fill.BackgroundColor3 = if left <= 3 then C.red else GOLD
 			seconds.Text = tostring(math.ceil(left)) .. "s"
 			if left <= 0 then
 				for _, t in tiles do
@@ -281,6 +291,7 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 
 	function view.ShowResult(state: ResultState)
 		mode(true)
+		Style.Pop(result)
 		resultName.Text = string.upper(state.universeName)
 		detail.Text = if state.noVotes
 			then "Multiverse by default"

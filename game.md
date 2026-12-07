@@ -160,6 +160,63 @@ progression, leaderboards.
   thresholds) lives in `src/shared/Config.luau`. Character stats live in
   `src/server/Data/Characters.json`.
 
+## Look & feel
+
+Target: the bright, loud, chunky look of popular Roblox simulator games: thick outlines,
+big bold text, glossy 3D icons, lots of pop-in animation. **Our own version of it:**
+use our palette, icons, wording and layouts below. Don't copy another game's screens,
+button names, icons or leaderboard/bundle designs, even when using one as reference.
+
+Decided 2026-12-07 (from reference screenshots): restyle what exists first (match
+screens + a basic HUD); shop, skins, leaderboards etc. are later features, built
+directly in this style.
+
+### Colours
+
+| Use | Colour | Hex |
+|---|---|---|
+| Primary (main buttons, headers, our side) | electric blue | `#1F6BFF` (light `#4FA3FF`) |
+| Accent (money, wins, highlights, call to action) | yellow | `#FFD21F` (dark `#F2A900`) |
+| Outlines and text strokes | deep navy | `#0B1640` |
+| Confirm / bid / positive | green | `#3DDC4A` |
+| Danger / pass / leave / opponent | red | `#FF3B3B` |
+| Secondary / rare | purple | `#8B5CF6` |
+| Text | white (always with a navy outline) | `#FFFFFF` |
+
+Tier colours stay: S gold, A purple, B blue, C grey.
+
+### Text
+- Titles and numbers: `Enum.Font.FredokaOne`, white, thick navy outline (`UIStroke`
+  3–4 px, Contextual). Big: titles and key numbers (bids, timers, scores) are the
+  largest things on screen.
+- Small labels: `Enum.Font.GothamBlack`, still outlined.
+- Short, punchy wording in our own words ("YOUR TURN!", "SOLD!", "YOU WIN!").
+
+### Buttons
+- Rounded corners (~12 px), navy outline 3 px, vertical gradient (lighter top).
+- Colour by meaning: yellow = main action, green = confirm/bid, red = pass/leave/quit,
+  blue = neutral/info, purple = special.
+- Feel: grow slightly on hover, squash on press (scale ~0.94), pop in with a bounce.
+- Big touch targets: at least 44 px tall on the smallest phone.
+- HUD menu buttons (later): square tiles with a 3D icon and an outlined label, a red
+  round badge for counts.
+
+### Match screens
+- No panel behind the screen: the 3D world stays visible, blurred (`BlurEffect` in
+  Lighting while a match screen is open) and slightly darkened.
+- Layout: title + timer at the top, the cards / VS in the middle, action buttons in a
+  row along the bottom.
+- Each player has a side colour: **you = blue, opponent = red**.
+
+### Icons and art
+- Glossy, chunky 3D icons rendered in Blender (`assets/ui/`), saturated colours, strong
+  highlights, navy outline. Packed into image sheets (`Art.luau`).
+- Card portraits keep their tier-coloured frame; S cards may get an animated glow.
+
+### Motion
+- Things pop in (Back/Bounce easing), numbers count up, wins get confetti and a crown.
+- Keep animations short (≤ 0.5 s) so they never slow the game down.
+
 ## Characters and art
 
 The cards use characters from **existing anime series**.
