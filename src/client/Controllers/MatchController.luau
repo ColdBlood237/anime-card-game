@@ -1,7 +1,9 @@
 --!strict
 -- Routes match snapshots to the universe vote, auction, and match status screens.
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local UI = script.Parent.Parent.UI
@@ -159,6 +161,16 @@ local function onMatchUpdated(state: { [string]: any })
 end
 
 function MatchController.Init() end
+
+-- While a match screen is open the 3D world behind it is blurred (see "Look & feel").
+-- Created on this client only, so it never affects other players.
+local blur = Instance.new("BlurEffect")
+blur.Name = "MatchBlur"
+blur.Size = 0
+blur.Parent = Lighting
+gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+	TweenService:Create(blur, TweenInfo.new(0.25), { Size = if gui.Enabled then 16 else 0 }):Play()
+end)
 
 function MatchController.Start()
 	local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")

@@ -3,13 +3,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local CardView = require(script.Parent.CardView)
+local Style = require(script.Parent.Style)
 local Theme = require(script.Parent.Theme)
 
-local WHITE = Color3.fromRGB(255, 255, 255)
-local BLACK = Color3.fromRGB(16, 15, 25)
-local GREEN = Color3.fromRGB(159, 255, 45)
-local BLUE = Color3.fromRGB(85, 206, 255)
-local PINK = Color3.fromRGB(210, 146, 255)
+local C = Style.Colors
+local WHITE = C.white
+local YELLOW = C.yellow
+local BLUE = C.blueLight -- you
+local RED = C.red -- opponent
 local rect = Theme.SetRect
 
 export type PlayerCards = {
@@ -38,36 +39,33 @@ type Team = {
 local PurchaseView = { RowsHeight = 190 }
 
 local function label(parent: Instance, name: string, tint: Color3, size: number): TextLabel
-	local n = Theme.MakeLabel(parent, name, Enum.Font.GothamBlack, tint, size)
-	n.TextStrokeColor3 = BLACK
-	n.TextStrokeTransparency = 0
-	return n
+	return Style.Text(parent, name, size, tint, if size >= 22 then Style.TitleFont else Style.LabelFont)
 end
 
 local function makeTeam(parent: Frame, name: string, tint: Color3, right: boolean): Team
 	local team = Theme.MakeFrame(parent, name, nil, 0)
 	local avatar = Instance.new("ImageLabel")
 	avatar.Name = "PlayerAvatar"
-	avatar.BackgroundColor3 = Color3.fromRGB(62, 42, 105)
+	avatar.BackgroundColor3 = C.navySoft
 	avatar.ScaleType = Enum.ScaleType.Crop
 	Theme.AddCorner(avatar, 99)
 	Theme.AddStroke(avatar, 3, tint)
 	avatar.Parent = team
 	local who = label(team, "PlayerName", WHITE, 17)
-	local cash = label(team, "Budget", GREEN, 26)
+	local cash = label(team, "Budget", YELLOW, 26)
 	local caption = label(team, "TeamCount", tint, 16)
 
 	local slots: { Slot } = {}
 	for i = 1, Config.CardsPerPlayer do
-		local tile = Theme.MakeFrame(team, "Slot" .. i, Color3.fromRGB(16, 54, 68), 2)
-		tile.BackgroundTransparency = 0.26
+		local tile = Theme.MakeFrame(team, "Slot" .. i, C.navySoft, 10)
+		tile.BackgroundTransparency = 0.1
 		tile.ClipsDescendants = true
-		Theme.AddStroke(tile, 2, tint, 0.35)
+		Theme.AddStroke(tile, 3, tint)
 		local question = label(tile, "EmptySlot", tint, 32)
 		question.Text = "?"
 		question.Size = UDim2.fromScale(1, 1)
 		local title = label(tile, "CharacterName", WHITE, 12)
-		title.BackgroundColor3 = BLACK
+		title.BackgroundColor3 = C.navy
 		title.BackgroundTransparency = 0.18
 		title.Position = UDim2.fromScale(0, 0.76)
 		title.Size = UDim2.fromScale(1, 0.24)
@@ -83,7 +81,7 @@ local function renderTeam(team: Team, state: PlayerCards?, owner: string, leader
 	local leader = state ~= nil and state.userId == leaderId
 	team.name.Text = owner
 	team.cash.Text = if state then Theme.FormatMoney(state.budget) else ""
-	team.cash.TextColor3 = if leader then Color3.fromRGB(255, 220, 87) else GREEN
+	team.cash.TextColor3 = if leader then C.green else YELLOW
 	team.label.Text =
 		string.format("%s %d/%d", if team.right then "THEIR TEAM" else "YOUR TEAM", #cards, Config.CardsPerPlayer)
 	team.avatar.Image = if state and state.userId > 0
@@ -152,7 +150,7 @@ function PurchaseView.new(parent: Instance): View
 	root.Size = UDim2.fromScale(1, 1)
 	root.ZIndex = 3
 	local mine = makeTeam(root, "YourTeam", BLUE, false)
-	local rival = makeTeam(root, "OpponentTeam", PINK, true)
+	local rival = makeTeam(root, "OpponentTeam", RED, true)
 	return {
 		root = root,
 		SetPlayers = function(me: PlayerCards?, opponent: PlayerCards?, leaderId: number?)

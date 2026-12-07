@@ -5,21 +5,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Art = require(script.Parent.Art)
 local CardView = require(script.Parent.CardView)
 local PurchaseView = require(script.Parent.PurchaseView)
+local Style = require(script.Parent.Style)
 local Theme = require(script.Parent.Theme)
 
 local player = Players.LocalPlayer
 local frame, rect, money = Theme.MakeFrame, Theme.SetRect, Theme.FormatMoney
-local WHITE = Color3.fromRGB(255, 255, 255)
-local BLACK = Color3.fromRGB(10, 11, 18)
-local DARK = Color3.fromRGB(21, 21, 31)
-local GREEN = Color3.fromRGB(139, 255, 23)
-local RED = Color3.fromRGB(246, 50, 68)
-local ORANGE = Color3.fromRGB(255, 154, 32)
-local PURPLE = Color3.fromRGB(154, 88, 228)
-local BLUE = Color3.fromRGB(151, 213, 255)
-local DISABLED = Color3.fromRGB(83, 87, 83)
+local C = Style.Colors
 
 export type Callbacks = { onBid: (number) -> (), onPass: () -> () }
 type PlayerState = PurchaseView.PlayerCards & { passed: boolean?, maxBid: number? }
@@ -44,107 +38,80 @@ export type View = {
 	ShowSold: (SoldState) -> (),
 	ShowSummary: (SummaryState) -> (),
 }
-type BidControl = { button: TextButton, price: TextLabel, increment: number }
+type BidControl = { control: Style.Button, price: TextLabel, increment: number }
 
 local AuctionView = {}
 
 local function label(parent: Instance, name: string, tint: Color3, size: number, left: boolean?): TextLabel
-	local n = Theme.MakeLabel(parent, name, Enum.Font.GothamBlack, tint, size, left)
-	n.TextStrokeColor3 = BLACK
-	n.TextStrokeTransparency = 0
-	return n
-end
-
-local function button(parent: Instance, name: string, title: string, tint: Color3, activate: () -> ()): TextButton
-	local b = Instance.new("TextButton")
-	b.Name = name
-	b.Text = title
-	b.Font = Enum.Font.GothamBlack
-	b.TextScaled = true
-	b.TextColor3 = WHITE
-	b.TextStrokeColor3 = BLACK
-	b.TextStrokeTransparency = 0
-	b.BackgroundColor3 = tint
-	b.BorderSizePixel = 0
-	Theme.AddStroke(b, 2, BLACK)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 5)
-	padding.PaddingBottom = UDim.new(0, 5)
-	padding.PaddingLeft = UDim.new(0, 5)
-	padding.PaddingRight = UDim.new(0, 5)
-	padding.Parent = b
-	local clamp = Instance.new("UITextSizeConstraint")
-	clamp.MaxTextSize = 31
-	clamp.Parent = b
-	b.Parent = parent
-	b.Activated:Connect(function()
-		if b.Interactable then
-			activate()
-		end
-	end)
-	return b
-end
-
-local function enable(b: TextButton, enabled: boolean, tint: Color3)
-	b.Interactable = enabled
-	b.Selectable = enabled
-	b.BackgroundColor3 = if enabled then tint else DISABLED
-	b.TextTransparency = if enabled then 0 else 0.22
+	return Style.Text(
+		parent,
+		name,
+		size,
+		tint,
+		if size >= 22 then Style.TitleFont else Style.LabelFont,
+		if left then Enum.TextXAlignment.Left else nil
+	)
 end
 
 function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 	local root = frame(parent, "Auction", nil, 0)
 	root.Size = UDim2.fromScale(1, 1)
 	root.Visible = false
-	local board = frame(root, "AuctionBoard", BLACK, 2)
-	Theme.AddStroke(board, 3, BLACK)
-	local header = frame(board, "FighterHeader", WHITE, 0)
-	Theme.AddGradient(header, Color3.fromRGB(193, 144, 255), Color3.fromRGB(99, 55, 175))
-	local title = label(header, "CharacterName", WHITE, 28)
-	local lot = label(header, "LotNumber", WHITE, 15)
-	local tierChip = frame(header, "TierChip", PURPLE, 5)
-	local tier = label(tierChip, "Tier", WHITE, 15)
-	tier.Size = UDim2.fromScale(1, 1)
-	local art = frame(board, "Portrait", Color3.fromRGB(56, 35, 102), 0)
-	local bidCaption = label(board, "BidCaption", WHITE, 17, true)
-	local amount = label(board, "BidAmount", GREEN, 54, true)
-	local statusBar = frame(board, "StatusBar", Color3.fromRGB(48, 145, 82), 3)
-	Theme.AddStroke(statusBar, 2, BLACK)
-	local status = label(statusBar, "Status", WHITE, 23, true)
-	status.Position = UDim2.fromOffset(7, 2)
-	status.Size = UDim2.new(1, -14, 1, -4)
-	local timerTrack = frame(board, "TimeTrack", DARK, 11)
+	local board = Style.Panel(root, "AuctionBoard", C.navySoft, C.navy, 16)
+	board.ClipsDescendants = true
+	local header = Style.Panel(board, "FighterHeader", C.blueLight, C.blue, 0)
+	local title = label(header, "CharacterName", C.white, 30)
+	local lot = label(header, "LotNumber", C.yellow, 16)
+	local tierChip = frame(header, "TierChip", nil, 0)
+	local tierBadge = Art.Image(tierChip, "tierC")
+	tierBadge.Size = UDim2.fromScale(1, 1)
+	local tier = label(tierChip, "Tier", C.white, 14)
+	tier.Visible = false
+	local art = Style.Panel(board, "Portrait", C.navySoft, nil, 12)
+	art.ClipsDescendants = true
+	local bidCaption = label(board, "BidCaption", C.white, 17, true)
+	local amount = label(board, "BidAmount", C.yellow, 60, true)
+	local statusBar = Style.Panel(board, "StatusBar", C.blueLight, C.blue, 10)
+	local statusFill = statusBar:FindFirstChildOfClass("UIGradient") :: UIGradient
+	local status = label(statusBar, "Status", C.white, 24, true)
+	status.Position = UDim2.fromOffset(9, 2)
+	status.Size = UDim2.new(1, -18, 1, -4)
+	local timerTrack = Style.Panel(board, "TimeTrack", C.navy, nil, 11)
 	timerTrack.ClipsDescendants = true
-	local timerFill = frame(timerTrack, "TimeRemaining", ORANGE, 11)
-	local timer = label(timerTrack, "Seconds", WHITE, 16)
+	local timerFill = frame(timerTrack, "TimeRemaining", C.yellow, 11)
+	local timer = label(timerTrack, "Seconds", C.white, 16)
 	timer.Size = UDim2.fromScale(1, 1)
 	timer.ZIndex = 2
+	-- Big "SOLD!" stamp that pops over the board when a lot closes.
+	local stamp = Style.Text(root, "Stamp", 80, C.yellow)
+	stamp.AnchorPoint = Vector2.new(0.5, 0.5)
+	stamp.Rotation = -8
+	stamp.ZIndex = 10
+	stamp.Visible = false
 
 	local actions = frame(root, "Actions", nil, 0)
 	local bids: { BidControl } = {}
 	for i, increment in Config.BidIncrements do
-		local b = button(actions, "Bid" .. increment, "+" .. money(increment), GREEN, function()
+		local b = Style.Button(actions, "Bid" .. increment, "+" .. money(increment), "green", function()
 			callbacks.onBid(increment)
 		end)
-		bids[i] = { button = b, price = label(actions, "NextBid" .. increment, WHITE, 17), increment = increment }
+		bids[i] = { control = b, price = label(actions, "NextBid" .. increment, C.white, 17), increment = increment }
 	end
-	local pass = button(actions, "Pass", "PASS", RED, callbacks.onPass)
+	local pass = Style.Button(actions, "Pass", "PASS", "red", callbacks.onPass)
 
-	local summary = frame(root, "Summary", DARK, 12)
-	Theme.AddStroke(summary, 3, BLACK)
-	local summaryTitle = label(summary, "SummaryTitle", WHITE, 32)
-	summaryTitle.Text = "AUCTION COMPLETE"
-	local popup = frame(root, "PurchasePanel", DARK, 12)
-	Theme.AddStroke(popup, 2, PURPLE)
+	local summary = Style.Panel(root, "Summary", C.navySoft, C.navy, 16)
+	local summaryTitle = label(summary, "SummaryTitle", C.yellow, 36)
+	summaryTitle.Text = "AUCTION COMPLETE!"
+	local popup = Style.Panel(root, "PurchasePanel", C.navySoft, C.navy, 14)
 	local teams = PurchaseView.new(root)
 	local showingSummary, compact, showCards = false, false, false
-	local toggle: TextButton
+	local toggle: Style.Button
 	local function showTeams()
 		teams.root.Visible = showingSummary or not compact or showCards
 		popup.Visible = compact and showCards and not showingSummary
-		toggle.Text = if showCards and compact then "HIDE CARDS" else "CARDS WON"
+		toggle.label.Text = if showCards and compact then "HIDE CARDS" else "CARDS WON"
 	end
-	toggle = button(actions, "CardsWon", "CARDS WON", PURPLE, function()
+	toggle = Style.Button(actions, "CardsWon", "CARDS WON", "purple", function()
 		showCards = not showCards
 		showTeams()
 	end)
@@ -171,13 +138,13 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		local rails = v.X >= 940 and v.Y >= 475
 		local short = v.Y < 400
 		local margin = if short then 6 else 12
-		local width = if rails then math.clamp(math.floor(v.X * 0.38), 360, 580) else math.min(v.X - 2 * margin, 530)
+		local width = if rails then math.clamp(math.floor(v.X * 0.46), 380, 680) else math.min(v.X - 2 * margin, 560)
 		local x = math.floor((v.X - width) / 2)
-		local headerHeight = if short then 31 else 40
+		local headerHeight = if short then 32 else 48
 		local artSize = if short
 			then math.clamp(math.floor(v.Y * 0.27), 63, 96)
-			else math.min(math.floor(width * 0.35), 176)
-		local trackHeight = if short then 17 else 20
+			else math.min(math.floor(width * 0.36), 236)
+		local trackHeight = if short then 17 else 24
 		local boardHeight = headerHeight + artSize + trackHeight + 9
 		rect(board, x, margin, width, boardHeight)
 		rect(header, 0, 0, width, headerHeight)
@@ -196,9 +163,9 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 
 		local columns = if v.X < 500 and not short then 3 else #bids
 		local rows = math.ceil(#bids / columns)
-		local buttonHeight = if short then 44 else 48
+		local buttonHeight = if short then 44 else 58
 		local rowHeight = buttonHeight + 22
-		local trayHeight = rows * rowHeight + 51
+		local trayHeight = rows * rowHeight + (if short then 51 else 60)
 		local touch = UserInputService.TouchEnabled
 		local inset = if touch and v.X <= v.Y and v.Y >= 540 then 76 else margin
 		local sideSpace = if touch and v.X > v.Y then 168 else 2 * margin
@@ -210,13 +177,13 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		for i, b in bids do
 			local bx = ((i - 1) % columns) * (bw + 9)
 			local by = math.floor((i - 1) / columns) * rowHeight
-			rect(b.button, bx, by, bw, buttonHeight)
+			rect(b.control.button, bx, by, bw, buttonHeight)
 			rect(b.price, bx, by + buttonHeight, bw, 19)
 		end
 
 		local inlineY = margin + boardHeight + 6
 		compact = not rails and inlineY + PurchaseView.RowsHeight + 5 > ay
-		toggle.Visible = compact
+		toggle.button.Visible = compact
 		if rails then
 			teams.PlaceRails(v.X, v.Y)
 		else
@@ -224,13 +191,17 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			rect(popup, x - 4, listY - 4, width + 8, PurchaseView.RowsHeight + 8)
 			teams.PlaceRows(x, listY, width)
 		end
-		local passWidth = math.min(aw * 0.45, 184)
+		local passWidth = math.min(aw * 0.45, 220)
+		local passHeight = if short then 44 else 52
 		if compact then
-			rect(pass, aw / 2 - passWidth - 5, rows * rowHeight + 3, passWidth, 44)
-			rect(toggle, aw / 2 + 5, rows * rowHeight + 3, passWidth, 44)
+			rect(pass.button, aw / 2 - passWidth - 5, rows * rowHeight + 3, passWidth, passHeight)
+			rect(toggle.button, aw / 2 + 5, rows * rowHeight + 3, passWidth, passHeight)
 		else
-			rect(pass, (aw - passWidth) / 2, rows * rowHeight + 3, passWidth, 44)
+			rect(pass.button, (aw - passWidth) / 2, rows * rowHeight + 3, passWidth, passHeight)
 		end
+		-- On the card portrait, like a stamp, so the price stays readable.
+		stamp.Position = UDim2.fromOffset(x + artSize / 2, margin + headerHeight + artSize / 2)
+		stamp.Size = UDim2.fromOffset(artSize * 1.1, artSize * 0.45)
 		showTeams()
 	end
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
@@ -270,21 +241,31 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			currentArt = face
 			title.Text = string.upper(state.card.name)
 			tier.Text = "TIER " .. state.card.tier
-			tierChip.BackgroundColor3 = CardView.GetTierColor(state.card.tier)
+			tierBadge:Destroy()
+			tierBadge = Art.Image(tierChip, "tier" .. state.card.tier)
+			tierBadge.Size = UDim2.fromScale(1, 1)
+			Style.Pop(art)
 		end
 		return setPlayers(state.players, leader)
 	end
 
-	local function setStatus(message: string, tint: Color3)
+	local STATUS_COLORS: { [string]: { Color3 } } = {
+		you = { C.blueLight, C.blue },
+		them = { Color3.fromRGB(255, 120, 110), C.redDark },
+		neutral = { Color3.fromRGB(128, 240, 120), C.greenDark },
+		quiet = { Color3.fromRGB(178, 140, 255), C.purpleDark },
+	}
+	local function setStatus(message: string, kind: string)
 		status.Text = message
-		statusBar.BackgroundColor3 = tint
+		local colors = STATUS_COLORS[kind]
+		statusFill.Color = ColorSequence.new(colors[1], colors[2])
 	end
 
 	local function lock()
 		for _, b in bids do
-			enable(b.button, false, GREEN)
+			Style.SetEnabled(b.control, false)
 		end
-		enable(pass, false, RED)
+		Style.SetEnabled(pass, false)
 	end
 
 	local view = {} :: View
@@ -293,34 +274,38 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		local me = setLot(state, state.highestBidderUserId)
 		local leading = state.highestBidderUserId == player.UserId
 		local full = me ~= nil and #(me.cards or {}) >= Config.CardsPerPlayer
+		stamp.Visible = false
 		bidCaption.Text = "CURRENT BID"
-		amount.Text = money(state.highestBid)
-		amount.TextColor3 = if state.highestBidderUserId and not leading then RED else GREEN
+		if amount.Text ~= money(state.highestBid) then
+			amount.Text = money(state.highestBid)
+			Style.Pop(amount)
+		end
+		amount.TextColor3 = C.yellow
 		if full then
-			setStatus("YOUR TEAM IS FULL", Color3.fromRGB(67, 92, 167))
+			setStatus("YOUR TEAM IS FULL", "quiet")
 		elseif me and me.passed then
-			setStatus("YOU PASSED", Color3.fromRGB(103, 64, 151))
+			setStatus("YOU PASSED", "quiet")
 		elseif leading then
-			setStatus("YOU LEAD!", Color3.fromRGB(39, 160, 79))
+			setStatus("YOU LEAD!", "you")
 		elseif state.highestBidderName then
-			setStatus(string.upper(state.highestBidderName) .. " LEADS", Color3.fromRGB(188, 37, 56))
+			setStatus(string.upper(state.highestBidderName) .. " LEADS", "them")
 		else
-			setStatus("PLACE THE FIRST BID", Color3.fromRGB(62, 95, 170))
+			setStatus("PLACE THE FIRST BID!", "neutral")
 		end
 		local canAct = me ~= nil and not full and not me.passed and not leading
 		local maxBid = if me then me.maxBid or me.budget else 0
 		for _, b in bids do
 			local price = state.highestBid + b.increment
 			b.price.Text = money(price)
-			enable(b.button, canAct and price <= maxBid, GREEN)
+			Style.SetEnabled(b.control, canAct and price <= maxBid)
 		end
-		enable(pass, canAct, RED)
+		Style.SetEnabled(pass, canAct)
 
 		local function redraw(): boolean
 			local left = math.max(0, state.endsAt - workspace:GetServerTimeNow())
 			timer.Text = tostring(math.ceil(left)) .. "s"
 			timerFill.Size = UDim2.fromScale(math.clamp(left / Config.AuctionBidSeconds, 0, 1), 1)
-			timerFill.BackgroundColor3 = if left <= 3 then RED else ORANGE
+			timerFill.BackgroundColor3 = if left <= 3 then C.red else C.yellow
 			if left <= 0 then
 				lock()
 			end
@@ -353,24 +338,30 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		if state.winnerUserId and state.price then
 			bidCaption.Text = if state.automatic then "AUTO-FILL PRICE" else "WINNING BID"
 			amount.Text = money(state.price)
-			amount.TextColor3 = GREEN
-			local winner = if state.winnerUserId == player.UserId
-				then "YOU"
-				else string.upper(state.winnerName or "OPPONENT")
+			amount.TextColor3 = C.yellow
+			local mine = state.winnerUserId == player.UserId
+			local winner = if mine then "YOU" else string.upper(state.winnerName or "OPPONENT")
 			setStatus(
-				winner .. (if state.automatic then " RECEIVED THIS CARD" else " WON THIS LOT"),
-				Color3.fromRGB(39, 160, 79)
+				winner .. (if state.automatic then " GOT THIS CARD" else " WON IT!"),
+				if mine then "you" else "them"
 			)
+			stamp.Text = if state.automatic then "AUTO!" else "SOLD!"
+			stamp.TextColor3 = if mine then C.yellow else C.red
 		else
 			bidCaption.Text = "AUCTION CLOSED"
 			amount.Text = "NO SALE"
-			amount.TextColor3 = BLUE
-			setStatus("NOBODY BID", Color3.fromRGB(80, 60, 128))
+			amount.TextColor3 = C.white
+			setStatus("NOBODY BID", "quiet")
+			stamp.Text = "NO SALE"
+			stamp.TextColor3 = C.white
 		end
+		stamp.Visible = true
+		Style.Pop(stamp)
 	end
 
 	function view.ShowSummary(state: SummaryState)
 		showingSummary = true
+		stamp.Visible = false
 		setPlayers(state.players, nil)
 		layout()
 	end
