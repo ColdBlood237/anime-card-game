@@ -4,11 +4,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Categories = require(ReplicatedStorage.Shared.Categories)
+local Art = require(script.Parent.Art)
 local CardView = require(script.Parent.CardView)
+local Style = require(script.Parent.Style)
 local Theme = require(script.Parent.Theme)
 
-local COLORS = Theme.Colors
-local STAT_COLORS = { COLORS.peach, COLORS.mint, COLORS.sky, COLORS.lavender, COLORS.lemon }
+local C = Style.Colors
+-- Side colours (see "Look & feel"): you = blue, opponent = red.
+local SIDE = {
+	[true] = { top = C.blueLight, bottom = C.blue },
+	[false] = { top = Color3.fromRGB(255, 120, 110), bottom = C.redDark },
+}
 
 type Side = {
 	userId: number,
@@ -27,7 +33,7 @@ local function rect(object: GuiObject, x: number, y: number, w: number, h: numbe
 end
 
 local function label(parent: Instance, name: string, color: Color3, size: number): TextLabel
-	return Theme.MakeLabel(parent, name, Theme.DisplayFont, color, size)
+	return Style.Text(parent, name, size, color)
 end
 
 local function portrait(parent: Instance, card: CardView.CardInfo, x: number, y: number, w: number, h: number)
@@ -38,62 +44,84 @@ end
 
 function PlacementView.new(parent: Instance, onPlace: (string, string) -> ())
 	local root = Theme.MakeFrame(parent, "Placement", nil, 0)
-	rect(root, 0.025, 0.28, 0.95, 0.68)
+	rect(root, 0.01, 0.2, 0.98, 0.79)
 
-	local vs = label(root, "Versus", COLORS.berry, 44)
-	rect(vs, 0.45, 0.26, 0.10, 0.45)
-	vs.Text = "VS"
+	local vs = Art.Image(root, "vs")
+	vs.AnchorPoint = Vector2.new(0.5, 0.5)
+	vs.Position = UDim2.fromScale(0.5, 0.42)
+	vs.Size = UDim2.fromScale(0.11, 0.42)
+	vs.ZIndex = 3
 
-	local timer = label(root, "Timer", COLORS.ink, 24)
-	rect(timer, 0.30, 0.85, 0.40, 0.15)
+	local timer = label(root, "Timer", C.yellow, 34)
+	rect(timer, 0.3, 0.9, 0.4, 0.1)
 
 	local layout = Theme.MakeFrame(root, "Lineups", nil, 0)
-	rect(layout, 0, 0, 1, 0.85)
+	rect(layout, 0, 0, 1, 0.9)
 	local currentRound = 0
 
 	local function showSide(side: Side, ownSide: boolean, picking: boolean, newRound: boolean)
 		local rail = Theme.MakeFrame(layout, "Attributes", nil, 0)
-		rect(rail, if ownSide then 0 else 0.76, 0.04, 0.24, 0.92)
+		rect(rail, if ownSide then 0 else 0.73, 0, 0.27, 1)
+		local colors = SIDE[ownSide]
 
 		for order, category in Categories do
 			local assigned = side.slots[category.id]
+			local open = ownSide and picking and assigned == nil
 			local button = Instance.new("TextButton")
 			button.Name = category.id
 			button.Text = ""
-			button.BackgroundColor3 = STAT_COLORS[order]
-			button.AutoButtonColor = ownSide and picking and assigned == nil
-			button.Selectable = button.AutoButtonColor
-			rect(button, 0.03, (order - 1) * 0.20, 0.94, 0.18)
-			Theme.AddCorner(button, 8)
-			Theme.AddStroke(button, 1)
+			button.AutoButtonColor = false
+			button.Selectable = open
+			button.BackgroundColor3 = C.white
+			rect(button, 0.02, (order - 1) * 0.2 + 0.005, 0.96, 0.19)
+			Theme.AddCorner(button, 12)
+			Theme.AddStroke(button, 3, if open then C.yellow else C.navy)
+			local fill = Instance.new("UIGradient")
+			fill.Rotation = 90
+			fill.Color = if assigned or open
+				then ColorSequence.new(colors.top, colors.bottom)
+				else ColorSequence.new(C.navySoft, C.navy)
+			fill.Parent = button
 			button.Parent = rail
 
-			local caption = label(button, "Stat", COLORS.ink, 18)
-			rect(caption, 0.06, 0.09, 0.57, 0.82)
+			local icon = Art.Image(button, category.id)
+			icon.Position = UDim2.fromScale(0.02, 0.04)
+			icon.Size = UDim2.fromScale(0.92, 0.92)
+			icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			local caption = label(button, "Stat", C.white, 22)
+			caption.TextXAlignment = Enum.TextXAlignment.Left
+			rect(caption, 0.26, 0.12, 0.44, 0.76)
 			caption.Text = category.name
 			if assigned then
-				portrait(button, assigned, 0.68, 0.08, 0.28, 0.84)
+				portrait(button, assigned, 0.72, 0.08, 0.26, 0.84)
 			else
-				local mark = label(button, "Empty", COLORS.muted, 22)
-				rect(mark, 0.68, 0.08, 0.28, 0.84)
-				mark.Text = if button.AutoButtonColor then "+" else "–"
+				local mark = label(button, "Empty", if open then C.yellow else C.grey, 30)
+				rect(mark, 0.72, 0.08, 0.26, 0.84)
+				mark.Text = if open then "+" else "?"
 			end
-			if button.AutoButtonColor then
+			if open then
+				local scale = Instance.new("UIScale")
+				scale.Parent = button
+				button.MouseEnter:Connect(function()
+					TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1.05 }):Play()
+				end)
+				button.MouseLeave:Connect(function()
+					TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1 }):Play()
+				end)
 				button.Activated:Connect(function()
 					onPlace(side.card.id, category.id)
 				end)
 			end
 		end
 
-		local focus = Theme.MakeFrame(layout, "CurrentCard", if ownSide then COLORS.sky else COLORS.pink, 12)
-		rect(focus, if ownSide then 0.25 else 0.56, 0.06, 0.19, 0.88)
-		Theme.AddStroke(focus, 2)
-		local name = label(focus, "Player", COLORS.ink, 18)
-		rect(name, 0.04, 0.02, 0.92, 0.15)
+		local focus = Style.Panel(layout, "CurrentCard", colors.top, colors.bottom, 16)
+		rect(focus, if ownSide then 0.285 else 0.555, 0.02, 0.16, 0.96)
+		local name = label(focus, "Player", C.white, 22)
+		rect(name, 0.04, 0.02, 0.92, 0.13)
 		name.Text = if ownSide then "YOU" else side.name
-		portrait(focus, side.card, 0.06, 0.19, 0.88, 0.58)
-		local cardName = label(focus, "Character", COLORS.ink, 20)
-		rect(cardName, 0.05, 0.79, 0.9, 0.19)
+		portrait(focus, side.card, 0.06, 0.16, 0.88, 0.62)
+		local cardName = label(focus, "Character", C.yellow, 22)
+		rect(cardName, 0.05, 0.8, 0.9, 0.18)
 		cardName.TextWrapped = true
 		cardName.Text = side.card.name
 
@@ -117,16 +145,16 @@ function PlacementView.new(parent: Instance, onPlace: (string, string) -> ())
 
 		if not choosing then
 			local done = state.phase == "PlacementDone"
-			timer.TextColor3 = COLORS.green
+			timer.TextColor3 = C.green
 			timer.Text = if done then "Showdown next!" else "Assigned!"
-			return if done then "Fighters Ready!" else "Build Your Fighter", `Card {state.round} / {#Categories}`
+			return if done then "FIGHTERS READY!" else "BUILD YOUR FIGHTER!", `Card {state.round} / {#Categories}`
 		end
 
 		task.spawn(function()
 			while isCurrent() do
 				local left = math.max(0, math.ceil(state.endsAt - workspace:GetServerTimeNow()))
 				timer.Text = `{left}s`
-				timer.TextColor3 = if left <= 5 then COLORS.berry else COLORS.ink
+				timer.TextColor3 = if left <= 5 then C.red else C.yellow
 				if left == 0 then
 					break
 				end
@@ -136,7 +164,7 @@ function PlacementView.new(parent: Instance, onPlace: (string, string) -> ())
 		local hint = if you.ready
 			then "Assigned! Waiting for your opponent."
 			else "Tap an open attribute to assign your card."
-		return "Build Your Fighter", `Card {state.round} / {#Categories}   ·   {hint}`
+		return "BUILD YOUR FIGHTER!", `Card {state.round} / {#Categories}   ·   {hint}`
 	end
 
 	return { Show = show }
