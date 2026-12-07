@@ -40,6 +40,7 @@ export type Clash = { categoryId: string, entries: { Entry }, winner: number? }
 export type Result = { totals: { number }, winner: number? }
 export type RematchState = { voted: { number }, needed: number, endsAt: number, opponentLeft: boolean }
 export type ResultState = { result: Result, rematch: RematchState }
+export type ForfeitState = { opponentName: string, endsAt: number }
 export type Callbacks = { onRematch: () -> (), onLeave: () -> () }
 
 type Row = { frame: Frame, scale: UIScale, stroke: UIStroke, icon: ImageLabel, value: TextLabel, valueBox: Frame }
@@ -667,8 +668,77 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		end)
 	end
 
+	-- The opponent quit mid-match: this player wins by forfeit.
+	local function showForfeit(state: ForfeitState, isCurrent: () -> boolean)
+		board:ClearAllChildren()
+		rematchButton = nil
+		local me = Players.LocalPlayer
+
+		local heading = titleLabel(board, "Heading", 28, COLORS.lemon)
+		rect(heading, 0.3, 0.02, 0.4, 0.07)
+		heading.Text = "WINNER"
+		local title = titleLabel(board, "Title", 60)
+		rect(title, 0.15, 0.09, 0.7, 0.13)
+		title.Text = "YOU WIN!"
+		pop(addScale(title), 1)
+
+		local holder = Instance.new("Frame")
+		holder.BackgroundTransparency = 1
+		rect(holder, 0.37, 0.27, 0.26, 0.4)
+		holder.Parent = board
+		local face = avatar(holder, me.UserId, me.DisplayName)
+		face.AnchorPoint = Vector2.new(0.5, 0)
+		face.Position = UDim2.fromScale(0.5, 0.08)
+		face.Size = UDim2.fromScale(0.92, 0.92)
+		face.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		local crown = Art.Image(holder, "crown")
+		crown.AnchorPoint = Vector2.new(0.5, 0.5)
+		crown.Size = UDim2.fromScale(0.5, 0.5)
+		crown.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		crown.Rotation = -10
+		crown.ZIndex = 5
+		crown.Position = UDim2.fromScale(0.5, -0.6)
+		tween(crown, 0.7, { Position = UDim2.fromScale(0.5, 0.02) }, Enum.EasingStyle.Bounce)
+
+		for _, x in { 0.12, 0.88 } do
+			local trophy = Art.Image(board, "trophy")
+			trophy.AnchorPoint = Vector2.new(0.5, 0.5)
+			trophy.Position = UDim2.fromScale(x, 0.47)
+			trophy.Size = UDim2.fromScale(0.2, 0.2)
+			trophy.Rotation = if x < 0.5 then -8 else 8
+			local scale = addScale(trophy)
+			scale.Scale = 0
+			task.delay(0.4, function()
+				tween(scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+			end)
+		end
+
+		local reason = titleLabel(board, "Reason", 26, COLORS.white)
+		rect(reason, 0.1, 0.7, 0.8, 0.08)
+		reason.Text = `{state.opponentName} quit the match`
+		local countdown = label(board, "Countdown", Theme.DisplayFont, COLORS.ink, 18)
+		rect(countdown, 0.3, 0.78, 0.4, 0.06)
+
+		local leave = button(board, "Leave", Color3.fromRGB(255, 95, 95), "LEAVE")
+		rect(leave, 0.39, 0.86, 0.22, 0.12)
+		leave:FindFirstChild("Sub"):Destroy()
+		local leaveLabel = leave:FindFirstChild("Label") :: TextLabel
+		rect(leaveLabel, 0.05, 0.15, 0.9, 0.7)
+		leave.Activated:Connect(callbacks.onLeave)
+
+		task.spawn(function()
+			while isCurrent() do
+				local left = math.max(0, math.ceil(state.endsAt - workspace:GetServerTimeNow()))
+				countdown.Text = `Back to the hub in {left}s`
+				task.wait(0.25)
+			end
+		end)
+		confetti(root)
+	end
+
 	return {
 		root = root,
+		ShowForfeit = showForfeit,
 		ShowIntro = showIntro,
 		ShowClash = showClash,
 		ShowResult = showResult,
