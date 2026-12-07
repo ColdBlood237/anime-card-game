@@ -7,12 +7,16 @@
 --      card's tier, not its stats.
 --   2. Placement: each player puts their cards into the five categories, one per
 --      category (Match/Placement.luau). Unplaced cards go into empty ones at random.
--- The battle will continue from runMatch.
+--   3. Battle: the assigned stats resolve five animated clashes.
+--   4. Result: the result stays on screen for Config.RematchSeconds. If every player
+--      presses Rematch, a new match starts at the same table; Leave (or the timer
+--      running out) stands the player up so they return to the hub.
 --
 -- Clients receive the match state through MatchUpdated and send requests through
--- CastUniverseVote, PlaceBid, PassCard, PlaceCard and LockInPlacement. The server
--- decides everything; every request is validated and rate-limited.
+-- CastUniverseVote, PlaceBid, PassCard, PlaceCard, RequestRematch and LeaveTable. The
+-- server decides everything; every request is validated and rate-limited.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,23 +26,29 @@ local Cards = require(Data.Cards)
 local Universes = require(Data.Universes)
 local Auction = require(script.Parent.Parent.Match.Auction)
 local Placement = require(script.Parent.Parent.Match.Placement)
+local Battle = require(script.Parent.Parent.Match.Battle)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CastUniverseVote = Remotes:WaitForChild("CastUniverseVote") :: RemoteEvent
 local PlaceBid = Remotes:WaitForChild("PlaceBid") :: RemoteEvent
 local PassCard = Remotes:WaitForChild("PassCard") :: RemoteEvent
 local PlaceCard = Remotes:WaitForChild("PlaceCard") :: RemoteEvent
-local LockInPlacement = Remotes:WaitForChild("LockInPlacement") :: RemoteEvent
+local RequestRematch = Remotes:WaitForChild("RequestRematch") :: RemoteEvent
+local LeaveTable = Remotes:WaitForChild("LeaveTable") :: RemoteEvent
 local MatchUpdated = Remotes:WaitForChild("MatchUpdated") :: RemoteEvent
 
 type Match = {
 	tableModel: Model,
 	players: { Player },
-	phase: string, -- "UniverseVote", "UniverseResult", "Auction", "Placement"
+	phase: string,
 	votes: { [Player]: string }, -- universe id per player
 	endsAt: number, -- workspace:GetServerTimeNow() when the vote ends
 	auction: Auction.Auction?,
 	placement: Placement.Placement?,
+	rematchVotes: { [Player]: boolean },
+	resultEndsAt: number, -- workspace:GetServerTimeNow() when the result screen closes
+	opponentLeft: boolean, -- someone left during the result: no rematch possible
+	rematched: boolean,
 	ended: boolean,
 }
 
@@ -77,6 +87,66 @@ local function finish(match: Match)
 	for _, player in match.players do
 		if matchByPlayer[player] == match then
 			matchByPlayer[player] = nil
+		end
+	end
+end
+
+-- The seat the player sits on, if it belongs to this table.
+local function getSeatAt(player: Player, tableModel: Model): Seat?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local seat = humanoid and humanoid.SeatPart
+	if seat and seat:IsA("Seat") and seat:IsDescendantOf(tableModel) then
+		return seat
+	end
+	return nil
+end
+
+-- Stands a player up from a card table seat (TableService then sees the seat free up).
+local function standUp(player: Player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local seat = humanoid and humanoid.SeatPart
+	local tableModel = seat and seat.Parent
+	if not humanoid or not seat or not seat:IsA("Seat") or not tableModel then
+		return
+	end
+	if not CollectionService:HasTag(tableModel, "GameTable") then
+		return -- only card table seats
+	end
+	local weld = seat:FindFirstChild("SeatWeld")
+	if weld then
+		weld:Destroy()
+	end
+	humanoid.Sit = false
+end
+
+local function getRematchState(match: Match): { [string]: any }
+	local voted = {}
+	for _, player in match.players do
+		if match.rematchVotes[player] then
+			table.insert(voted, player.UserId)
+		end
+	end
+	return {
+		phase = "RematchUpdated",
+		voted = voted,
+		needed = #match.players,
+		endsAt = match.resultEndsAt,
+		opponentLeft = match.opponentLeft,
+	}
+end
+
+-- The result screen is over: everyone not already in a new match goes back to the hub.
+local function closeResult(match: Match)
+	if match.rematched then
+		return
+	end
+	finish(match)
+	for _, player in match.players do
+		if player.Parent and not matchByPlayer[player] then
+			sendToPlayer(player, { phase = "Closed" })
+			standUp(player)
 		end
 	end
 end
@@ -184,12 +254,41 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 	if not Placement.Run(placement) or match.ended then
 		return
 	end
-	for _, player in match.players do
-		sendToPlayer(player, Placement.GetResult(placement, player))
+
+	task.wait(Config.PlacementResultSeconds)
+	if match.ended then
+		return
 	end
 
-	-- The battle is not built yet, so the match ends here for now.
-	finish(match)
+	match.phase = "Battle"
+	local clashes, result = Battle.Resolve(placement)
+	local fighters = {}
+	for side, player in match.players do
+		local cards = {}
+		for _, clash in clashes do
+			cards[clash.categoryId] = clash.entries[side].card
+		end
+		fighters[side] = { userId = player.UserId, name = player.DisplayName, cards = cards }
+	end
+
+	sendToMatch(match, { phase = "BattleIntro", fighters = fighters })
+	task.wait(Config.BattleIntroSeconds)
+	for index, clash in clashes do
+		if match.ended then
+			return
+		end
+		sendToMatch(match, { phase = "BattleClash", index = index, clash = clash })
+		task.wait(Config.BattleClashSeconds)
+	end
+	if match.ended then
+		return
+	end
+
+	match.phase = "Result"
+	match.resultEndsAt = workspace:GetServerTimeNow() + Config.RematchSeconds
+	print(`[MatchService] {match.tableModel.Name}: battle over, winner side {result.winner or "none (draw)"}`)
+	sendToMatch(match, { phase = "BattleResult", result = result, rematch = getRematchState(match) })
+	task.delay(Config.RematchSeconds, closeResult, match)
 end
 
 local function endVote(match: Match)
@@ -216,7 +315,7 @@ local function endVote(match: Match)
 end
 
 function MatchService.StartMatch(tableModel: Model, players: { Player })
-	if matchesByTable[tableModel] then
+	if #players ~= 2 or matchesByTable[tableModel] then
 		return
 	end
 	for _, player in players do
@@ -233,6 +332,10 @@ function MatchService.StartMatch(tableModel: Model, players: { Player })
 		endsAt = workspace:GetServerTimeNow() + Config.UniverseVoteSeconds,
 		auction = nil,
 		placement = nil,
+		rematchVotes = {},
+		resultEndsAt = 0,
+		opponentLeft = false,
+		rematched = false,
 		ended = false,
 	}
 	matchesByTable[tableModel] = match
@@ -251,6 +354,22 @@ function MatchService.CancelMatch(tableModel: Model, reason: string)
 		return
 	end
 	finish(match)
+
+	if match.phase == "Result" then
+		-- The battle is over, so nothing is cancelled: whoever stayed keeps the result
+		-- screen (without Rematch) until they leave or the timer closes it.
+		match.opponentLeft = true
+		print(`[MatchService] {tableModel.Name}: a player left the result screen`)
+		for _, player in match.players do
+			if getSeatAt(player, tableModel) then
+				sendToPlayer(player, getRematchState(match))
+			else
+				sendToPlayer(player, { phase = "Closed" })
+			end
+		end
+		return
+	end
+
 	print(`[MatchService] {tableModel.Name}: match cancelled ({reason})`)
 	sendToMatch(match, { phase = "Cancelled", reason = reason })
 end
@@ -328,14 +447,44 @@ local function onPlaceCard(player: Player, cardId: unknown, categoryId: unknown)
 	end
 end
 
-local function onLockInPlacement(player: Player)
-	if isTooSoon(player, Config.PlaceCooldown) then
+local function onRequestRematch(player: Player)
+	if isTooSoon(player, Config.ResultCooldown) then
 		return
 	end
-	local placement = getPlacement(player)
-	if placement then
-		Placement.LockIn(placement, player)
+	local match = matchByPlayer[player]
+	if not match or match.ended or match.phase ~= "Result" or match.rematchVotes[player] then
+		return
 	end
+	if workspace:GetServerTimeNow() > match.resultEndsAt then
+		return
+	end
+
+	match.rematchVotes[player] = true
+	for _, other in match.players do
+		if not match.rematchVotes[other] then
+			sendToMatch(match, getRematchState(match))
+			return
+		end
+	end
+
+	-- Everyone wants a rematch: start a new match at the same table.
+	print(`[MatchService] {match.tableModel.Name}: rematch`)
+	match.rematched = true
+	finish(match)
+	MatchService.StartMatch(match.tableModel, match.players)
+end
+
+-- Only offered on the result screen; during a match players leave by jumping.
+local function onLeaveTable(player: Player)
+	if isTooSoon(player, Config.ResultCooldown) then
+		return
+	end
+	local match = matchByPlayer[player]
+	if match and not match.ended and match.phase ~= "Result" then
+		return
+	end
+	sendToPlayer(player, { phase = "Closed" })
+	standUp(player)
 end
 
 function MatchService.Init() end
@@ -345,7 +494,8 @@ function MatchService.Start()
 	PlaceBid.OnServerEvent:Connect(onPlaceBid)
 	PassCard.OnServerEvent:Connect(onPassCard)
 	PlaceCard.OnServerEvent:Connect(onPlaceCard)
-	LockInPlacement.OnServerEvent:Connect(onLockInPlacement)
+	RequestRematch.OnServerEvent:Connect(onRequestRematch)
+	LeaveTable.OnServerEvent:Connect(onLeaveTable)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastRequest[player] = nil
 	end)

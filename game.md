@@ -13,9 +13,7 @@ place each card they won into a stat category, then battle: the strongest deck w
 
 ## The match (core loop)
 
-The target match starts with a universe vote, then goes through auction, placement and
-battle. The current build runs through the final placement lineup. Battle is
-still to be implemented.
+The match starts with a universe vote, then goes through auction, fighter building and battle.
 
 ### 0. Universe vote
 
@@ -75,24 +73,36 @@ still to be implemented.
   opposite sides. On short screens, **Cards Won** opens both teams. The auction
   summary shows both rosters and remaining budgets.
 
-### 2. Placement: build your deck
+### 2. Placement: build your fighter
 
 - Each player puts their 5 cards into the 5 **categories**, **exactly one card per
   category**: **strength, speed, durability, ability, IQ** (the same names as the card
   stats; the list is `src/shared/Categories.luau`).
-- Players have **30 seconds in total**, and place at the same time. Each player only sees
-  their own lineup, plus the other players' progress (e.g. "3/5 placed"), never their
-  choices.
-- Click a card, then a category. Placing onto a filled category swaps the two cards.
-- **Lock in** (once all cards are placed) is final; when everyone has locked in, the
-  phase ends early.
-- When time runs out, **unplaced cards go into the empty categories at random**.
-- Stats stay hidden during placement: players place by what they know of the characters.
-- A card's category decides which of the card's stats counts in the battle.
+- Both players reveal their purchased cards in auction order, one each at a time.
+  The current portraits appear side by side, with the assigned cards in the attribute
+  slots beside them.
+- Players have **15 seconds per reveal** to tap one open attribute. This locks the
+  assignment. When both players choose, the next pair is revealed after a short pause.
+- On timeout, the active card is assigned to a random open attribute.
+- Stats stay hidden during building. A card contributes only the stat for the
+  attribute it was assigned to.
 
 ### 3. Battle
 
-- The decks are compared and the player with the **strongest deck wins**.
+- **Showdown:** each player has a column with their Roblox avatar and name, the five
+  attribute rows (icon, assigned card, hidden value) and an **AVG SCORE**.
+- The players clash once per attribute. Each clash reveals both values, colours the
+  winning row green and the losing row pink, and the AVG SCORE updates to the average of
+  the stats revealed so far.
+- The higher average across all five attributes wins. Equal averages result in a draw.
+  The loser's column drops out.
+- **Winner screen:** the winner's avatar with a crown, a **grade** for the build (S/A/B/C
+  from the average, thresholds in `Config.GradeMinAverages`; display only), the five
+  cards and stats, and a radar chart of the build. On a draw it shows your own build.
+- **Rematch / Leave:** for `Config.RematchSeconds` (30 s) players can press **Rematch**;
+  when both do, a new match starts at the same table. **Leave**, or the timer running
+  out, stands the player up and returns them to the hub. If one player leaves, the other
+  keeps the result screen with Rematch disabled.
 
 ## The hub
 
@@ -120,7 +130,7 @@ progression, leaderboards.
 ## Rules for building it
 
 - **The server runs the match.** It owns the votes, the random card draw, the budgets,
-  the bids, which cards each player won, the placements, the 30-second timers and the
+  the bids, which cards each player won, the assignments, the reveal timers and the
   battle result. Clients only send requests ("I vote Naruto", "I bid 50", "put card X in
   speed") and display what the server tells them. Validate every request: is the universe
   one of the options, is it this player's turn, can they afford the bid, is the card
@@ -176,8 +186,15 @@ into image sheets. The `imageRect` field identifies the square to display on a s
 with `x` and `y` measured in pixels from its top-left corner. For an individual Roblox
 image, omit `imageRect`. Use `CardView.CreatePortrait` to render either format.
 
+**UI art** (VS badge, stat icons, crown, trophy, S/A/B/C tier badges) is rendered in
+Blender in a bright, chunky, toy-like style: source `assets/ui/ui-art.blend`, packed into
+`assets/ui/ui-sheet.png` and uploaded to Roblox as one image. `src/client/UI/Art.luau`
+cuts the icons out of it; to change one, edit the .blend, re-render, re-pack, re-upload
+and update the image ID there.
+
 The match screens live in `src/client/UI/UniverseView.luau`,
-`src/client/UI/AuctionView.luau`, and `src/client/UI/PurchaseView.luau`. The client
+`src/client/UI/AuctionView.luau`, `src/client/UI/PurchaseView.luau`,
+`src/client/UI/PlacementView.luau`, and `src/client/UI/BattleView.luau`. The client
 `MatchController` routes server updates to those views.
 
 Risk to keep in mind: Roblox can remove games or assets for using copyrighted characters
@@ -193,9 +210,6 @@ Not decided yet. Do not invent answers in code: ask, then record the decision he
   matches are not lopsided?
 - **Auction:** does money left over matter after the auction?
 - **Cards:** should the tier set a starting price in the auction?
-- **Battle:** how exactly is "strongest deck" calculated (sum of stats, category by
-  category, rounds)? Is the battle animated or just a result screen? What happens on a
-  draw?
 - **Hub:** how many tables? Can people watch a match at a table?
 - **Leaving:** for now the match is cancelled when a player stands up or leaves. Once
   matches have stakes, should the player who stays win instead?
