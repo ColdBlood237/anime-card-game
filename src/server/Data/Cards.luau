@@ -6,16 +6,16 @@
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 export type Stats = { strength: number, speed: number, durability: number, ability: number, iq: number }
-export type Card = { id: string, name: string, anime: string, image: string, stats: Stats }
+export type ImageRect = { x: number, y: number, size: number }
+export type Card = { id: string, name: string, anime: string, image: string, imageRect: ImageRect?, stats: Stats }
 -- What a client may see about a card while its stats are hidden.
-export type PublicCard = { id: string, name: string, anime: string, image: string, tier: string }
+export type PublicCard = { id: string, name: string, anime: string, image: string, imageRect: ImageRect?, tier: string }
 
 local Characters = require(script.Parent.Characters) :: { Card }
 
 local Cards = {}
 
--- The total of the four fighting stats sets the tier; IQ doesn't count, so it stays a
--- hidden factor (see game.md, balance rules).
+-- The four fighting stats set the tier. IQ stays hidden.
 function Cards.GetTier(card: Card): string
 	local stats = card.stats
 	local total = stats.strength + stats.speed + stats.durability + stats.ability
@@ -36,6 +36,7 @@ function Cards.ToPublic(card: Card): PublicCard
 		name = card.name,
 		anime = card.anime,
 		image = card.image,
+		imageRect = card.imageRect,
 		tier = Cards.GetTier(card),
 	}
 end

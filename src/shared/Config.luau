@@ -20,8 +20,9 @@ local Config = {
 
 	-- Auction (all money in millions of dollars: 250 = $250M)
 	CardsPerPlayer = 5, -- every player ends the auction with exactly this many cards
+	AuctionFillPrice = 1, -- price for an automatic assignment
 	StartingBudget = 250, -- each player's budget at the start of a match
-	BidIncrements = { 1, 2, 5, 10, 25, 100 }, -- the raises a player can bid
+	BidIncrements = { 1, 5, 10, 25, 50 }, -- the raises a player can bid
 	AuctionBidSeconds = 10, -- bidding time per card
 	AuctionBidExtraSeconds = 1, -- added to the timer on every bid
 	AuctionSoldSeconds = 2.5, -- pause on "Sold!" before the next card

@@ -3,6 +3,12 @@
 Scripts for our Roblox game. Code lives here and is synced into Studio with
 [Rojo](https://rojo.space). The map and models are built in Studio with Team Create.
 
+## Current build
+
+Play a 1v1 from universe voting through the auction and five-category placement.
+The vote offers ten standalone anime series and a preselected Multiverse. For match
+rules, roster artwork, and what remains for battle, see [game.md](game.md).
+
 ## One-time setup (each person)
 
 1. Install [Rokit](https://github.com/rojo-rbx/rokit) (the tool manager), then in this folder run:
@@ -36,7 +42,7 @@ Everyone does a bit of everything, so the only rule is: **claim it before you st
 
 ## Building in Studio
 
-- Build the map, models and UI layout in Team Create as normal.
+- Build the map and models in Team Create. The match UI is built in Luau in this repo.
 - Rojo only manages the folders listed in `default.project.json`
   (`ReplicatedStorage.Shared`, `ReplicatedStorage.Remotes`, `ServerScriptService.Server`,
   `StarterPlayerScripts.Client`). Anything else, like `Workspace`, is safe from Rojo.

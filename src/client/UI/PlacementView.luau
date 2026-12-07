@@ -81,7 +81,7 @@ function PlacementView.new(parent: Instance, callbacks: Callbacks): View
 	handRow.Position = UDim2.fromScale(0, 0.6)
 	handRow.Size = UDim2.fromScale(0.78, 0.4)
 
-	local timer = Theme.MakeLabel(root, "Timer", Enum.Font.GothamBlack, COLORS.gold, 40)
+	local timer = Theme.MakeLabel(root, "Timer", Enum.Font.GothamBlack, COLORS.berry, 40)
 	timer.Position = UDim2.fromScale(0.8, 0.62)
 	timer.Size = UDim2.fromScale(0.2, 0.14)
 
@@ -90,7 +90,7 @@ function PlacementView.new(parent: Instance, callbacks: Callbacks): View
 	lockButton.Position = UDim2.fromScale(0.8, 0.78)
 	lockButton.Size = UDim2.fromScale(0.2, 0.2)
 	lockButton.Font = Enum.Font.GothamBold
-	lockButton.TextColor3 = COLORS.text
+	lockButton.TextColor3 = COLORS.ink
 	lockButton.TextScaled = true
 	lockButton.Text = "Lock in"
 	lockButton.Parent = root
@@ -109,7 +109,7 @@ function PlacementView.new(parent: Instance, callbacks: Callbacks): View
 	local function setLockEnabled(isEnabled: boolean)
 		lockEnabled = isEnabled
 		lockButton.AutoButtonColor = isEnabled
-		lockButton.BackgroundColor3 = if isEnabled then COLORS.selected else COLORS.disabled
+		lockButton.BackgroundColor3 = if isEnabled then COLORS.mint else COLORS.disabled
 		lockButton.TextTransparency = if isEnabled then 0 else 0.6
 	end
 
@@ -133,7 +133,7 @@ function PlacementView.new(parent: Instance, callbacks: Callbacks): View
 		slot.Name = category.id
 		slot.LayoutOrder = order
 		slot.Size = UDim2.new(0.2, -SLOT_GAP * 4 / 5, 1, 0)
-		slot.BackgroundColor3 = COLORS.button
+		slot.BackgroundColor3 = COLORS.lavender
 		slot.AutoButtonColor = interactive
 		slot.Text = ""
 		Theme.AddCorner(slot, 10)
@@ -141,7 +141,7 @@ function PlacementView.new(parent: Instance, callbacks: Callbacks): View
 			Theme.AddStroke(slot, 3)
 		end
 
-		local header = Theme.MakeLabel(slot, "Header", Enum.Font.GothamBold, COLORS.gold, 20)
+		local header = Theme.MakeLabel(slot, "Header", Enum.Font.GothamBold, COLORS.berry, 20)
 		header.Position = UDim2.fromScale(0.05, 0.02)
 		header.Size = UDim2.fromScale(0.9, 0.14)
 		header.Text = if isRandom then `{category.name} (random)` else category.name
@@ -182,7 +182,7 @@ function PlacementView.new(parent: Instance, callbacks: Callbacks): View
 		button.Name = card.id
 		button.LayoutOrder = order
 		button.Size = UDim2.new(0.2, -HAND_GAP * 4 / 5, 1, 0)
-		button.BackgroundColor3 = COLORS.gold
+		button.BackgroundColor3 = COLORS.berry
 		button.BackgroundTransparency = if card.id == selectedCardId then 0.55 else 1
 		button.AutoButtonColor = false
 		button.Text = ""
@@ -257,7 +257,7 @@ function PlacementView.new(parent: Instance, callbacks: Callbacks): View
 			while isCurrent() do
 				local left = math.max(0, endsAt - workspace:GetServerTimeNow())
 				timer.Text = `{math.ceil(left)}s`
-				timer.TextColor3 = if left <= LOW_TIME_SECONDS then COLORS.warning else COLORS.gold
+				timer.TextColor3 = if left <= LOW_TIME_SECONDS then COLORS.berry else COLORS.berry
 				if left <= 0 then
 					break
 				end
@@ -294,7 +294,7 @@ function PlacementView.new(parent: Instance, callbacks: Callbacks): View
 		selectedCardId = nil
 		render(state)
 		lockButton.Visible = false
-		timer.TextColor3 = COLORS.gold
+		timer.TextColor3 = COLORS.berry
 		timer.Text = "Done"
 
 		local randomCount = #((state.autoPlaced or {}) :: { string })
