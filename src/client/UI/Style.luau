@@ -174,14 +174,14 @@ function Style.SetEnabled(b: Button, enabled: boolean)
 end
 
 -- Pops an element in with a little bounce.
-function Style.Pop(item: GuiObject)
+function Style.Pop(item: GuiObject, startingScale: number?)
 	local scale = item:FindFirstChildOfClass("UIScale")
 	if not scale then
 		scale = Instance.new("UIScale")
 		scale.Parent = item
 	end
 	local s = scale :: UIScale
-	s.Scale = 0.6
+	s.Scale = startingScale or 0.6
 	TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 

@@ -56,6 +56,17 @@ local function cell(image: ImageLabel, at: Vector2)
 	image.ImageRectSize = Vector2.new(CELL, CELL)
 end
 
+function OfferSlot.Image(parent: Instance, key: string): ImageLabel
+	local image = Instance.new("ImageLabel")
+	image.Name = "OfferArt"
+	image.BackgroundTransparency = 1
+	image.Image = ATLAS
+	image.ScaleType = Enum.ScaleType.Fit
+	cell(image, ART[key] or ART.starter)
+	image.Parent = parent
+	return image
+end
+
 function OfferSlot.new(parent: Instance, name: string, onActivate: (offerId: string) -> ()): Slot
 	local hitbox = Instance.new("TextButton")
 	hitbox.Name = name

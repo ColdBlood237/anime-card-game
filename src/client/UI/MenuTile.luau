@@ -43,6 +43,18 @@ export type Tile = { hitbox: TextButton, SetBadge: (count: number) -> () }
 
 local MenuTile = {}
 
+function MenuTile.Icon(parent: Instance, key: string?): ImageLabel
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "Icon"
+	icon.BackgroundTransparency = 1
+	icon.Image = ATLAS
+	icon.ImageRectOffset = Vector2.new((ICONS[key or "gift"] or 0) * CELL, 0)
+	icon.ImageRectSize = Vector2.new(CELL, CELL)
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.Parent = parent
+	return icon
+end
+
 type Internal = { leave: () -> () }
 local hovered: Internal? = nil -- the one tile currently rocking
 
@@ -159,18 +171,11 @@ function MenuTile.new(parent: Instance, options: Options): Tile
 	gloss.Parent = visual
 
 	-- Oversized icon that spills past the top edge (or custom content in a framed window).
-	local icon = Instance.new("ImageLabel")
-	icon.Name = "Icon"
-	icon.BackgroundTransparency = 1
-	icon.Image = ATLAS
-	icon.ImageRectOffset = Vector2.new((ICONS[options.icon] or 0) * CELL, 0)
-	icon.ImageRectSize = Vector2.new(CELL, CELL)
-	icon.ScaleType = Enum.ScaleType.Fit
+	local icon = MenuTile.Icon(visual, options.icon)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.4)
 	icon.Size = UDim2.fromScale(1.12, 1.12)
 	icon.ZIndex = 3
-	icon.Parent = visual
 	if options.content then
 		icon.Image = ""
 		local window = Instance.new("Frame")

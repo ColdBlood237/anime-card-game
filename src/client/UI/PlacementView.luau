@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 
 local Categories = require(ReplicatedStorage.Shared.Categories)
 local Art = require(script.Parent.Art)
+local ArenaAudio = require(script.Parent.ArenaAudio)
 local CardView = require(script.Parent.CardView)
 local Style = require(script.Parent.Style)
 local Theme = require(script.Parent.Theme)
@@ -56,16 +57,19 @@ function PlacementView.new(parent: Instance, onPlace: (string, string) -> ())
 	rect(timer, 0.3, 0.9, 0.4, 0.1)
 
 	local layout = Theme.MakeFrame(root, "Lineups", nil, 0)
-	rect(layout, 0, 0, 1, 0.9)
+	rect(layout, 0, 0, 1, 0.97)
 	local currentRound = 0
+	local shown: { [number]: { [string]: CardView.CardInfo } } = {}
 
 	local function showSide(side: Side, ownSide: boolean, picking: boolean, newRound: boolean)
 		local rail = Theme.MakeFrame(layout, "Attributes", nil, 0)
 		rect(rail, if ownSide then 0 else 0.73, 0, 0.27, 1)
 		local colors = SIDE[ownSide]
+		local placed = false
 
 		for order, category in Categories do
 			local assigned = side.slots[category.id]
+			local previous = shown[side.userId] and shown[side.userId][category.id]
 			local open = ownSide and picking and assigned == nil
 			local button = Instance.new("TextButton")
 			button.Name = category.id
@@ -73,7 +77,7 @@ function PlacementView.new(parent: Instance, onPlace: (string, string) -> ())
 			button.AutoButtonColor = false
 			button.Selectable = open
 			button.BackgroundColor3 = C.white
-			rect(button, 0.02, (order - 1) * 0.2 + 0.005, 0.96, 0.19)
+			rect(button, 0.02, (order - 1) * 0.2 + 0.003, 0.96, 0.194)
 			Theme.AddCorner(button, 12)
 			Theme.AddStroke(button, 3, if open then C.yellow else C.navy)
 			local fill = Instance.new("UIGradient")
@@ -94,6 +98,16 @@ function PlacementView.new(parent: Instance, onPlace: (string, string) -> ())
 			caption.Text = category.name
 			if assigned then
 				portrait(button, assigned, 0.72, 0.08, 0.26, 0.84)
+				if ownSide and shown[side.userId] and not previous then
+					placed = true
+				end
+				if
+					shown[side.userId]
+					and (not previous or previous.id ~= assigned.id)
+					and Players.LocalPlayer:GetAttribute("ReduceArenaEffects") ~= true
+				then
+					Style.Pop(button, 0.9)
+				end
 			else
 				local mark = label(button, "Empty", if open then C.yellow else C.grey, 30)
 				rect(mark, 0.72, 0.08, 0.26, 0.84)
@@ -114,8 +128,12 @@ function PlacementView.new(parent: Instance, onPlace: (string, string) -> ())
 			end
 		end
 
+		if placed then
+			ArenaAudio.Play("assign")
+		end
+		shown[side.userId] = side.slots
 		local focus = Style.Panel(layout, "CurrentCard", colors.top, colors.bottom, 16)
-		rect(focus, if ownSide then 0.285 else 0.555, 0.02, 0.16, 0.96)
+		rect(focus, if ownSide then 0.285 else 0.555, 0.02, 0.16, 0.91)
 		local name = label(focus, "Player", C.white, 22)
 		rect(name, 0.04, 0.02, 0.92, 0.13)
 		name.Text = if ownSide then "YOU" else side.name
@@ -125,7 +143,7 @@ function PlacementView.new(parent: Instance, onPlace: (string, string) -> ())
 		cardName.TextWrapped = true
 		cardName.Text = side.card.name
 
-		if newRound then
+		if newRound and Players.LocalPlayer:GetAttribute("ReduceArenaEffects") ~= true then
 			local scale = Instance.new("UIScale")
 			scale.Scale = 0.85
 			scale.Parent = focus
@@ -149,6 +167,9 @@ function PlacementView.new(parent: Instance, onPlace: (string, string) -> ())
 		layout:ClearAllChildren()
 		showSide(you, true, choosing and not you.ready, newRound)
 		showSide(opponent, false, false, newRound)
+		if state.phase == "PlacementDone" then
+			table.clear(shown)
+		end
 
 		if not choosing then
 			local done = state.phase == "PlacementDone"

@@ -3,6 +3,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
+local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
+local RankingDisplay = require(script.Parent.RankingDisplay)
 local Progression = require(script.Parent.ProgressionService)
 local Cards = require(script.Parent.Parent.Data.Cards)
 local updated = ReplicatedStorage.Remotes.LobbyUpdated :: RemoteEvent
@@ -36,6 +38,7 @@ local function makeSign(parent: Instance, name: string, position: Vector3, width
 	board.StudsOffset = Vector3.new(0, 2.55, 0)
 	board.MaxDistance = 36
 	board.AlwaysOnTop = true
+	board:AddTag("ArenaBillboard")
 	board.Parent = part
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
@@ -46,6 +49,14 @@ local function makeSign(parent: Instance, name: string, position: Vector3, width
 	label.TextScaled = true
 	label.Text = text
 	label.Parent = board
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 9)
+	corner.Parent = label
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = Color3.fromHex("4FA3FF")
+	stroke.Thickness = 2
+	stroke.Parent = label
 	return part, label
 end
 
@@ -112,6 +123,7 @@ local function attachNameplate(player: Player, character: Model)
 	gui.Size = UDim2.fromOffset(180, 34)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 2.45, 0)
 	gui.AlwaysOnTop = true
+	gui:AddTag("ArenaBillboard")
 	gui.Parent = head
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
@@ -229,11 +241,34 @@ function LobbyWorld.Start()
 	folder.Parent = workspace
 	local anchor = workspace:FindFirstChild("ArenaLobbyAnchor", true)
 	local origin = if anchor and anchor:IsA("BasePart") then anchor.Position else Vector3.new(0, 0, 0)
+	local casino = workspace:FindFirstChild("Casino")
+	local art = casino and casino:FindFirstChild("Lobby Art")
+	local gallery = art and art:FindFirstChild("Showroom")
+	local counter = gallery and gallery:FindFirstChild("Counter")
+	local kiosks = art and art:FindFirstChild("Rankings")
+	local stations = art and art:FindFirstChild("Concourse Stations")
 	local labels = {}
 	for _, spec in PANELS do
 		local page, title = spec[1] :: string, spec[2] :: string
 		local pos = origin + Vector3.new(spec[3] :: number, 0.6, spec[4] :: number)
+		local display = stations and stations:FindFirstChild(page)
+		local stationAnchor = display and display:FindFirstChild("PromptAnchor")
+		if page == "Skins" and counter and counter:IsA("BasePart") then
+			pos = counter.Position + Vector3.new(0, 0.45, 0)
+		elseif page == "Ranks" and kiosks then
+			pos = Vector3.new(-42, 1.5, -37)
+		elseif stationAnchor and stationAnchor:IsA("BasePart") then
+			pos = stationAnchor.Position
+		end
 		local part, label = makeSign(folder, page, pos, 160, 42, title)
+		if page == "Skins" and counter then
+			-- The authored counter supplies the geometry in the enlarged casino.
+			part.Transparency = 1
+		end
+		if stationAnchor then
+			part.Transparency = 1
+			label.Visible = false
+		end
 		labels[page] = label
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = if page == "Feedback" then "Write feedback" else "Open"
@@ -266,7 +301,10 @@ function LobbyWorld.Start()
 			end
 		end)
 		if page == "Wheel" then
-			makeSign(folder, "GrandPrize", pos + Vector3.new(4, 0, -2), 140, 42, "GRAND PRIZE\nPOLAR MINT CHAIR")
+			makeSign(folder, "GrandPrize", pos + Vector3.new(4, 0, -2), 140, 42, "GRAND PRIZE\nFROST SHRINE CHAIR")
+			if art and art:FindFirstChild("Prism Prize Wheel") then
+				continue
+			end
 			local center = pos + Vector3.new(0, 3.6, -2)
 			local dial = Instance.new("Part")
 			dial.Name = "PrizeWheel"
@@ -287,26 +325,17 @@ function LobbyWorld.Start()
 				marker.Anchored, marker.CanCollide = true, false
 				marker.Parent = dial
 			end
-		elseif page == "Skins" then
+		elseif page == "Skins" and not gallery then
 			for i = 2, #Catalog.Skins do
 				local skin = Catalog.Skins[i]
-				local display = Instance.new("Part")
-				display.Name = skin.name
-				display.Size = Vector3.new(1.6, 2.3, 0.35)
-				display.Position = pos + Vector3.new((i - 4.5) * 1.8, 1.4, -2.3)
-				display.Color, display.Anchored, display.CanCollide = skin.color, true, false
-				display.Parent = folder
-				local cushion = Instance.new("Part")
-				cushion.Name = "Seat"
-				cushion.Size = Vector3.new(1.6, 0.35, 1.45)
-				cushion.Position = display.Position + Vector3.new(0, -0.75, 0.65)
-				cushion.Color, cushion.Anchored, cushion.CanCollide = skin.color, true, false
-				cushion.Parent = display
+				local pivot = CFrame.new(pos + Vector3.new((i - 4.5) * 2.7, 1.8, -3))
+				ChairModels.Create(skin.id, pivot).Parent = folder
 			end
 		end
 	end
 
 	local rankings = {}
+	local displays = {}
 	for i, entry in
 		{
 			{ "Cash", "cash" },
@@ -319,6 +348,11 @@ function LobbyWorld.Start()
 			},
 		}
 	do
+		local panel = kiosks and kiosks:FindFirstChild(entry[2])
+		if panel and panel:IsA("BasePart") then
+			displays[entry[2]] = RankingDisplay.Create(panel, "TOP " .. string.upper(entry[1]), entry[2])
+			continue
+		end
 		local _, label = makeSign(folder, entry[1], origin + Vector3.new((i - 3) * 6, 2, 20), 139, 125, "")
 		local leader = Instance.new("ImageLabel")
 		leader.Name = "FirstPlace"
@@ -345,6 +379,9 @@ function LobbyWorld.Start()
 		local left = math.max(0, refresh - os.time())
 		labels.Skins.Text = string.format("CHAIR SHOWROOM\nNEW STOCK %02d:%02d", math.floor(left / 60), left % 60)
 		local current = Progression.GetRankings()
+		for key, update in displays do
+			update(current[key])
+		end
 		for key, info in rankings do
 			local lines = { "TOP " .. string.upper(info.title) }
 			for i, entry in current[key] or {} do

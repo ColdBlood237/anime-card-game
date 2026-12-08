@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Art = require(script.Parent.Art)
+local ArenaAudio = require(script.Parent.ArenaAudio)
 local CardView = require(script.Parent.CardView)
 local PurchaseView = require(script.Parent.PurchaseView)
 local Style = require(script.Parent.Style)
@@ -155,17 +156,18 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		end
 
 		local rails = v.X >= 940 and v.Y >= 475
-		local short = v.Y < 400
+		local short = v.Y < 420
 		local margin = if short then 6 else 12
+		local boardTop = 55
 		local width = if rails then math.clamp(math.floor(v.X * 0.46), 380, 680) else math.min(v.X - 2 * margin, 560)
 		local x = math.floor((v.X - width) / 2)
 		local headerHeight = if short then 32 else 48
 		local artSize = if short
-			then math.clamp(math.floor(v.Y * 0.27), 63, 96)
+			then math.clamp(math.floor(v.Y * 0.205), 60, 84)
 			else math.min(math.floor(width * 0.36), 236)
 		local trackHeight = if short then 17 else 24
 		local boardHeight = headerHeight + artSize + trackHeight + 9
-		rect(board, x, margin, width, boardHeight)
+		rect(board, x, boardTop, width, boardHeight)
 		rect(header, 0, 0, width, headerHeight)
 		rect(title, 69, 2, width - 154, headerHeight - 4)
 		rect(lot, width - 83, 3, 78, headerHeight - 6)
@@ -175,15 +177,27 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		local detailWidth = width - detailX - 10
 		local caption = if short then 15 else 21
 		local statusHeight = if short then 22 else 36
-		rect(bidCaption, detailX, headerHeight + 3, detailWidth, caption)
-		rect(amount, detailX, headerHeight + caption + 4, detailWidth, artSize - caption - statusHeight - 10)
+		if short then
+			local labelWidth = math.min(102, math.floor(detailWidth * 0.45))
+			rect(bidCaption, detailX, headerHeight + 3, labelWidth, artSize - statusHeight - 10)
+			rect(
+				amount,
+				detailX + labelWidth + 4,
+				headerHeight + 3,
+				detailWidth - labelWidth - 4,
+				artSize - statusHeight - 10
+			)
+		else
+			rect(bidCaption, detailX, headerHeight + 3, detailWidth, caption)
+			rect(amount, detailX, headerHeight + caption + 4, detailWidth, artSize - caption - statusHeight - 10)
+		end
 		rect(statusBar, detailX, headerHeight + artSize - statusHeight - 4, detailWidth, statusHeight)
 		rect(timerTrack, 7, headerHeight + artSize + 4, width - 14, trackHeight)
 
 		local columns = if v.X < 500 and not short then 3 else #bids
 		local rows = math.ceil(#bids / columns)
 		local buttonHeight = if short then 44 else 58
-		local rowHeight = buttonHeight + 22
+		local rowHeight = buttonHeight + (if short then 18 else 22)
 		local trayHeight = rows * rowHeight + (if short then 51 else 60)
 		local touch = UserInputService.TouchEnabled
 		local inset = if touch and v.X <= v.Y and v.Y >= 540 then 76 else margin
@@ -200,7 +214,7 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			rect(b.price, bx, by + buttonHeight, bw, 19)
 		end
 
-		local inlineY = margin + boardHeight + 6
+		local inlineY = boardTop + boardHeight + 6
 		compact = not rails and inlineY + PurchaseView.RowsHeight + 5 > ay
 		toggle.button.Visible = compact
 		if rails then
@@ -219,7 +233,7 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			rect(pass.button, (aw - passWidth) / 2, rows * rowHeight + 3, passWidth, passHeight)
 		end
 		-- On the card portrait, like a stamp, so the price stays readable.
-		stamp.Position = UDim2.fromOffset(x + artSize / 2, margin + headerHeight + artSize / 2)
+		stamp.Position = UDim2.fromOffset(x + artSize / 2, boardTop + headerHeight + artSize / 2)
 		stamp.Size = UDim2.fromOffset(artSize * 1.1, artSize * 0.45)
 		showTeams()
 	end
@@ -232,6 +246,7 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 
 	local currentId: string? = nil
 	local currentArt: Frame? = nil
+	local lastBid = 0
 	function setPlayers(states: { PlayerState }, leader: number?): PlayerState?
 		lastPlayers, currentLeader = states, leader
 		local me: PlayerState? = nil
@@ -258,6 +273,7 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		lot.Text = "LOT " .. state.cardIndex .. "/" .. state.cardCount
 		if currentId ~= state.card.id then
 			currentId = state.card.id
+			lastBid = 0
 			if currentArt then
 				currentArt:Destroy()
 			end
@@ -270,7 +286,9 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			tierBadge:Destroy()
 			tierBadge = Art.Image(tierChip, "tier" .. state.card.tier)
 			tierBadge.Size = UDim2.fromScale(1, 1)
-			Style.Pop(art)
+			if player:GetAttribute("ReduceArenaEffects") ~= true then
+				Style.Pop(art, 0.87)
+			end
 		end
 		return setPlayers(state.players, leader)
 	end
@@ -282,9 +300,13 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		quiet = { Color3.fromRGB(178, 140, 255), C.purpleDark },
 	}
 	local function setStatus(message: string, kind: string)
+		local changed = status.Text ~= message
 		status.Text = message
 		local colors = STATUS_COLORS[kind]
 		statusFill.Color = ColorSequence.new(colors[1], colors[2])
+		if changed and player:GetAttribute("ReduceArenaEffects") ~= true then
+			Style.Pop(status, 0.94)
+		end
 	end
 
 	local function lock()
@@ -298,13 +320,19 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 	view.root = root
 	function view.ShowBidding(state: BiddingState, isCurrent: () -> boolean)
 		local me = setLot(state, state.highestBidderUserId)
+		if state.highestBid > lastBid then
+			ArenaAudio.Play("bid")
+		end
+		lastBid = state.highestBid
 		local leading = state.highestBidderUserId == player.UserId
 		local full = me ~= nil and #(me.cards or {}) >= Config.CardsPerPlayer
 		stamp.Visible = false
 		bidCaption.Text = "CURRENT BID"
 		if amount.Text ~= money(state.highestBid) then
 			amount.Text = money(state.highestBid)
-			Style.Pop(amount)
+			if player:GetAttribute("ReduceArenaEffects") ~= true then
+				Style.Pop(amount, 0.87)
+			end
 		end
 		amount.TextColor3 = C.yellow
 		if full then
@@ -362,6 +390,7 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			elseif state.winnerUserId then "SOLD!"
 			else "NEXT LOT"
 		if state.winnerUserId and state.price then
+			ArenaAudio.Play("sold")
 			bidCaption.Text = if state.automatic then "AUTO-FILL PRICE" else "WINNING BID"
 			amount.Text = money(state.price)
 			amount.TextColor3 = C.yellow
@@ -382,7 +411,9 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			stamp.TextColor3 = C.white
 		end
 		stamp.Visible = true
-		Style.Pop(stamp)
+		if player:GetAttribute("ReduceArenaEffects") ~= true then
+			Style.Pop(stamp, 0.76)
+		end
 	end
 
 	function view.ShowSummary(state: SummaryState)

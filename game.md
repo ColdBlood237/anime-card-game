@@ -228,6 +228,22 @@ Decided 2026-12-07 (from reference screenshots): restyle what exists first (matc
 screens + a basic HUD); shop, skins, leaderboards etc. are later features, built
 directly in this style.
 
+The expanded casino in Team Create has a dedicated ranking promenade, a chair
+showroom, and a separate alcove for the Prism Gate. The showroom shares six
+original anime-inspired chairs with the Skins shop. Their source is
+`assets/ui/casino-chairs.blend`, and `src/shared/ChairBlueprints.json` holds
+the Roblox preview and equipped-chair geometry. The chair names are cosmetic,
+so existing ownership, prices and stock rotation still use the same IDs.
+The leaderboards display live cash, wins, streak, playtime and Tower progress.
+The Prism Prize Wheel lists its five rewards in the lobby and on the animated
+shop dial. The concourse has displays for the Bundle Boutique, Playtime Gift
+and Challenger Vote, each using its existing interaction prompt.
+
+The lobby uses color-coded panels, illustrated offer and reward cards, and an
+Index grouped by anime series. On compact screens the auction puts Quit and
+Lot Tools above the lot header, and the build keeps its tool entry above the
+attribute rows. Opening match tools briefly dims the match behind the tray.
+
 ### Colours
 
 | Use | Colour | Hex |
@@ -273,6 +289,9 @@ Tier colours stay: S gold, A purple, B blue, C grey.
 ### Motion
 - Things pop in (Back/Bounce easing), numbers count up, wins get confetti and a crown.
 - Keep animations short (≤ 0.5 s) so they never slow the game down.
+- The match has original cues for accepted bids, sales, assignments, clashes and wins.
+  Profile → Preferences offers On, Quiet and Off for the current session, alongside
+  reduced visual effects. The source audio is in `assets/ui/audio`.
 
 ## Characters and art
 

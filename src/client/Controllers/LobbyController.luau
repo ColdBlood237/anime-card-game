@@ -8,10 +8,14 @@ local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
 
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
+local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
 local Style = require(script.Parent.Parent.UI.Style)
 local CardView = require(script.Parent.Parent.UI.CardView)
 local MenuTile = require(script.Parent.Parent.UI.MenuTile)
 local OfferSlot = require(script.Parent.Parent.UI.OfferSlot)
+local LobbyCards = require(script.Parent.Parent.UI.LobbyCards)
+local Art = require(script.Parent.Parent.UI.Art)
+local ArenaAudio = require(script.Parent.Parent.UI.ArenaAudio)
 local PlusButton = require(script.Parent.Parent.UI.PlusButton)
 local TopPill = require(script.Parent.Parent.UI.TopPill)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -26,6 +30,31 @@ local Lobby = {}
 
 local BOARD_NAMES =
 	{ cash = "Cash", wins = "Wins", bestStreak = "Streaks", floor = "Tower floors", playtime = "Playtime" }
+local OFFER_ART: { [string]: { art: string, glow: Color3 } } = {
+	starter = { art = "starter", glow = C.green },
+	duo = { art = "starter", glow = C.purple },
+	doubleStreak = { art = "flame", glow = C.red },
+	doubleWins = { art = "trophy", glow = C.yellow },
+	vip = { art = "crown", glow = C.yellow },
+	doubleCash = { art = "cash", glow = C.green },
+	lucky = { art = "crown", glow = C.purple },
+	spin = { art = "cash", glow = C.blueLight },
+}
+local PAGE_TINT = {
+	Shop = C.yellow,
+	Skins = C.blueLight,
+	Index = C.blueLight,
+	Titles = C.green,
+	Profile = C.purple,
+	Daily = C.yellow,
+	Quests = C.green,
+	Free = C.purple,
+	Wheel = C.yellow,
+	Vote = C.yellow,
+	Feedback = C.blueLight,
+	Ranks = C.green,
+	Watch = C.red,
+}
 local gui = Instance.new("ScreenGui")
 gui.Name = "ArenaLobby"
 gui.ResetOnSpawn = false
@@ -46,23 +75,36 @@ local menuTiles: { [string]: MenuTile.Tile } = {}
 
 local panel = Style.Panel(gui, "LobbyPanel", C.blue, C.navy, 14)
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.53, 0.48)
-panel.Size = UDim2.fromScale(0.65, 0.76)
+panel.Position = UDim2.fromScale(0.5, 0.5)
 panel.Visible = false
+local modalScale = Instance.new("UIScale")
+modalScale.Parent = panel
+local modalTween: Tween? = nil
 local limit = Instance.new("UISizeConstraint")
 limit.MaxSize = Vector2.new(720, 550)
 limit.Parent = panel
+local function sizePanel()
+	local compact = gui.AbsoluteSize.X < 780 or gui.AbsoluteSize.Y < 420
+	panel.Size = if compact then UDim2.new(1, -28, 1, -28) else UDim2.fromScale(0.7, 0.81)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizePanel)
+sizePanel()
 
-local heading = Style.Text(panel, "Title", 29, C.white)
-heading.Position = UDim2.fromOffset(10, 3)
-heading.Size = UDim2.new(1, -75, 0, 38)
+local header = Style.Panel(panel, "Header", C.blueLight, C.navySoft, 10)
+header.Position = UDim2.fromOffset(5, 5)
+header.Size = UDim2.new(1, -10, 0, 50)
+local headerGradient = header:FindFirstChildOfClass("UIGradient") :: UIGradient
+local heading = Style.Text(header, "Title", 31, C.white, nil, Enum.TextXAlignment.Left)
+heading.Position = UDim2.fromOffset(12, 4)
+heading.Size = UDim2.new(1, -102, 1, -8)
 local list = Instance.new("ScrollingFrame")
 list.Name = "Items"
-list.Position = UDim2.fromOffset(9, 49)
-list.Size = UDim2.new(1, -18, 1, -59)
+list.Position = UDim2.fromOffset(9, 63)
+list.Size = UDim2.new(1, -18, 1, -73)
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.ScrollBarThickness = 6
+list.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 list.CanvasSize = UDim2.fromOffset(0, 0)
 list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.Parent = panel
@@ -82,10 +124,12 @@ local opened: string? = nil
 local ranking = "wins"
 local wheelDial: Frame? = nil
 local countdown: TextLabel? = nil
+local hideArenaSigns: boolean? = nil
 local lastWatchRefresh = 0
 local noticeSeq = 0
 local focusOffer: string? = nil -- offer to highlight (and scroll to) when the Shop opens
 local scrollToFocus = false
+local shopToolsOnly = false
 local tableButtons = Theme.MakeFrame(gui, "Waiting", nil, 0)
 tableButtons.AnchorPoint = Vector2.new(0.5, 1)
 tableButtons.Position = UDim2.fromScale(0.55, 0.88)
@@ -138,13 +182,25 @@ local function writeFeedback()
 end
 
 local function openPage(page: string?)
+	local entering = page ~= nil and page ~= opened
 	if page ~= "Shop" then
 		focusOffer = nil
+		shopToolsOnly = false
 	end
 	opened = page
 	panel.Visible = page ~= nil
 	list.CanvasPosition = Vector2.zero
 	render()
+	if modalTween then
+		modalTween:Cancel()
+	end
+	if entering and me:GetAttribute("ReduceArenaEffects") ~= true then
+		modalScale.Scale = 0.94
+		modalTween = TweenService:Create(modalScale, TweenInfo.new(0.20, Enum.EasingStyle.Back), { Scale = 1 })
+		modalTween:Play()
+	else
+		modalScale.Scale = 1
+	end
 	if page then
 		request:FireServer("Snapshot")
 	end
@@ -250,14 +306,23 @@ local function withCommas(n: number): string
 	return sign .. (string.gsub(grouped, "^,", ""))
 end
 
-local exits = Style.Button(panel, "Close", "CLOSE", "red", function()
+local exits = Style.Button(header, "Close", "CLOSE", "red", function()
 	openPage(nil)
 end)
-exits.button.Position = UDim2.new(1, -63, 0, 5)
-exits.button.Size = UDim2.fromOffset(58, 38)
+exits.button.Position = UDim2.new(1, -78, 0, 3)
+exits.button.Size = UDim2.fromOffset(74, 44)
+local shopTab = Style.Button(header, "ShopTab", "TOOLS", "purple", function()
+	shopToolsOnly = not shopToolsOnly
+	list.CanvasPosition = Vector2.zero
+	render()
+end)
+shopTab.button.Position = UDim2.new(1, -188, 0, 3)
+shopTab.button.Size = UDim2.fromOffset(102, 44)
+shopTab.button.Visible = false
 
 local function addRow(text: string, label: string?, action: (() -> ())?, swatch: Color3?)
 	local row = Theme.MakeFrame(list, "Row", C.navy, 7)
+	row.LayoutOrder = #list:GetChildren()
 	row.Size = UDim2.new(1, -9, 0, 48)
 	if swatch then
 		local chip = Theme.MakeFrame(row, "Swatch", swatch, 5)
@@ -285,6 +350,15 @@ local function buttonRow(text: string, label: string, action: string, argument: 
 	end, color)
 end
 
+local function addEffectsSetting()
+	local reduced = me:GetAttribute("ReduceArenaEffects") == true
+	local row = addRow("Visual effects", if reduced then "Reduced" else "Full", function()
+		me:SetAttribute("ReduceArenaEffects", not reduced)
+		render()
+	end)
+	row.Name = "VisualEffectsSetting"
+end
+
 local function timeLeft(seconds: number): string
 	seconds = math.max(0, seconds)
 	return string.format("%02d:%02d", math.floor(seconds / 60), seconds % 60)
@@ -300,16 +374,29 @@ local function showCatalog()
 		end
 		return first < second
 	end)
+	if #items == 0 then
+		addRow("Loading character portraits…")
+		return
+	end
+	local summary = LobbyCards.Section(list, string.format("CHARACTER COLLECTION  ·  %d CARDS", #items), C.yellow)
+	summary.Name = "IndexSummary"
+	local currentSeries: string? = nil
+	local cards: { CardView.CardInfo } = {}
 	for _, item in items do
 		if item:IsA("StringValue") then
 			local series = item:GetAttribute("Series") :: string
+			if currentSeries ~= series then
+				if currentSeries then
+					LobbyCards.Series(list, currentSeries, cards)
+				end
+				currentSeries, cards = series, {}
+			end
 			local tier = item:GetAttribute("Tier") :: string
 			local size = item:GetAttribute("RectSize")
 			local imageRect = if type(size) == "number"
 				then { x = item:GetAttribute("RectX") :: number, y = item:GetAttribute("RectY") :: number, size = size }
 				else nil
-			local row = addRow(item.Value .. " · " .. series .. " · " .. tier, nil, nil, C.navy)
-			local portrait = CardView.CreatePortrait({
+			table.insert(cards, {
 				id = item.Name,
 				name = item.Value,
 				anime = series,
@@ -317,37 +404,70 @@ local function showCatalog()
 				imageRect = imageRect,
 				tier = tier,
 			})
-			portrait.Position = UDim2.fromOffset(5, 6)
-			portrait.Size = UDim2.fromOffset(32, 36)
-			portrait.Parent = row
 		end
+	end
+	if currentSeries then
+		LobbyCards.Series(list, currentSeries, cards)
 	end
 end
 
-local function createWheel()
-	local row = Theme.MakeFrame(list, "Wheel", C.navy, 10)
+local function createWheel(spins: number)
+	local row = Style.Panel(list, "Wheel", C.navySoft, C.navy, 10)
+	row.LayoutOrder = #list:GetChildren()
 	row.Size = UDim2.new(1, -9, 0, 164)
+	local diskSize = if gui.AbsoluteSize.X < 480 then 104 else 126
 	local dial = Theme.MakeFrame(row, "Dial", C.navySoft, 80)
 	dial.AnchorPoint = Vector2.new(0.5, 0.5)
-	dial.Position = UDim2.fromScale(0.5, 0.53)
-	dial.Size = UDim2.fromOffset(137, 137)
+	dial.Position = UDim2.fromScale(0.25, 0.54)
+	dial.Size = UDim2.fromOffset(diskSize, diskSize)
 	Theme.AddStroke(dial, 3, C.yellow)
 	wheelDial = dial
 	for i, prize in Catalog.Prizes do
 		local angle = (i - 1) * 2 * math.pi / #Catalog.Prizes
-		local chip = Theme.MakeFrame(dial, prize.name, Color3.fromHSV(i / #Catalog.Prizes, 0.78, 0.92), 16)
+		local color = Color3.fromHSV(i / #Catalog.Prizes, 0.74, 0.98)
+		local chip = Theme.MakeFrame(dial, prize.name, color, 12)
 		chip.AnchorPoint = Vector2.new(0.5, 0.5)
-		chip.Position = UDim2.fromScale(0.5 + 0.35 * math.sin(angle), 0.5 - 0.35 * math.cos(angle))
-		chip.Size = UDim2.fromOffset(26, 26)
+		chip.Position = UDim2.fromScale(0.5 + 0.332 * math.sin(angle), 0.5 - 0.332 * math.cos(angle))
+		chip.Size = UDim2.fromOffset(32, 32)
+		Theme.AddStroke(chip, 2, C.navy)
 		local number = Style.Text(chip, "Number", 15, C.white)
 		number.Size = UDim2.fromScale(1, 1)
-		number.Text = tostring(i)
+		number.Text = if prize.skin then "CHAIR" elseif prize.spin then "SPIN" else "$" .. tostring(prize.cash)
+		dial:GetPropertyChangedSignal("Rotation"):Connect(function()
+			chip.Rotation = -dial.Rotation
+		end)
 	end
+	local hub = Theme.MakeFrame(dial, "Hub", C.blue, 18)
+	hub.AnchorPoint = Vector2.new(0.5, 0.5)
+	hub.Position = UDim2.fromScale(0.5, 0.5)
+	hub.Size = UDim2.fromOffset(25, 25)
+	Theme.AddStroke(hub, 3, C.yellow)
 	local arrow = Style.Text(row, "Pointer", 21, C.yellow)
 	arrow.AnchorPoint = Vector2.new(0.5, 0)
-	arrow.Position = UDim2.fromScale(0.5, 0)
+	arrow.Position = UDim2.new(0.25, 0, 0.54, -diskSize / 2 - 17)
 	arrow.Size = UDim2.fromOffset(26, 24)
 	arrow.Text = "▼"
+	local balance = Style.Text(row, "SpinBalance", 23, C.yellow)
+	balance.Text = string.format("%d %s", spins, if spins == 1 then "spin" else "spins")
+	balance.Position = UDim2.new(0.51, 0, 0, 11)
+	balance.Size = UDim2.new(0.49, -10, 0, 32)
+	local spin = Style.Button(row, "Spin", "SPIN", "green", function()
+		request:FireServer("Spin")
+	end)
+	spin.button.Position = UDim2.new(0.51, 0, 0, 51)
+	spin.button.Size = UDim2.new(0.49, -10, 0, 44)
+	Style.SetEnabled(spin, spins > 0)
+	local buy = Style.Button(row, "BuySpin", "BUY SPIN · $80", "yellow", function()
+		request:FireServer("Buy", "spin")
+	end)
+	buy.button.Position = UDim2.new(0.51, 0, 0, 107)
+	buy.button.Size = UDim2.new(0.49, -10, 0, 44)
+end
+
+local function updateBillboard(instance: Instance)
+	if instance:IsA("BillboardGui") then
+		instance.Enabled = gui.Enabled
+	end
 end
 
 function render()
@@ -357,11 +477,18 @@ function render()
 	local active = me:GetAttribute("InCardMatch") == true or me:GetAttribute("InTower") == true
 	local matchGui = me.PlayerGui:FindFirstChild("MatchUI")
 	gui.Enabled = not active and not (matchGui and matchGui:IsA("ScreenGui") and matchGui.Enabled)
+	if hideArenaSigns ~= not gui.Enabled then
+		hideArenaSigns = not gui.Enabled
+		for _, sign in CollectionService:GetTagged("ArenaBillboard") do
+			updateBillboard(sign)
+		end
+	end
 	if pillsGui then
 		pillsGui.Enabled = gui.Enabled
 	end
 	nav.Visible = not panel.Visible
 	rail.Visible = not panel.Visible
+	wallet.Visible = not panel.Visible and me:GetAttribute("WaitingTable") == nil
 	tableButtons.Visible = not panel.Visible and me:GetAttribute("WaitingTable") ~= nil
 	waiting.Text = string.format(
 		"%s · %s/%s",
@@ -371,6 +498,19 @@ function render()
 	)
 
 	if not panel.Visible then
+		list:ClearAllChildren()
+		return
+	end
+	if opened == "Daily" or opened == "Free" then
+		limit.MaxSize = Vector2.new(600, 170)
+	elseif opened == "Shop" and shopToolsOnly then
+		limit.MaxSize = Vector2.new(600, 205)
+	elseif opened == "Quests" then
+		limit.MaxSize = Vector2.new(650, 310)
+	else
+		limit.MaxSize = Vector2.new(720, 550)
+	end
+	if opened == "Index" and list:FindFirstChild("IndexSummary") then
 		return
 	end
 	local scroll = list.CanvasPosition
@@ -378,12 +518,30 @@ function render()
 	countdown = nil
 	list:ClearAllChildren()
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 4)
+	layout.Padding = UDim.new(0, 8)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
-	heading.Text = if opened == "Feedback" then "MAILBOX" else string.upper(opened or "")
+	local tint = PAGE_TINT[opened or ""] or C.blueLight
+	headerGradient.Color = ColorSequence.new(tint:Lerp(C.navySoft, 0.24), tint:Lerp(C.navy, 0.72))
+	heading.Text = if opened == "Feedback"
+		then "MAILBOX"
+		elseif opened == "Daily" then "DAILY REWARDS"
+		elseif opened == "Ranks" then "LEADERBOARDS"
+		elseif opened == "Watch" then "SPECTATE"
+		elseif opened == "Wheel" then "PRIZE WHEEL"
+		elseif opened == "Shop" and shopToolsOnly then "MATCH TOOLS"
+		else string.upper(opened or "")
+	heading.Size = UDim2.new(1, if opened == "Shop" then -208 else -102, 1, -8)
+	shopTab.button.Visible = opened == "Shop"
+	shopTab.label.Text = if shopToolsOnly then "BUNDLES" else "TOOLS"
 	if opened == "Feedback" then
-		addRow("Send a suggestion or report a bug to the developers.", "Write", writeFeedback)
-		addRow("For a bug, include what you were doing and how to reproduce it.")
+		LobbyCards.Entry(list, {
+			title = "Write to the team",
+			detail = "Send a suggestion or describe how to reproduce a bug.",
+			accent = C.blueLight,
+			action = "Write",
+			onAction = writeFeedback,
+		})
 	end
 	if not p then
 		if opened == "Feedback" then
@@ -395,39 +553,90 @@ function render()
 	if opened == "Skins" then
 		local _, label = addRow("Fresh stock in " .. timeLeft((state.refresh or os.time()) - os.time()))
 		countdown = label
+		local owned = 0
 		for _, skin in Catalog.Skins do
 			if p.skins[skin.id] then
-				if p.skin == skin.id then
-					addRow(skin.name .. " · Equipped", nil, nil, skin.color)
-				else
-					buttonRow(skin.name, "Equip", "Buy", skin.id, skin.color)
-				end
-			elseif table.find(state.stock or {}, skin.id) then
-				buttonRow(skin.name, "$" .. skin.price, "Buy", skin.id, skin.color)
-			else
-				addRow(skin.name .. " · Out of stock", nil, nil, skin.color)
+				owned += 1
 			end
 		end
-	elseif opened == "Shop" then
-		addRow(
-			"Match Tool Credits · " .. tostring(me:GetAttribute("MatchToolCredits") or 0) .. " owned",
-			if ToolCheckout.Available() then "Robux" else "Unavailable",
-			function()
-				local issue = ToolCheckout.Prompt()
-				if issue then
-					toast(issue)
-				end
-			end
-		)
-		addRow("Cosmetics and progression boosts use game cash.")
-		for _, offer in Catalog.Offers do
-			local title = offer.name .. " · " .. offer.description
-			local row
-			if p.offers[offer.id] or p.boosts[offer.id] then
-				row = addRow(title .. " · Owned")
+		addRow(string.format("Collection  %d / %d", owned, #Catalog.Skins))
+		for _, skin in Catalog.Skins do
+			local isOwned = p.skins[skin.id]
+			local isEquipped = p.skin == skin.id
+			local inStock = table.find(state.stock or {}, skin.id) ~= nil
+			local row, caption
+			if isEquipped then
+				row, caption = addRow(skin.name .. "\nEquipped")
+			elseif isOwned or inStock then
+				row, caption = buttonRow(skin.name, if isOwned then "Equip" else "$" .. skin.price, "Buy", skin.id)
 			else
-				row = buttonRow(title, "$" .. offer.price, "Buy", offer.id)
+				row, caption = addRow(skin.name .. "\nOut of stock")
 			end
+			row.Size = UDim2.new(1, -9, 0, 84)
+			local captionWidth = caption.Size.X.Scale
+			caption.Position = UDim2.fromOffset(86, 3)
+			caption.Size = UDim2.new(captionWidth, -90, 1, -6)
+
+			local preview = Instance.new("ViewportFrame")
+			preview.Name = "ChairPreview"
+			preview.Position = UDim2.fromOffset(4, 4)
+			preview.Size = UDim2.fromOffset(76, 76)
+			preview.BackgroundColor3 = C.navy:Lerp(skin.color, 0.35)
+			preview.Ambient = Color3.fromRGB(177, 191, 224)
+			preview.LightColor = Color3.fromRGB(255, 246, 222)
+			preview.LightDirection = Vector3.new(-1, -2, 1)
+			preview.Parent = row
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 8)
+			corner.Parent = preview
+			local camera = Instance.new("Camera")
+			camera.FieldOfView = 38
+			camera.CFrame = CFrame.lookAt(Vector3.new(3.8, 2.8, -5.8), Vector3.new(0, 0.55, 0.25))
+			camera.Parent = preview
+			preview.CurrentCamera = camera
+			ChairModels.Create(skin.id, CFrame.identity).Parent = preview
+		end
+	elseif opened == "Shop" and shopToolsOnly then
+		LobbyCards.Section(list, "MATCH TOOLS", C.purple)
+		local checkoutAvailable = ToolCheckout.Available()
+		LobbyCards.Entry(list, {
+			title = "Match Tool Credits",
+			detail = string.format("%d owned · Used for paid match actions", me:GetAttribute("MatchToolCredits") or 0),
+			accent = C.purple,
+			image = function(parent)
+				return Art.Image(parent, "ability")
+			end,
+			action = if checkoutAvailable then "Robux" else "Unavailable",
+			onAction = if checkoutAvailable
+				then function()
+					local issue = ToolCheckout.Prompt()
+					if issue then
+						toast(issue)
+					end
+				end
+				else nil,
+		})
+	elseif opened == "Shop" then
+		LobbyCards.Section(list, "BUNDLES & BOOSTS  ·  $" .. withCommas(p.cash), C.yellow)
+		for _, offer in Catalog.Offers do
+			local owned = p.offers[offer.id] or p.boosts[offer.id]
+			local look = OFFER_ART[offer.id] or OFFER_ART.starter
+			local row = LobbyCards.Entry(list, {
+				title = offer.name,
+				detail = offer.description,
+				accent = look.glow,
+				image = function(parent)
+					return if offer.id == "duo"
+						then MenuTile.Icon(parent, "chair")
+						else OfferSlot.Image(parent, look.art)
+				end,
+				action = if owned then "Owned" else "$" .. withCommas(offer.price),
+				onAction = if owned
+					then nil
+					else function()
+						request:FireServer("Buy", offer.id)
+					end,
+			})
 			if offer.id == focusOffer then
 				-- Opened from a rail offer: highlight it and bring it into view once.
 				Theme.AddStroke(row, 3, C.yellow)
@@ -443,14 +652,24 @@ function render()
 			end
 		end
 	elseif opened == "Titles" then
+		LobbyCards.Section(list, string.format("ARENA TITLES  ·  %d WINS", p.wins), C.green)
 		for _, title in Catalog.Titles do
-			if p.title == title.id then
-				addRow(title.name .. " · Equipped")
-			elseif p.wins >= title.wins then
-				buttonRow(title.name, "Equip", "Title", title.id)
-			else
-				addRow(title.name .. " · " .. title.wins .. " wins required")
-			end
+			local equipped = p.title == title.id
+			local unlocked = p.wins >= title.wins
+			LobbyCards.Entry(list, {
+				title = title.name,
+				detail = if unlocked then "Unlocked" else string.format("%d / %d wins", p.wins, title.wins),
+				accent = if equipped then C.yellow else if unlocked then C.green else C.blueLight,
+				image = function(parent)
+					return Art.Image(parent, if equipped then "crown" else "trophy")
+				end,
+				action = if equipped then "Equipped" elseif unlocked then "Equip" else "Locked",
+				onAction = if unlocked and not equipped
+					then function()
+						request:FireServer("Title", title.id)
+					end
+					else nil,
+			})
 		end
 		if p.offers.vip and p.title ~= "vip" then
 			buttonRow("VIP", "Equip", "Title", "vip")
@@ -458,51 +677,131 @@ function render()
 	elseif opened == "Index" then
 		showCatalog()
 	elseif opened == "Profile" then
-		addRow(me.DisplayName .. " · " .. tostring(me:GetAttribute("LobbyTitle") or "Rookie"))
-		addRow(string.format("%d matches  /  %d wins  /  %d best streak", p.matches, p.wins, p.bestStreak))
-		addRow(string.format("Tower floor %d  /  %d minutes played", p.floor, math.floor(p.playtime / 60)))
+		local identity, caption = addRow(me.DisplayName .. "\n" .. tostring(me:GetAttribute("LobbyTitle") or "Rookie"))
+		identity.Size = UDim2.new(1, -9, 0, 86)
+		caption.Position = UDim2.fromOffset(90, 3)
+		caption.Size = UDim2.new(1, -96, 1, -6)
+		local avatar = Instance.new("ImageLabel")
+		avatar.Name = "ProfileAvatar"
+		avatar.Position = UDim2.fromOffset(6, 6)
+		avatar.Size = UDim2.fromOffset(74, 74)
+		avatar.BackgroundColor3 = C.navySoft
+		avatar.Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", me.UserId)
+		avatar.Parent = identity
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 12)
+		corner.Parent = avatar
+		Theme.AddStroke(avatar, 2, C.blue)
+		LobbyCards.Entry(list, {
+			title = string.format("%d wins  ·  %d best streak", p.wins, p.bestStreak),
+			detail = string.format("%d matches played", p.matches),
+			accent = C.yellow,
+			image = function(parent)
+				return Art.Image(parent, "trophy")
+			end,
+		})
+		LobbyCards.Entry(list, {
+			title = string.format("Tower floors cleared  ·  %d", p.floor),
+			detail = string.format("%d minutes played", math.floor(p.playtime / 60)),
+			accent = C.purple,
+		})
 		addRow("Friends boost +" .. (state.friendBoost or 0) .. "%", "Invite", invite)
+		LobbyCards.Section(list, "PREFERENCES", C.blueLight)
+		local soundSetting = addRow("Match sound", ArenaAudio.GetLevel(), function()
+			ArenaAudio.Cycle()
+			render()
+		end)
+		soundSetting.Name = "MatchSoundSetting"
+		addEffectsSetting()
 	elseif opened == "Daily" then
-		addRow("Daily streak: " .. p.dailyStreak)
-		if p.lastDaily == math.floor(os.time() / 86400) then
-			addRow("Claimed today. Resets at midnight UTC.")
-		else
-			buttonRow("Daily cash and a free spin", "Claim", "Daily", nil)
-		end
+		local today = math.floor(os.time() / 86400)
+		local claimed = p.lastDaily == today
+		local streak = if claimed then p.dailyStreak elseif p.lastDaily == today - 1 then p.dailyStreak + 1 else 1
+		LobbyCards.Entry(list, {
+			title = string.format("Day %d  ·  $%d + 1 spin", streak, Catalog.DailyReward(streak)),
+			detail = "Resets at midnight UTC",
+			accent = C.yellow,
+			image = function(parent)
+				return MenuTile.Icon(parent, "gift")
+			end,
+			action = if claimed then "Claimed" else "Claim",
+			onAction = if claimed
+				then nil
+				else function()
+					request:FireServer("Daily")
+				end,
+		})
 	elseif opened == "Free" then
-		if state.gift then
-			addRow("You claimed this session's gift.")
-		elseif os.time() < (state.giftAt or 0) then
-			local _, label = addRow("Free gift in " .. timeLeft(state.giftAt - os.time()))
+		local pending = not state.gift and os.time() < (state.giftAt or 0)
+		local _, label = LobbyCards.Entry(list, {
+			title = "Playtime Gift",
+			detail = if state.gift
+				then "Claimed this session"
+				elseif pending then "Ready in " .. timeLeft(state.giftAt - os.time())
+				else "$100 cash and one spin",
+			accent = C.yellow,
+			image = function(parent)
+				return MenuTile.Icon(parent, "gift")
+			end,
+			action = if state.gift then "Claimed" elseif pending then nil else "Claim",
+			onAction = if state.gift or pending
+				then nil
+				else function()
+					request:FireServer("Gift")
+				end,
+		})
+		if pending then
 			countdown = label
-		else
-			buttonRow("100 cash and a spin", "Claim", "Gift", nil)
 		end
 	elseif opened == "Quests" then
 		for _, quest in Catalog.Quests do
 			local count = math.min(p.quests[quest.id] or 0, quest.target)
 			local caption = string.format("%s · %d/%d · $%d", quest.name, count, quest.target, quest.cash)
+			local row, label
 			if p.claims[quest.id] or count < quest.target then
-				addRow(caption .. (if p.claims[quest.id] then " · Claimed" else ""))
+				row, label = addRow(caption .. (if p.claims[quest.id] then " · Claimed" else ""))
 			else
-				buttonRow(caption, "Claim", "Quest", quest.id)
+				row, label = buttonRow(caption, "Claim", "Quest", quest.id)
+			end
+			row.Size = UDim2.new(1, -9, 0, 66)
+			label.Size = label.Size - UDim2.fromOffset(0, 12)
+			local track = Theme.MakeFrame(row, "QuestProgress", C.navySoft, 4)
+			track.Position = UDim2.new(0, 8, 1, -12)
+			track.Size = UDim2.new(label.Size.X.Scale, -16, 0, 6)
+			if count > 0 then
+				local fill = Theme.MakeFrame(track, "Fill", if count >= quest.target then C.green else C.blue, 4)
+				fill.Size = UDim2.fromScale(count / quest.target, 1)
 			end
 		end
 	elseif opened == "Wheel" then
-		createWheel()
-		buttonRow("Prize wheel · " .. p.spins .. " spins", "Spin", "Spin", nil)
-		buttonRow("Buy a spin", "$80", "Buy", "spin")
+		createWheel(p.spins)
+		LobbyCards.Section(list, "PRIZES & ODDS", C.yellow)
 		for i, prize in Catalog.Prizes do
 			local chance = if p.boosts.lucky then (if i == 4 then 2 else 1) / 6 else 1 / 5
 			addRow(string.format("%d. %s · %.1f%%", i, prize.name, chance * 100))
 		end
 	elseif opened == "Ranks" then
-		for _, key in { "cash", "wins", "bestStreak", "playtime", "floor" } do
-			addRow(BOARD_NAMES[key], if key == ranking then "Selected" else "View", function()
-				ranking = key
-				render()
-			end)
+		local filters = Theme.MakeFrame(list, "RankingFilters", nil, 0)
+		filters.LayoutOrder = #list:GetChildren()
+		filters.Size = UDim2.new(1, -8, 0, 46)
+		local keys = { "cash", "wins", "bestStreak", "playtime", "floor" }
+		for i, key in keys do
+			local filter = Style.Button(
+				filters,
+				key,
+				BOARD_NAMES[key],
+				if key == ranking then "yellow" else "blue",
+				function()
+					ranking = key
+					list.CanvasPosition = Vector2.zero
+					render()
+				end
+			)
+			filter.button.Position = UDim2.new((i - 1) / #keys, 3, 0, 1)
+			filter.button.Size = UDim2.new(1 / #keys, -6, 0, 44)
+			filter.label.TextWrapped = true
 		end
+		LobbyCards.Section(list, "TOP " .. string.upper(BOARD_NAMES[ranking]), C.green)
 		local ranks = state.rankings and state.rankings[ranking] or {}
 		if #ranks == 0 then
 			addRow("Leaderboard is warming up.")
@@ -521,20 +820,32 @@ function render()
 			)
 		end
 	elseif opened == "Vote" then
-		local total = (state.votes[1] or 0) + (state.votes[2] or 0)
-		addRow("Enjoying the game? Give it a thumbs-up on the Anime Card Game page in Roblox.")
-		addRow("Community vote · Choose the next original challenger. Everyone can vote.")
+		local votes = state.votes or {}
+		local total = (votes[1] or 0) + (votes[2] or 0)
+		LobbyCards.Section(list, "PICK THE NEXT CHALLENGER", C.yellow)
 		for i, name in Catalog.VoteOptions do
-			local percentage = if total > 0 then math.floor(100 * (state.votes[i] or 0) / total) else 0
-			buttonRow(name .. " · " .. percentage .. "%", if p.vote == i then "Voted" else "Vote", "Vote", i)
+			local count = votes[i] or 0
+			local percentage = if total > 0 then math.floor(100 * count / total) else 0
+			local selected = p.vote == i
+			LobbyCards.Entry(list, {
+				title = name,
+				detail = string.format("%d%%  ·  %d votes", percentage, count),
+				accent = if selected then C.green else C.blueLight,
+				image = function(parent)
+					return Art.Image(parent, if i == 1 then "ability" else "strength")
+				end,
+				action = if selected then "Voted" else "Vote",
+				onAction = if selected
+					then nil
+					else function()
+						request:FireServer("Vote", i)
+					end,
+			})
 		end
+		addRow("Enjoying the game? Give it a thumbs-up on its Roblox page.")
 	elseif opened == "Feedback" then
 		addRow("Quick poll · Which part should we improve next?")
-		local reduced = me:GetAttribute("ReduceArenaEffects") == true
-		addRow("Party effects", if reduced then "Enable" else "Reduce", function()
-			me:SetAttribute("ReduceArenaEffects", not reduced)
-			render()
-		end)
+		addEffectsSetting()
 		for _, category in { "Balance", "Controls", "Lobby", "Connection" } do
 			buttonRow(category, "Send", "Feedback", category)
 		end
@@ -544,24 +855,30 @@ function render()
 			local status = model:GetAttribute("PublicMatch")
 			if model:IsA("Model") and type(status) == "string" then
 				count += 1
-				addRow(model.Name .. " · " .. status, "Watch", function()
-					opened = nil
-					panel.Visible = false
-					render()
-					local camera = workspace.CurrentCamera
-					if not camera then
-						return
-					end
-					local point = model:GetPivot().Position
-					camera.CameraType = Enum.CameraType.Scriptable
-					camera.CFrame = CFrame.lookAt(point + Vector3.new(12, 9, 12), point)
-					toast("Watching " .. model.Name .. " for 10 seconds")
-					task.delay(10, function()
-						if camera.CameraType == Enum.CameraType.Scriptable then
-							camera.CameraType = Enum.CameraType.Custom
+				LobbyCards.Entry(list, {
+					title = model.Name,
+					detail = status,
+					accent = C.blueLight,
+					action = "Watch",
+					onAction = function()
+						opened = nil
+						panel.Visible = false
+						render()
+						local camera = workspace.CurrentCamera
+						if not camera then
+							return
 						end
-					end)
-				end)
+						local point = model:GetPivot().Position
+						camera.CameraType = Enum.CameraType.Scriptable
+						camera.CFrame = CFrame.lookAt(point + Vector3.new(12, 9, 12), point)
+						toast("Watching " .. model.Name .. " for 10 seconds")
+						task.delay(10, function()
+							if camera.CameraType == Enum.CameraType.Scriptable then
+								camera.CameraType = Enum.CameraType.Custom
+							end
+						end)
+					end,
+				})
 			end
 		end
 		if count == 0 then
@@ -680,14 +997,6 @@ local profileTile = MenuTile.new(rail, {
 	end,
 })
 
--- Offer art per shop item (names, prices and ownership come from LobbyCatalog / the profile).
-local OFFER_ART: { [string]: { art: string, glow: Color3 } } = {
-	starter = { art = "starter", glow = Color3.fromRGB(80, 255, 120) },
-	doubleStreak = { art = "flame", glow = Color3.fromRGB(255, 80, 60) },
-	doubleWins = { art = "trophy", glow = Color3.fromRGB(255, 210, 60) },
-	vip = { art = "crown", glow = Color3.fromRGB(255, 190, 40) },
-	doubleCash = { art = "cash", glow = Color3.fromRGB(80, 255, 120) },
-}
 local FEATURED = { "doubleStreak", "doubleWins", "vip", "doubleCash" }
 local function offerEntry(id: string): OfferSlot.Entry?
 	for _, offer in Catalog.Offers do
@@ -707,6 +1016,7 @@ local function offerEntry(id: string): OfferSlot.Entry?
 	return nil
 end
 local function openOffer(id: string)
+	shopToolsOnly = false
 	focusOffer = id
 	scrollToFocus = true
 	openPage("Shop")
@@ -894,6 +1204,7 @@ for i, entry in { { "Mode", "Mode" }, { "Play Bot", "Bot" }, { "Invite", "Invite
 end
 
 function Lobby.Start()
+	CollectionService:GetInstanceAddedSignal("ArenaBillboard"):Connect(updateBillboard)
 	gui.Parent = me.PlayerGui
 	if pillsGui then
 		pillsGui.Parent = me.PlayerGui
@@ -916,6 +1227,12 @@ function Lobby.Start()
 			dial.Rotation = 0
 			TweenService:Create(dial, TweenInfo.new(1.3, Enum.EasingStyle.Quart), { Rotation = 1080 - angle }):Play()
 			task.delay(1.3, function()
+				if opened == "Wheel" and wheelDial == dial then
+					render()
+					if wheelDial then
+						wheelDial.Rotation = 1080 - angle
+					end
+				end
 				if update.notice then
 					toast(update.notice)
 				end
@@ -965,7 +1282,7 @@ function Lobby.Start()
 			if state.giftAt <= os.time() then
 				render()
 			else
-				countdown.Text = "Free gift in " .. timeLeft(state.giftAt - os.time())
+				countdown.Text = "Ready in " .. timeLeft(state.giftAt - os.time())
 			end
 		elseif opened == "Skins" and countdown and state.refresh then
 			countdown.Text = "Fresh stock in " .. timeLeft(state.refresh - os.time())

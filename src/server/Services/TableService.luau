@@ -14,7 +14,7 @@ local Players = game:GetService("Players")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local MatchService = require(script.Parent.MatchService)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
+local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
 local request = ReplicatedStorage.Remotes.TableAction :: RemoteEvent
 
 local TABLE_TAG = "GameTable"
@@ -23,7 +23,7 @@ local DISTANCE_TOLERANCE = 4
 
 local TableService = {}
 
-local chairAccents: { [Seat]: BasePart } = {}
+local chairAccents: { [Seat]: Model } = {}
 local boards: { [Model]: TextLabel } = {}
 local waitingAt: { [Player]: Model } = {}
 local lastAction: { [Player]: number } = {}
@@ -75,6 +75,10 @@ local function refresh(tableModel: Model)
 	local event = tableModel:GetAttribute("PublicMatch")
 	if label then
 		label.Text = if type(event) == "string" then event else string.format("%s  ·  %d/%d", mode, #seated, count)
+		label.TextColor3 = if type(event) == "string"
+			then Color3.fromHex("FFD21F")
+			elseif #seated > 0 then Color3.fromHex("BDE7FF")
+			else Color3.new(1, 1, 1)
 	end
 	for _, player in seated do
 		waitingAt[player] = tableModel
@@ -116,19 +120,11 @@ local function updateAccent(seat: Seat)
 	chairAccents[seat] = nil
 	local player = getSeatedPlayer(seat)
 	local id = player and player:GetAttribute("ChairSkin")
-	for _, skin in Catalog.Skins do
-		if id == skin.id and id ~= "classic" then
-			local accent = Instance.new("Part")
-			accent.Name = "EquippedChairSkin"
-			accent.Size = Vector3.new(2.15, 2.0, 0.18)
-			accent.CFrame = seat.CFrame * CFrame.new(0, 1.15, 1.12)
-			accent.Anchored, accent.CanCollide, accent.CanTouch, accent.CanQuery = true, false, false, false
-			accent.Color = skin.color
-			accent.Material = Enum.Material.SmoothPlastic
-			accent.Parent = seat
-			chairAccents[seat] = accent
-			break
-		end
+	if type(id) == "string" and id ~= "classic" then
+		local accent = ChairModels.Create(id, seat.CFrame, true)
+		accent.Name = "EquippedChairSkin"
+		accent.Parent = seat
+		chairAccents[seat] = accent
 	end
 end
 
@@ -215,10 +211,27 @@ local function setupSeat(seat: Seat, tableModel: Model)
 		trySit(player, seat)
 	end)
 
+	local skinConnection: RBXScriptConnection? = nil
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 		prompt.Enabled = seat.Occupant == nil
+		if skinConnection then
+			skinConnection:Disconnect()
+			skinConnection = nil
+		end
+		local player = getSeatedPlayer(seat)
+		if player then
+			skinConnection = player:GetAttributeChangedSignal("ChairSkin"):Connect(function()
+				updateAccent(seat)
+			end)
+		end
 		updateAccent(seat)
 		onTableChanged(tableModel)
+	end)
+	seat.Destroying:Connect(function()
+		if skinConnection then
+			skinConnection:Disconnect()
+		end
+		chairAccents[seat] = nil
 	end)
 end
 
@@ -302,18 +315,33 @@ local function setupTable(instance: Instance)
 	billboard.Name = "TableStatus"
 	billboard.Adornee = seats[1]
 	billboard.StudsOffsetWorldSpace = instance:GetPivot().Position - seats[1].Position + Vector3.new(0, 4.3, 0)
-	billboard.Size = UDim2.fromOffset(250, 48)
+	billboard.Size = UDim2.fromOffset(226, 40)
 	billboard.MaxDistance = 35
 	billboard.AlwaysOnTop = true
+	billboard:AddTag("ArenaBillboard")
 	billboard.Parent = instance
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
+	label.Size = UDim2.new(1, -8, 1, -6)
+	label.Position = UDim2.fromOffset(4, 3)
+	label.BackgroundColor3 = Color3.fromHex("0B1640")
+	label.BackgroundTransparency = 0.1
+	label.BorderSizePixel = 0
 	label.TextScaled = true
 	label.Font = Enum.Font.FredokaOne
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0.15
 	label.Parent = billboard
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = label
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = Color3.fromHex("4FA3FF")
+	stroke.Thickness = 2
+	stroke.Parent = label
+	local inset = Instance.new("UIPadding")
+	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	inset.Parent = label
 	boards[instance] = label
 	instance:GetAttributeChangedSignal("SpectatorCards"):Connect(function()
 		showSpectatorCards(instance, billboard)

@@ -129,6 +129,11 @@ local function focus(portal: Model?)
 			portal.PrimaryPart.Position + Vector3.new(0, 4, 0)
 		)
 	camera.CameraType = Enum.CameraType.Scriptable
+	if player:GetAttribute("ReduceArenaEffects") == true then
+		camera.CFrame = target
+		camera.FieldOfView = 53
+		return
+	end
 	cameraTween =
 		TweenService:Create(camera, TweenInfo.new(0.55, Enum.EasingStyle.Quart), { CFrame = target, FieldOfView = 53 })
 	cameraTween:Play()

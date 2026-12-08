@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local Categories = require(ReplicatedStorage.Shared.Categories)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Art = require(script.Parent.Art)
+local ArenaAudio = require(script.Parent.ArenaAudio)
 local CardView = require(script.Parent.CardView)
 local Style = require(script.Parent.Style)
 local Theme = require(script.Parent.Theme)
@@ -89,7 +90,8 @@ local function tween(
 	style: Enum.EasingStyle?,
 	direction: Enum.EasingDirection?
 )
-	local info = TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out)
+	local duration = if Players.LocalPlayer:GetAttribute("ReduceArenaEffects") == true then 0 else seconds
+	local info = TweenInfo.new(duration, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out)
 	local t = TweenService:Create(item, info, props)
 	t:Play()
 	return t
@@ -166,17 +168,22 @@ local function avatar(parent: Instance, userId: number, name: string, portrait: 
 	aspect.Parent = frame
 	local fallback = label(frame, "Initial", Theme.DisplayFont, COLORS.muted, 60)
 	rect(fallback, 0.15, 0.15, 0.7, 0.7)
-	fallback.Text = string.upper(string.sub(name, 1, 1))
+	fallback.Text = if userId <= 0 then "BOT" else string.upper(string.sub(name, 1, 1))
+	if userId <= 0 then
+		frame.BackgroundColor3 = S.purpleDark
+		fallback.TextColor3 = S.white
+		return frame
+	end
 	local image = Instance.new("ImageLabel")
 	image.BackgroundTransparency = 1
 	image.Size = UDim2.fromScale(1, 1)
 	image.Parent = frame
 	Theme.AddCorner(image, 14)
 	task.spawn(function()
-		local ok, content = pcall(function()
+		local ok, content, ready = pcall(function()
 			return Players:GetUserThumbnailAsync(userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
 		end)
-		if ok and image.Parent then
+		if ok and ready and content ~= "" and image.Parent then
 			image.Image = content
 			fallback.Visible = false
 		end
@@ -319,10 +326,10 @@ local function button(parent: Instance, name: string, color: Color3, text: strin
 	Theme.AddStroke(item, 3, COLORS.ink)
 	Theme.AddGradient(item, color:Lerp(COLORS.white, 0.25), color)
 	local main = titleLabel(item, "Label", 30)
-	rect(main, 0.05, 0.08, 0.9, 0.58)
+	rect(main, 0.05, 0.06, 0.9, 0.52)
 	main.Text = text
-	local sub = label(item, "Sub", Enum.Font.GothamBlack, COLORS.ink, 20)
-	rect(sub, 0.05, 0.6, 0.9, 0.36)
+	local sub = label(item, "Sub", Enum.Font.GothamBlack, COLORS.ink, 16)
+	rect(sub, 0.05, 0.62, 0.9, 0.29)
 	item.Parent = parent
 	return item, sub
 end
@@ -445,9 +452,13 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		badge.Size = UDim2.fromScale(0.2, 0.2)
 		badge.Rotation = -8
 		pop(addScale(badge), 1)
-		TweenService:Create(badge, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-			Rotation = 8,
-		}):Play()
+		if Players.LocalPlayer:GetAttribute("ReduceArenaEffects") ~= true then
+			TweenService
+				:Create(badge, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+					Rotation = 8,
+				})
+				:Play()
+		end
 		vs = badge
 
 		local clash = titleLabel(board, "Clash", 40, COLORS.lemon)
@@ -460,6 +471,9 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 
 	local function showClash(index: number, clash: Clash, isCurrent: () -> boolean)
 		local category = Categories[index]
+		if not revealed[index] then
+			ArenaAudio.Play("clash")
+		end
 		revealed[index] = clash
 		local before = { totals[1] / math.max(index - 1, 1), totals[2] / math.max(index - 1, 1) }
 		if index == 1 then
@@ -484,6 +498,9 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		if clashText then
 			clashText.Text = category.name .. "!"
 			pop(addScale(clashText), 1)
+		end
+		if vs and Players.LocalPlayer:GetAttribute("ReduceArenaEffects") ~= true then
+			Style.Pop(vs, 0.82)
 		end
 
 		task.delay(0.8, function()
@@ -618,7 +635,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		end)
 
 		local avgBox = panel(board, "Average", COLORS.ink, 14)
-		rect(avgBox, 0.4, 0.66, 0.2, 0.14)
+		rect(avgBox, 0.4, 0.65, 0.2, 0.13)
 		Theme.AddGradient(avgBox, sideColors(fighter.userId).bottom, COLORS.ink)
 		local avgCaption = label(avgBox, "Caption", Theme.DisplayFont, COLORS.white, 16)
 		rect(avgCaption, 0, 0.04, 1, 0.32)
@@ -652,7 +669,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 
 		-- Bottom: what it means for me, Rematch and Leave
 		local verdict = titleLabel(board, "Verdict", 22, if iWon then COLORS.mint else COLORS.white)
-		rect(verdict, 0.36, 0.8, 0.28, 0.06)
+		rect(verdict, 0.34, 0.19, 0.32, 0.06)
 		verdict.Text = if not winner
 			then "Nobody wins this one"
 			elseif iWon then "You win!"
@@ -668,6 +685,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 			again.Visible = not (tower.complete and tower.saved)
 			sub.Visible = false
 			verdict.Visible = false
+			rect(again:FindFirstChild("Label") :: TextLabel, 0.05, 0.15, 0.9, 0.7)
 		end
 		rect(again, 0.27, 0.87, 0.22, 0.12)
 		again.Activated:Connect(function()
@@ -682,14 +700,12 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		local leaveLabel = leave:FindFirstChild("Label") :: TextLabel
 		rect(leaveLabel, 0.05, 0.15, 0.9, 0.7)
 		leave.Activated:Connect(callbacks.onLeave)
-		if tower then
-			for _, control in { again, leave } do
-				control.AnchorPoint = Vector2.new(0, 1)
-				control.Position = UDim2.fromScale(control.Position.X.Scale, 0.995)
-				local touchSize = Instance.new("UISizeConstraint")
-				touchSize.MinSize = Vector2.new(0, 44)
-				touchSize.Parent = control
-			end
+		for _, control in { again, leave } do
+			control.AnchorPoint = Vector2.new(0, 1)
+			control.Position = UDim2.fromScale(control.Position.X.Scale, 0.995)
+			local touchSize = Instance.new("UISizeConstraint")
+			touchSize.MinSize = Vector2.new(0, 44)
+			touchSize.Parent = control
 		end
 
 		if rematch and not tower then
@@ -707,7 +723,10 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		end)
 
 		if iWon then
-			confetti(root)
+			ArenaAudio.Play("win")
+			if Players.LocalPlayer:GetAttribute("ReduceArenaEffects") ~= true then
+				confetti(root)
+			end
 		end
 	end
 
@@ -746,6 +765,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 	-- The opponent quit mid-match: this player wins by forfeit.
 	local function showForfeit(state: ForfeitState, isCurrent: () -> boolean)
 		board:ClearAllChildren()
+		ArenaAudio.Play("win")
 		rematchButton = nil
 		local me = Players.LocalPlayer
 
@@ -808,7 +828,9 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 				task.wait(0.25)
 			end
 		end)
-		confetti(root)
+		if me:GetAttribute("ReduceArenaEffects") ~= true then
+			confetti(root)
+		end
 	end
 
 	return {

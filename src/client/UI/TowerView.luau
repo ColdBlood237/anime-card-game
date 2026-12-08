@@ -1,10 +1,11 @@
 --!strict
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local Categories = require(ReplicatedStorage.Shared.Categories)
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local Art = require(script.Parent.Art)
+local ArenaAudio = require(script.Parent.ArenaAudio)
 local CardView = require(script.Parent.CardView)
 local Style = require(script.Parent.Style)
 local Theme = require(script.Parent.Theme)
@@ -215,18 +216,22 @@ function TowerView.new(parent: Instance, callbacks: Callbacks)
 	local function showBuild(state: Build)
 		timerThread += 1
 		local stamp = timerThread
+		local previous = latest
 		latest = state
 		middle.Visible, hand.Visible, reroll.button.Visible = true, true, true
 		reroll.label.Text = ("REROLL · %d LEFT"):format(state.rerolls)
-		reroll.button.Active = state.card ~= nil and state.rerolls > 0
+		Style.SetEnabled(reroll, state.card ~= nil and state.rerolls > 0)
 		for _, category in Categories do
 			local slot = slots[category.id]
 			local assigned = state.slots[category.id]
+			if assigned and previous and not previous.slots[category.id] then
+				ArenaAudio.Play("assign")
+			end
 			if slot.graphic then
 				slot.graphic:Destroy()
 				slot.graphic = nil
 			end
-			slot.control.button.Active = assigned == nil and state.card ~= nil
+			Style.SetEnabled(slot.control, assigned == nil and state.card ~= nil)
 			if assigned then
 				local face = squareArt(slot.control.button, assigned)
 				face.AnchorPoint = Vector2.new(0.5, 0)
@@ -246,12 +251,9 @@ function TowerView.new(parent: Instance, callbacks: Callbacks)
 				rect(tier, 0.71, 0.04, 0.25, 0.25)
 				local titleLabel = label(middle, "RolledCard", "YOU ROLLED " .. string.upper(card.name), 22, C.yellow)
 				rect(titleLabel, 0.03, 0.81, 0.94, 0.19)
-				local scale = Instance.new("UIScale")
-				scale.Scale = 0.82
-				scale.Parent = face
-				TweenService
-					:Create(scale, TweenInfo.new(Config.TowerRollRevealSeconds, Enum.EasingStyle.Back), { Scale = 1 })
-					:Play()
+				if Players.LocalPlayer:GetAttribute("ReduceArenaEffects") ~= true then
+					Style.Pop(face, 0.86)
+				end
 			end
 		end
 		if not card then

@@ -15,14 +15,18 @@ LobbyCatalog.Settings = {
 	maxFloor = 100,
 }
 
+function LobbyCatalog.DailyReward(streak: number): number
+	return LobbyCatalog.Settings.dailyCash + 25 * math.clamp(streak - 1, 0, 6)
+end
+
 LobbyCatalog.Skins = {
 	{ id = "classic", name = "Classic", price = 0, color = Color3.fromRGB(102, 71, 48) },
-	{ id = "arcade", name = "Arcade Blue", price = 120, color = Color3.fromRGB(31, 107, 255) },
-	{ id = "lime", name = "Lime Pop", price = 140, color = Color3.fromRGB(61, 220, 74) },
-	{ id = "sun", name = "Sunburst", price = 160, color = Color3.fromRGB(255, 210, 31) },
-	{ id = "grape", name = "Grape Soda", price = 180, color = Color3.fromRGB(139, 92, 246) },
-	{ id = "ruby", name = "Ruby Rush", price = 200, color = Color3.fromRGB(255, 59, 59) },
-	{ id = "frost", name = "Polar Mint", price = 220, color = Color3.fromRGB(150, 252, 240) },
+	{ id = "arcade", name = "Thunder Ronin", price = 120, color = Color3.fromRGB(31, 107, 255) },
+	{ id = "lime", name = "Jade Guardian", price = 140, color = Color3.fromRGB(61, 220, 74) },
+	{ id = "sun", name = "Solar Captain", price = 160, color = Color3.fromRGB(255, 210, 31) },
+	{ id = "grape", name = "Eclipse Mage", price = 180, color = Color3.fromRGB(139, 92, 246) },
+	{ id = "ruby", name = "Ember Sentinel", price = 200, color = Color3.fromRGB(255, 59, 59) },
+	{ id = "frost", name = "Frost Shrine", price = 220, color = Color3.fromRGB(150, 252, 240) },
 }
 
 LobbyCatalog.Titles = {
@@ -33,8 +37,8 @@ LobbyCatalog.Titles = {
 }
 
 LobbyCatalog.Offers = {
-	{ id = "starter", name = "Starter Kit", price = 75, description = "Arcade chair and a wheel spin" },
-	{ id = "duo", name = "Color Clash Bundle", price = 300, description = "Ruby Rush and Grape Soda chairs" },
+	{ id = "starter", name = "Starter Kit", price = 75, description = "Thunder Ronin chair and a wheel spin" },
+	{ id = "duo", name = "Color Clash Bundle", price = 300, description = "Ember Sentinel and Eclipse Mage chairs" },
 	{ id = "doubleCash", name = "2× Cash", price = 100, description = "Double cash on your next win" },
 	{ id = "doubleWins", name = "2× Wins", price = 160, description = "One extra win on your next victory" },
 	{
@@ -43,7 +47,7 @@ LobbyCatalog.Offers = {
 		price = 140,
 		description = "One extra streak point on your next victory",
 	},
-	{ id = "vip", name = "VIP Pass", price = 500, description = "VIP title and Sunburst chair" },
+	{ id = "vip", name = "VIP Pass", price = 500, description = "VIP title and Solar Captain chair" },
 	{ id = "lucky", name = "Lucky Spin Boost", price = 90, description = "Two grand-prize tickets on your next spin" },
 	{ id = "spin", name = "Wheel Spin", price = 80, description = "Earn or buy spins with game cash" },
 }
@@ -52,7 +56,7 @@ LobbyCatalog.Prizes = {
 	{ name = "75 cash", cash = 75 },
 	{ name = "150 cash", cash = 150 },
 	{ name = "Bonus spin", spin = 1 },
-	{ name = "Polar Mint chair", skin = "frost", cash = 250 },
+	{ name = "Frost Shrine chair", skin = "frost", cash = 250 },
 	{ name = "40 cash", cash = 40 },
 }
 

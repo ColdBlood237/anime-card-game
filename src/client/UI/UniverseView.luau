@@ -60,13 +60,13 @@ local function label(parent: Instance, name: string, color: Color3, size: number
 	return Style.Text(parent, name, size, color, if size >= 20 then Style.TitleFont else Style.LabelFont)
 end
 
-local function addTitleArtwork(button: TextButton, index: number)
+local function addTitleArtwork(button: TextButton, index: number, highContrast: boolean)
 	local art = Instance.new("ImageLabel")
 	art.Name = "TitleArtwork"
 	art.BackgroundTransparency = 1
 	art.AnchorPoint = Vector2.new(0.5, 0.5)
 	art.Position = UDim2.fromScale(0.5, 0.42)
-	art.Size = UDim2.fromScale(0.94, 0.73)
+	art.Size = UDim2.fromScale(0.94, if highContrast then 0.83 else 0.76)
 	art.ImageRectOffset = Vector2.new(4 + (index % 3) * 300, 4 + math.floor(index / 3) * 176)
 	art.ImageRectSize = TITLE_RECT_SIZE
 	art.ScaleType = Enum.ScaleType.Stretch
@@ -83,7 +83,7 @@ local function addTitleArtwork(button: TextButton, index: number)
 	local plate = Instance.new("Frame")
 	plate.Name = "LogoPlate"
 	plate.BackgroundColor3 = WHITE
-	plate.BackgroundTransparency = 0.12
+	plate.BackgroundTransparency = if highContrast then 0 else 0.1
 	plate.BorderSizePixel = 0
 	plate.AnchorPoint = Vector2.new(0.5, 0.5)
 	plate.Position = UDim2.fromScale(0.5, 0.4)
@@ -115,7 +115,7 @@ local function createTile(parent: Instance, option: Option, index: number, onVot
 
 	local slot = TITLE_SLOTS[option.id]
 	if slot then
-		addTitleArtwork(b, slot)
+		addTitleArtwork(b, slot, option.id == "anime:Jujutsu Kaisen")
 	end
 	local pick = label(b, "Votes", GOLD, 14)
 	pick.ZIndex = 3
@@ -182,14 +182,14 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 		local short = v.Y < 390
 		local top = if short then 12 else math.clamp(v.Y * 0.095, 26, 64)
 		local titleH = if short then 35 else 56
-		local gridY = top + titleH + 34
+		local gridY = top + titleH + (if short then 17 else 34)
 		rect(title, x - 4, top + 10, width + 8, titleH)
 
-		local columns = if wide then 6 elseif v.X >= 720 then 4 elseif v.X >= 440 then 3 else 2
+		local columns = if wide then 6 elseif v.X >= 600 then 4 elseif v.X >= 440 then 3 else 2
 		local rows = math.ceil(count / columns)
-		local tileH = if short then 64 else math.clamp(width / columns * 0.72, 70, 100)
+		local tileH = if short then 55 else math.clamp(width / columns * 0.72, 70, 100)
 		local canvas = math.max(0, rows * (tileH + GAP) - GAP + 6)
-		local available = math.max(tileH, v.Y - gridY - 78)
+		local available = math.max(tileH, v.Y - gridY - (if short then 55 else 78))
 		local visible = math.min(canvas, available)
 		local bar = if canvas > visible then 5 else 0
 		scroll.ScrollBarThickness = bar
@@ -198,8 +198,8 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 		scroll.CanvasSize = UDim2.fromOffset(0, canvas)
 		rect(scroll, x, gridY, width, visible)
 		local trackW = math.min(width * 0.67, 420)
-		rect(track, (v.X - trackW) / 2, gridY + visible + 9, trackW, 23)
-		rect(footer, x, gridY + visible + 35, width, 27)
+		rect(track, (v.X - trackW) / 2, gridY + visible + 7, trackW, if short then 19 else 23)
+		rect(footer, x, gridY + visible + (if short then 29 else 35), width, if short then 22 else 27)
 
 		local resultW = math.min(width, 580)
 		rect(result, (v.X - resultW) / 2, gridY, resultW, 145)

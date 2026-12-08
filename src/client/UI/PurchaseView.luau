@@ -30,6 +30,7 @@ type Slot = { root: Frame, art: Frame?, question: TextLabel, name: TextLabel, ca
 type Team = {
 	root: Frame,
 	avatar: ImageLabel,
+	bot: TextLabel,
 	name: TextLabel,
 	cash: TextLabel,
 	label: TextLabel,
@@ -51,6 +52,10 @@ local function makeTeam(parent: Frame, name: string, tint: Color3, right: boolea
 	Theme.AddCorner(avatar, 99)
 	Theme.AddStroke(avatar, 3, tint)
 	avatar.Parent = team
+	local bot = label(avatar, "Bot", WHITE, 22)
+	bot.Size = UDim2.fromScale(1, 1)
+	bot.Text = "BOT"
+	bot.Visible = false
 	local who = label(team, "PlayerName", WHITE, 17)
 	local cash = label(team, "Budget", YELLOW, 26)
 	local caption = label(team, "TeamCount", tint, 16)
@@ -73,7 +78,16 @@ local function makeTeam(parent: Frame, name: string, tint: Color3, right: boolea
 		title.Visible = false
 		slots[i] = { root = tile, art = nil, question = question, name = title, cardId = nil }
 	end
-	return { root = team, avatar = avatar, name = who, cash = cash, label = caption, slots = slots, right = right }
+	return {
+		root = team,
+		avatar = avatar,
+		bot = bot,
+		name = who,
+		cash = cash,
+		label = caption,
+		slots = slots,
+		right = right,
+	}
 end
 
 local function renderTeam(team: Team, state: PlayerCards?, owner: string, leaderId: number?)
@@ -87,6 +101,7 @@ local function renderTeam(team: Team, state: PlayerCards?, owner: string, leader
 	team.avatar.Image = if state and state.userId > 0
 		then string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", state.userId)
 		else ""
+	team.bot.Visible = state ~= nil and state.userId < 0
 	for i, slot in team.slots do
 		local card = cards[i]
 		local id = if card then card.id else nil
@@ -111,7 +126,7 @@ local function renderTeam(team: Team, state: PlayerCards?, owner: string, leader
 end
 
 local function rail(team: Team, viewportWidth: number, height: number)
-	local w, y = 193, 26
+	local w, y = 193, 59
 	local align = if team.right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 	rect(team.root, if team.right then viewportWidth - w - 12 else 12, y, w, height - y)
 	rect(team.avatar, if team.right then w - 55 else 0, 0, 53, 53)

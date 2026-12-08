@@ -135,17 +135,39 @@ for _, child in quitButton:GetChildren() do
 end
 
 local toolTray = Style.Panel(gui, "MatchTools", Style.Colors.blue, Style.Colors.navy, 10)
-toolTray.AnchorPoint = Vector2.new(0, 1)
-toolTray.Position = UDim2.new(0, 10, 1, -58)
-toolTray.Size = UDim2.fromOffset(280, 150)
+toolTray.AnchorPoint = Vector2.new(0.5, 0.5)
+toolTray.Position = UDim2.fromScale(0.5, 0.53)
+toolTray.Size = UDim2.new(1, -32, 0, 211)
 toolTray.Visible = false
+toolTray.Active = true
 toolTray.ZIndex = 65
+local trayLimit = Instance.new("UISizeConstraint")
+trayLimit.MaxSize = Vector2.new(388, 211)
+trayLimit.Parent = toolTray
+local trayTitle = Style.Text(toolTray, "Title", 24, Style.Colors.yellow)
+trayTitle.Position = UDim2.fromOffset(10, 5)
+trayTitle.Size = UDim2.new(1, -20, 0, 30)
+trayTitle.Text = "MATCH TOOLS"
+trayTitle.ZIndex = 66
+local trayBackdrop = Instance.new("TextButton")
+trayBackdrop.Name = "CloseToolTray"
+trayBackdrop.Size = UDim2.fromScale(1, 1)
+trayBackdrop.BackgroundColor3 = Style.Colors.navy
+trayBackdrop.BackgroundTransparency = 0.33
+trayBackdrop.Text = ""
+trayBackdrop.Selectable = false
+trayBackdrop.AutoButtonColor = false
+trayBackdrop.Visible = false
+trayBackdrop.ZIndex = 64
+trayBackdrop.Parent = gui
+trayBackdrop.Activated:Connect(function()
+	toolTray.Visible = false
+end)
 local tools = Style.Button(gui, "Tools", "TOOLS", "purple", function()
 	toolTray.Visible = not toolTray.Visible
 end)
 tools.button.Size = UDim2.fromOffset(106, 44)
-tools.button.AnchorPoint = Vector2.new(0, 1)
-tools.button.Position = UDim2.new(0, 10, 1, -8)
+tools.button.Position = UDim2.fromOffset(8, 6)
 tools.button.Visible = false
 tools.button.ZIndex = 60
 for _, child in tools.button:GetChildren() do
@@ -153,6 +175,25 @@ for _, child in tools.button:GetChildren() do
 		child.ZIndex = 61
 	end
 end
+toolTray:GetPropertyChangedSignal("Visible"):Connect(function()
+	trayBackdrop.Visible = toolTray.Visible
+	tools.button.ZIndex = if toolTray.Visible then 67 else 60
+	for _, child in tools.button:GetChildren() do
+		if child:IsA("GuiObject") then
+			child.ZIndex = tools.button.ZIndex + 1
+		end
+	end
+	if toolTray.Visible and player:GetAttribute("ReduceArenaEffects") ~= true then
+		Style.Pop(toolTray, 0.94)
+	end
+end)
+local function layoutToolbar()
+	local compact = gui.AbsoluteSize.X < 780 or gui.AbsoluteSize.Y < 420
+	quitButton.Size = UDim2.fromOffset(if compact then 88 else 116, 44)
+	quitButton.Position = UDim2.new(1, -8, 0, 6)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutToolbar)
+layoutToolbar()
 local toolNote = Style.Text(gui, "ToolNotice", 19, Style.Colors.yellow)
 toolNote.AnchorPoint = Vector2.new(0.5, 1)
 toolNote.Position = UDim2.new(0.5, 0, 1, -60)
@@ -179,8 +220,8 @@ local buy = Style.Button(toolTray, "BuyCredit", "BUY TOOL CREDIT", "yellow", fun
 		showToolNotice(message)
 	end
 end)
-buy.button.Position = UDim2.fromOffset(4, 101)
-buy.button.Size = UDim2.new(1, -8, 0, 44)
+buy.button.Position = UDim2.fromOffset(8, 155)
+buy.button.Size = UDim2.new(1, -16, 0, 48)
 buy.button.ZIndex = 66
 for _, child in buy.button:GetChildren() do
 	if child:IsA("GuiObject") then
@@ -230,8 +271,8 @@ local function showTools(phase: string, used: { [string]: boolean }?)
 					end
 					fire("MatchAction", action, activeCardId)
 				end)
-				control.button.Position = UDim2.new(((i - 1) % 3) / 3, 3, 0, math.floor((i - 1) / 3) * 48 + 3)
-				control.button.Size = UDim2.new(1 / 3, -6, 0, 44)
+				control.button.Position = UDim2.new(((i - 1) % 3) / 3, 6, 0, math.floor((i - 1) / 3) * 53 + 43)
+				control.button.Size = UDim2.new(1 / 3, -12, 0, 46)
 				control.button.ZIndex = 66
 				for _, item in control.button:GetChildren() do
 					if item:IsA("GuiObject") then

@@ -371,7 +371,7 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 	elseif action == "Daily" and p.lastDaily ~= p.day then
 		p.dailyStreak = if p.lastDaily == p.day - 1 then p.dailyStreak + 1 else 1
 		p.lastDaily = p.day
-		p.cash += Settings.dailyCash + 25 * math.min(6, p.dailyStreak - 1)
+		p.cash += Catalog.DailyReward(p.dailyStreak)
 		p.spins += 1
 		message = "Daily cash and spin claimed!"
 	elseif
