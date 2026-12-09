@@ -12,6 +12,7 @@ local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
 local Style = require(script.Parent.Parent.UI.Style)
 local CardView = require(script.Parent.Parent.UI.CardView)
 local MenuTile = require(script.Parent.Parent.UI.MenuTile)
+local DailyRewardsView = require(script.Parent.Parent.UI.DailyRewardsView)
 local OfferSlot = require(script.Parent.Parent.UI.OfferSlot)
 local LobbyCards = require(script.Parent.Parent.UI.LobbyCards)
 local Art = require(script.Parent.Parent.UI.Art)
@@ -175,7 +176,26 @@ local function writeFeedback()
 	end
 end
 
+-- Daily Rewards panel: "Daily" (top-bar pill) opens its DAILY tab, "Free" (left tile)
+-- its PLAYTIME tab. Created below, once openPage exists.
+local dailyView: DailyRewardsView.View? = nil
+
 local function openPage(page: string?)
+	local rewardTab: DailyRewardsView.Tab? = if page == "Daily"
+		then "daily"
+		elseif page == "Free" then "playtime"
+		else nil
+	if rewardTab and dailyView then
+		opened = page
+		panel.Visible = false
+		dailyView.Open(rewardTab, state)
+		render()
+		request:FireServer("Snapshot")
+		return
+	end
+	if dailyView then
+		dailyView.Close()
+	end
 	local entering = page ~= nil and page ~= opened
 	if page ~= "Shop" then
 		focusOffer = nil
@@ -199,6 +219,18 @@ local function openPage(page: string?)
 		request:FireServer("Snapshot")
 	end
 end
+
+dailyView = DailyRewardsView.new(gui, {
+	onClaim = function(action: string)
+		request:FireServer(action) -- the existing "Daily" / "Gift" server actions
+	end,
+	onTab = function(tab: DailyRewardsView.Tab)
+		openPage(if tab == "daily" then "Daily" else "Free")
+	end,
+	onClose = function()
+		openPage(nil)
+	end,
+})
 
 -- Wallet rows (see the comment where `wallet` is declared).
 local function hudText(parent: Instance, name: string, size: number, color: Color3): TextLabel
@@ -427,9 +459,12 @@ function render()
 	if pillsGui then
 		pillsGui.Enabled = gui.Enabled
 	end
-	nav.Visible = not panel.Visible
-	rail.Visible = not panel.Visible
-	wallet.Visible = not panel.Visible and me:GetAttribute("WaitingTable") == nil
+	local rewardsOpen = dailyView ~= nil and dailyView.IsOpen()
+	nav.Visible = not panel.Visible and not rewardsOpen
+	rail.Visible = not panel.Visible and not rewardsOpen
+	-- Hidden behind pages, while waiting at a table, and under the rewards panel (its tabs
+	-- need the bottom of small screens).
+	wallet.Visible = not panel.Visible and not rewardsOpen and me:GetAttribute("WaitingTable") == nil
 	tableButtons.Visible = not panel.Visible and me:GetAttribute("WaitingTable") ~= nil
 	waiting.Text = string.format(
 		"%s · %s/%s",
@@ -1122,6 +1157,9 @@ function Lobby.Start()
 		end
 		render()
 		refreshOffers(false)
+		if dailyView then
+			dailyView.Update(state)
+		end
 		updatePills()
 	end)
 	request:FireServer("Snapshot")

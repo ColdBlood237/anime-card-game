@@ -22,6 +22,7 @@ local ART: { [string]: Vector2 } = {
 	crown = Vector2.new(2, 0),
 	trophy = Vector2.new(0, 1),
 	cash = Vector2.new(1, 1),
+	glow = Vector2.new(2, 1), -- white ray burst; tint with ImageColor3
 }
 local GLOW_CELL = Vector2.new(2, 1)
 
