@@ -37,8 +37,6 @@ local OFFER_ART: { [string]: { art: string, glow: Color3 } } = {
 	doubleWins = { art = "trophy", glow = C.yellow },
 	vip = { art = "crown", glow = C.yellow },
 	doubleCash = { art = "cash", glow = C.green },
-	lucky = { art = "crown", glow = C.purple },
-	spin = { art = "cash", glow = C.blueLight },
 }
 local PAGE_TINT = {
 	Shop = C.yellow,
@@ -49,11 +47,9 @@ local PAGE_TINT = {
 	Daily = C.yellow,
 	Quests = C.green,
 	Free = C.purple,
-	Wheel = C.yellow,
 	Vote = C.yellow,
 	Feedback = C.blueLight,
 	Ranks = C.green,
-	Watch = C.red,
 }
 local gui = Instance.new("ScreenGui")
 gui.Name = "ArenaLobby"
@@ -122,10 +118,8 @@ notice.TextWrapped = true
 local state: { [string]: any } = {}
 local opened: string? = nil
 local ranking = "wins"
-local wheelDial: Frame? = nil
 local countdown: TextLabel? = nil
 local hideArenaSigns: boolean? = nil
-local lastWatchRefresh = 0
 local noticeSeq = 0
 local focusOffer: string? = nil -- offer to highlight (and scroll to) when the Shop opens
 local scrollToFocus = false
@@ -411,59 +405,6 @@ local function showCatalog()
 	end
 end
 
-local function createWheel(spins: number)
-	local row = Style.Panel(list, "Wheel", C.navySoft, C.navy, 10)
-	row.LayoutOrder = #list:GetChildren()
-	row.Size = UDim2.new(1, -9, 0, 164)
-	local diskSize = if gui.AbsoluteSize.X < 480 then 104 else 126
-	local dial = Theme.MakeFrame(row, "Dial", C.navySoft, 80)
-	dial.AnchorPoint = Vector2.new(0.5, 0.5)
-	dial.Position = UDim2.fromScale(0.25, 0.54)
-	dial.Size = UDim2.fromOffset(diskSize, diskSize)
-	Theme.AddStroke(dial, 3, C.yellow)
-	wheelDial = dial
-	for i, prize in Catalog.Prizes do
-		local angle = (i - 1) * 2 * math.pi / #Catalog.Prizes
-		local color = Color3.fromHSV(i / #Catalog.Prizes, 0.74, 0.98)
-		local chip = Theme.MakeFrame(dial, prize.name, color, 12)
-		chip.AnchorPoint = Vector2.new(0.5, 0.5)
-		chip.Position = UDim2.fromScale(0.5 + 0.332 * math.sin(angle), 0.5 - 0.332 * math.cos(angle))
-		chip.Size = UDim2.fromOffset(32, 32)
-		Theme.AddStroke(chip, 2, C.navy)
-		local number = Style.Text(chip, "Number", 15, C.white)
-		number.Size = UDim2.fromScale(1, 1)
-		number.Text = if prize.skin then "CHAIR" elseif prize.spin then "SPIN" else "$" .. tostring(prize.cash)
-		dial:GetPropertyChangedSignal("Rotation"):Connect(function()
-			chip.Rotation = -dial.Rotation
-		end)
-	end
-	local hub = Theme.MakeFrame(dial, "Hub", C.blue, 18)
-	hub.AnchorPoint = Vector2.new(0.5, 0.5)
-	hub.Position = UDim2.fromScale(0.5, 0.5)
-	hub.Size = UDim2.fromOffset(25, 25)
-	Theme.AddStroke(hub, 3, C.yellow)
-	local arrow = Style.Text(row, "Pointer", 21, C.yellow)
-	arrow.AnchorPoint = Vector2.new(0.5, 0)
-	arrow.Position = UDim2.new(0.25, 0, 0.54, -diskSize / 2 - 17)
-	arrow.Size = UDim2.fromOffset(26, 24)
-	arrow.Text = "▼"
-	local balance = Style.Text(row, "SpinBalance", 23, C.yellow)
-	balance.Text = string.format("%d %s", spins, if spins == 1 then "spin" else "spins")
-	balance.Position = UDim2.new(0.51, 0, 0, 11)
-	balance.Size = UDim2.new(0.49, -10, 0, 32)
-	local spin = Style.Button(row, "Spin", "SPIN", "green", function()
-		request:FireServer("Spin")
-	end)
-	spin.button.Position = UDim2.new(0.51, 0, 0, 51)
-	spin.button.Size = UDim2.new(0.49, -10, 0, 44)
-	Style.SetEnabled(spin, spins > 0)
-	local buy = Style.Button(row, "BuySpin", "BUY SPIN · $80", "yellow", function()
-		request:FireServer("Buy", "spin")
-	end)
-	buy.button.Position = UDim2.new(0.51, 0, 0, 107)
-	buy.button.Size = UDim2.new(0.49, -10, 0, 44)
-end
-
 local function updateBillboard(instance: Instance)
 	if instance:IsA("BillboardGui") then
 		instance.Enabled = gui.Enabled
@@ -514,7 +455,6 @@ function render()
 		return
 	end
 	local scroll = list.CanvasPosition
-	wheelDial = nil
 	countdown = nil
 	list:ClearAllChildren()
 	local layout = Instance.new("UIListLayout")
@@ -527,8 +467,6 @@ function render()
 		then "MAILBOX"
 		elseif opened == "Daily" then "DAILY REWARDS"
 		elseif opened == "Ranks" then "LEADERBOARDS"
-		elseif opened == "Watch" then "SPECTATE"
-		elseif opened == "Wheel" then "PRIZE WHEEL"
 		elseif opened == "Shop" and shopToolsOnly then "MATCH TOOLS"
 		else string.upper(opened or "")
 	heading.Size = UDim2.new(1, if opened == "Shop" then -208 else -102, 1, -8)
@@ -718,7 +656,7 @@ function render()
 		local claimed = p.lastDaily == today
 		local streak = if claimed then p.dailyStreak elseif p.lastDaily == today - 1 then p.dailyStreak + 1 else 1
 		LobbyCards.Entry(list, {
-			title = string.format("Day %d  ·  $%d + 1 spin", streak, Catalog.DailyReward(streak)),
+			title = string.format("Day %d  ·  $%d", streak, Catalog.DailyReward(streak)),
 			detail = "Resets at midnight UTC",
 			accent = C.yellow,
 			image = function(parent)
@@ -738,7 +676,7 @@ function render()
 			detail = if state.gift
 				then "Claimed this session"
 				elseif pending then "Ready in " .. timeLeft(state.giftAt - os.time())
-				else "$100 cash and one spin",
+				else "$100 cash",
 			accent = C.yellow,
 			image = function(parent)
 				return MenuTile.Icon(parent, "gift")
@@ -772,13 +710,6 @@ function render()
 				local fill = Theme.MakeFrame(track, "Fill", if count >= quest.target then C.green else C.blue, 4)
 				fill.Size = UDim2.fromScale(count / quest.target, 1)
 			end
-		end
-	elseif opened == "Wheel" then
-		createWheel(p.spins)
-		LobbyCards.Section(list, "PRIZES & ODDS", C.yellow)
-		for i, prize in Catalog.Prizes do
-			local chance = if p.boosts.lucky then (if i == 4 then 2 else 1) / 6 else 1 / 5
-			addRow(string.format("%d. %s · %.1f%%", i, prize.name, chance * 100))
 		end
 	elseif opened == "Ranks" then
 		local filters = Theme.MakeFrame(list, "RankingFilters", nil, 0)
@@ -848,41 +779,6 @@ function render()
 		addEffectsSetting()
 		for _, category in { "Balance", "Controls", "Lobby", "Connection" } do
 			buttonRow(category, "Send", "Feedback", category)
-		end
-	elseif opened == "Watch" then
-		local count = 0
-		for _, model in CollectionService:GetTagged("GameTable") do
-			local status = model:GetAttribute("PublicMatch")
-			if model:IsA("Model") and type(status) == "string" then
-				count += 1
-				LobbyCards.Entry(list, {
-					title = model.Name,
-					detail = status,
-					accent = C.blueLight,
-					action = "Watch",
-					onAction = function()
-						opened = nil
-						panel.Visible = false
-						render()
-						local camera = workspace.CurrentCamera
-						if not camera then
-							return
-						end
-						local point = model:GetPivot().Position
-						camera.CameraType = Enum.CameraType.Scriptable
-						camera.CFrame = CFrame.lookAt(point + Vector3.new(12, 9, 12), point)
-						toast("Watching " .. model.Name .. " for 10 seconds")
-						task.delay(10, function()
-							if camera.CameraType == Enum.CameraType.Scriptable then
-								camera.CameraType = Enum.CameraType.Custom
-							end
-						end)
-					end,
-				})
-			end
-		end
-		if count == 0 then
-			addRow("No matches to watch yet.")
 		end
 	end
 	list.CanvasPosition = scroll
@@ -1221,24 +1117,6 @@ function Lobby.Start()
 		if update.openPage then
 			openPage(update.openPage)
 		end
-		if update.wheelIndex and opened == "Wheel" and wheelDial then
-			local dial = wheelDial
-			local angle = (update.wheelIndex - 1) * 360 / #Catalog.Prizes
-			dial.Rotation = 0
-			TweenService:Create(dial, TweenInfo.new(1.3, Enum.EasingStyle.Quart), { Rotation = 1080 - angle }):Play()
-			task.delay(1.3, function()
-				if opened == "Wheel" and wheelDial == dial then
-					render()
-					if wheelDial then
-						wheelDial.Rotation = 1080 - angle
-					end
-				end
-				if update.notice then
-					toast(update.notice)
-				end
-			end)
-			return
-		end
 		if update.notice then
 			toast(update.notice)
 		end
@@ -1275,10 +1153,7 @@ function Lobby.Start()
 			menuTiles.Titles.SetBadge(titles)
 			updatePills()
 		end
-		if opened == "Watch" and os.clock() >= lastWatchRefresh + 4 then
-			lastWatchRefresh = os.clock()
-			render()
-		elseif opened == "Free" and countdown and state.giftAt then
+		if opened == "Free" and countdown and state.giftAt then
 			if state.giftAt <= os.time() then
 				render()
 			else

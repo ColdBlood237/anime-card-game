@@ -16,7 +16,6 @@ local studio = RunService:IsStudio()
 local store = DataStoreService:GetDataStore("PlayerProgressV1")
 local session = HttpService:GenerateGUID(false)
 local LEASE = 240
-local rng = Random.new()
 
 type Flags = { [string]: boolean }
 type TowerProgress = { floor: number, earned: number, skips: number, receipts: Flags, operation: string }
@@ -29,7 +28,7 @@ type Profile = {
 	floor: number,
 	tower: TowerProgress,
 	playtime: number,
-	spins: number,
+	spins: number, -- Preserve saved balances while the wheel is unavailable.
 	skins: Flags,
 	offers: Flags,
 	boosts: Flags,
@@ -323,12 +322,9 @@ local function buy(profile: Profile, id: string): string
 		return "You already have this."
 	end
 	profile.cash -= offer.price
-	if id == "spin" then
-		profile.spins += 1
-	elseif id == "starter" then
+	if id == "starter" then
 		profile.offers[id] = true
 		profile.skins.arcade = true
-		profile.spins += 1
 	elseif id == "duo" then
 		profile.offers[id] = true
 		profile.skins.ruby = true
@@ -356,7 +352,6 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 	rollDay(p)
 	rollWeek()
 	local message: string? = nil
-	local wheelIndex: number? = nil
 	local id = if type(argument) == "string" then argument else ""
 	if action == "Snapshot" then
 		updateTime(record)
@@ -372,8 +367,7 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 		p.dailyStreak = if p.lastDaily == p.day - 1 then p.dailyStreak + 1 else 1
 		p.lastDaily = p.day
 		p.cash += Catalog.DailyReward(p.dailyStreak)
-		p.spins += 1
-		message = "Daily cash and spin claimed!"
+		message = "Daily cash claimed!"
 	elseif
 		action == "Gift"
 		and not record.gift
@@ -382,22 +376,7 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 		record.gift = true
 		p.lastGift = os.time()
 		p.cash += 100
-		p.spins += 1
 		message = "Free gift claimed!"
-	elseif action == "Spin" and p.spins > 0 then
-		p.spins -= 1
-		wheelIndex = rng:NextInteger(1, #Catalog.Prizes + (if p.boosts.lucky then 1 else 0))
-		if wheelIndex > #Catalog.Prizes then
-			wheelIndex = 4
-		end
-		p.boosts.lucky = nil
-		local prize = Catalog.Prizes[wheelIndex]
-		p.cash += if prize.skin and not p.skins[prize.skin] then 0 else (prize.cash or 0)
-		p.spins += prize.spin or 0
-		if prize.skin then
-			p.skins[prize.skin] = true
-		end
-		message = "Wheel prize: " .. prize.name
 	elseif action == "Quest" then
 		local quest = getItem(Catalog.Quests, id)
 		if quest and not p.claims[id] and (p.quests[id] or 0) >= quest.target then
@@ -421,10 +400,7 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 		end
 		message = "Feedback recorded for this server."
 	end
-	send(player, record, if wheelIndex then nil else message)
-	if wheelIndex then
-		updated:FireClient(player, { wheelIndex = wheelIndex, notice = message })
-	end
+	send(player, record, message)
 end
 
 function Progression.RecordMatch(player: Player, won: boolean?, bought: number, mode: string)

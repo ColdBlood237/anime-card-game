@@ -37,7 +37,7 @@ LobbyCatalog.Titles = {
 }
 
 LobbyCatalog.Offers = {
-	{ id = "starter", name = "Starter Kit", price = 75, description = "Thunder Ronin chair and a wheel spin" },
+	{ id = "starter", name = "Starter Kit", price = 75, description = "Thunder Ronin chair" },
 	{ id = "duo", name = "Color Clash Bundle", price = 300, description = "Ember Sentinel and Eclipse Mage chairs" },
 	{ id = "doubleCash", name = "2× Cash", price = 100, description = "Double cash on your next win" },
 	{ id = "doubleWins", name = "2× Wins", price = 160, description = "One extra win on your next victory" },
@@ -48,16 +48,6 @@ LobbyCatalog.Offers = {
 		description = "One extra streak point on your next victory",
 	},
 	{ id = "vip", name = "VIP Pass", price = 500, description = "VIP title and Solar Captain chair" },
-	{ id = "lucky", name = "Lucky Spin Boost", price = 90, description = "Two grand-prize tickets on your next spin" },
-	{ id = "spin", name = "Wheel Spin", price = 80, description = "Earn or buy spins with game cash" },
-}
-
-LobbyCatalog.Prizes = {
-	{ name = "75 cash", cash = 75 },
-	{ name = "150 cash", cash = 150 },
-	{ name = "Bonus spin", spin = 1 },
-	{ name = "Frost Shrine chair", skin = "frost", cash = 250 },
-	{ name = "40 cash", cash = 40 },
 }
 
 LobbyCatalog.Quests = {

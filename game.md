@@ -116,7 +116,7 @@ Studio): the match screens don't fit an upright phone.
 
 ## The hub
 
-- A **casino-style** lobby with **tables**.
+- A lobby with card-draft tables.
 - A player sits at a table to wait for opponent(s); when the table is full, the match
   starts for the players seated there.
 - How tables are built (in Studio, `Workspace.Casino["Card Tables"]`): each table is a
@@ -129,28 +129,29 @@ Studio): the match screens don't fit an upright phone.
 
 Only this, from start to finish:
 
-- Walk around the casino hub, sit at a table, get matched with **one** opponent.
+- Walk around the lobby, sit at a table, get matched with **one** opponent.
 - Play a full **1v1** match: universe vote, auction, placement, battle, winner shown.
 - Return to the hub afterwards.
 
 ## Lobby and progression
 
 - The HUD opens the card index, player profile, reward claims, quests, title locker,
-  skins, bundles, wheel, rankings, community vote, feedback and live tables. The
-  index exposes portraits, names, series and tiers. Base stats remain on the server.
+  skins and bundles. Rankings, the community vote and feedback have no HUD buttons:
+  players use their stands on the map. There is no spectate page and no lobby confetti
+  button (dropped 2026-12-09); people walking by a table see its progress on the table's
+  sign. The index exposes portraits, names, series and tiers. Base stats remain on the server.
 - Players earn **cash** from completed matches and quests. Cash is separate from the
   auction budget. Friends in the same server increase match cash rewards. The shop
-  uses in-game cash for chair skins, bundles, one-win boosts, VIP cosmetics and spins.
+  uses in-game cash for chair skins, bundles, one-win boosts, and VIP cosmetics.
   Stock rotates every 15 minutes. Equipped chair colors are temporary art.
-- Players can claim a UTC daily reward and a timed session gift. The wheel's five
-  outcomes are equally likely before a purchased lucky-spin boost. Community votes are counted per live server with one
-  vote per player per week. Quick feedback polls are recorded for the current server.
+- Players can claim a UTC daily reward and a timed session gift. Community votes are
+  counted per live server with one vote per player per week. Quick feedback polls are recorded for the current server.
   The walk-up mailbox and its HUD shortcut open Roblox's written feedback form for
   suggestions and bug reports. Responses go to Creator Dashboard → Audience → Feedback.
 - Profiles and the top cash, wins, streak, playtime and tower-floor rankings persist
   in live servers. Studio uses isolated in-memory profiles; persistence requires a
   separate published test place to verify.
-- Runtime lobby signs mark the shops, prize wheel, rewards, vote, feedback and
+- Runtime lobby signs mark the shops, rewards, vote, feedback and
   leaderboard stands. An optional `ArenaLobbyAnchor` part relocates the stands together.
   Nearby spectators see public match progress and acquired or assigned portraits only.
 - **Duel** is 1v1. **Practice** adds an auction bot and pays no progression rewards.
@@ -228,15 +229,14 @@ Decided 2026-12-07 (from reference screenshots): restyle what exists first (matc
 screens + a basic HUD); shop, skins, leaderboards etc. are later features, built
 directly in this style.
 
-The expanded casino in Team Create has a dedicated ranking promenade, a chair
+The expanded lobby in Team Create has a dedicated ranking promenade, a chair
 showroom, and a separate alcove for the Prism Gate. The showroom shares six
 original anime-inspired chairs with the Skins shop. Their source is
 `assets/ui/casino-chairs.blend`, and `src/shared/ChairBlueprints.json` holds
 the Roblox preview and equipped-chair geometry. The chair names are cosmetic,
 so existing ownership, prices and stock rotation still use the same IDs.
 The leaderboards display live cash, wins, streak, playtime and Tower progress.
-The Prism Prize Wheel lists its five rewards in the lobby and on the animated
-shop dial. The concourse has displays for the Bundle Boutique, Playtime Gift
+The concourse has displays for the Bundle Boutique, Playtime Gift
 and Challenger Vote, each using its existing interaction prompt.
 
 The lobby uses color-coded panels, illustrated offer and reward cards, and an

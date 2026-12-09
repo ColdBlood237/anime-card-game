@@ -434,7 +434,7 @@ function MatchController.Start()
 			else Color3.fromRGB(165, 88, 247)
 		local backdrop = Theme.MakeFrame(overlay, "PartyEffect", tint, 0)
 		backdrop.Size = UDim2.fromScale(1, 1)
-		backdrop.BackgroundTransparency = if action == "Confetti" then 1 else 0.78
+		backdrop.BackgroundTransparency = 0.78
 		local expires = TweenInfo.new(0.65)
 		for index = 1, 18 do
 			local fleck = Theme.MakeFrame(backdrop, "Spark", if index % 2 == 0 then Style.Colors.yellow else tint, 5)

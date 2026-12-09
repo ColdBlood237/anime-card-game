@@ -15,7 +15,6 @@ local LobbyWorld = {}
 local PANELS = {
 	{ "Skins", "CHAIR SHOWROOM", -31, -15 },
 	{ "Shop", "EXCLUSIVES & BUNDLES", -26, 13 },
-	{ "Wheel", "PRIZE WHEEL", 28, -15 },
 	{ "Free", "FREE GIFT", 28, 12 },
 	{ "Vote", "SUPPORT & VOTE", -17, -23 },
 	{ "Feedback", "MAILBOX", 0, -23 },
@@ -300,32 +299,7 @@ function LobbyWorld.Start()
 				end
 			end
 		end)
-		if page == "Wheel" then
-			makeSign(folder, "GrandPrize", pos + Vector3.new(4, 0, -2), 140, 42, "GRAND PRIZE\nFROST SHRINE CHAIR")
-			if art and art:FindFirstChild("Prism Prize Wheel") then
-				continue
-			end
-			local center = pos + Vector3.new(0, 3.6, -2)
-			local dial = Instance.new("Part")
-			dial.Name = "PrizeWheel"
-			dial.Shape = Enum.PartType.Cylinder
-			dial.Size = Vector3.new(0.45, 5.2, 5.2)
-			dial.CFrame = CFrame.new(center) * CFrame.Angles(0, math.pi / 2, 0)
-			dial.Color = Color3.fromRGB(11, 22, 64)
-			dial.Anchored, dial.CanCollide = true, false
-			dial.Parent = folder
-			for i = 1, #Catalog.Prizes do
-				local angle = i * 2 * math.pi / #Catalog.Prizes
-				local marker = Instance.new("Part")
-				marker.Name = Catalog.Prizes[i].name
-				marker.Shape = Enum.PartType.Ball
-				marker.Size = Vector3.new(0.66, 0.66, 0.66)
-				marker.Position = center + Vector3.new(math.sin(angle) * 2, math.cos(angle) * 2, -0.31)
-				marker.Color = Color3.fromHSV(i / #Catalog.Prizes, 0.78, 0.95)
-				marker.Anchored, marker.CanCollide = true, false
-				marker.Parent = dial
-			end
-		elseif page == "Skins" and not gallery then
+		if page == "Skins" and not gallery then
 			for i = 2, #Catalog.Skins do
 				local skin = Catalog.Skins[i]
 				local pivot = CFrame.new(pos + Vector3.new((i - 4.5) * 2.7, 1.8, -3))

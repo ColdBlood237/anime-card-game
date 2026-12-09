@@ -661,20 +661,6 @@ local function onAction(player: Player, action: unknown, activeCardId: unknown)
 		return
 	end
 	local match = matchByPlayer[player]
-	if action == "Confetti" and not match then
-		if
-			not player:GetAttribute("NextLobbyBurst")
-			or workspace:GetServerTimeNow() >= (player:GetAttribute("NextLobbyBurst") :: number)
-		then
-			player:SetAttribute("NextLobbyBurst", workspace:GetServerTimeNow() + 30)
-			for _, other in Players:GetPlayers() do
-				if not matchByPlayer[other] then
-					MatchEffect:FireClient(other, action)
-				end
-			end
-		end
-		return
-	end
 	if not match or match.ended then
 		return
 	end
