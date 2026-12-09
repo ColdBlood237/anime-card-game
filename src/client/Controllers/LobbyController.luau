@@ -18,6 +18,7 @@ local Art = require(script.Parent.Parent.UI.Art)
 local ArenaAudio = require(script.Parent.Parent.UI.ArenaAudio)
 local PlusButton = require(script.Parent.Parent.UI.PlusButton)
 local TopPill = require(script.Parent.Parent.UI.TopPill)
+local TableWaitView = require(script.Parent.Parent.UI.TableWaitView)
 local Config = require(ReplicatedStorage.Shared.Config)
 local ToolCheckout = require(script.Parent.Parent.UI.ToolCheckout)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -124,12 +125,84 @@ local noticeSeq = 0
 local focusOffer: string? = nil -- offer to highlight (and scroll to) when the Shop opens
 local scrollToFocus = false
 local shopToolsOnly = false
-local tableButtons = Theme.MakeFrame(gui, "Waiting", nil, 0)
-tableButtons.AnchorPoint = Vector2.new(0.5, 1)
-tableButtons.Position = UDim2.fromScale(0.55, 0.88)
-tableButtons.Size = UDim2.new(0.76, 0, 0, 106)
-local waiting = Style.Text(tableButtons, "Mode", 23, C.yellow)
-waiting.Size = UDim2.new(1, 0, 0, 48)
+-- Seated-and-waiting controls (TableWaitView); created once invite() exists.
+local tableWait: TableWaitView.View
+local wasSeatedWaiting = false
+
+-- While seated and waiting, the camera orbits the tabletop centre instead of the head
+-- (like the reference: the table stays centred while the player drags the camera around
+-- it), so the avatar, the table and its floating HUD sit above the controls. On sitting it
+-- starts across the table, looking back at the player. Restored on standing up or when the
+-- match starts.
+local CAMERA_DISTANCE = 12
+local CAMERA_PITCH = math.rad(22)
+-- Diagonally across the table, so the avatar sits to the left of the floating labels
+-- instead of behind them (as in the reference).
+local CAMERA_YAW = math.rad(-35)
+local cameraOffsetSet = false
+
+local function releaseTableCamera()
+	if not cameraOffsetSet then
+		return
+	end
+	cameraOffsetSet = false
+	local humanoid = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.CameraOffset = Vector3.zero
+	end
+end
+
+local function frameTableNow(tableName: string)
+	local folder = workspace:FindFirstChild("Casino")
+	local tables = folder and folder:FindFirstChild("Card Tables")
+	local model = tables and tables:FindFirstChild(tableName)
+	local board = model and model:FindFirstChild("TableStatus")
+	local anchor = board and board:IsA("BillboardGui") and board.Adornee
+	local character = me.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not (anchor and anchor:IsA("Attachment") and root and root:IsA("BasePart") and humanoid) then
+		return
+	end
+	-- Aim at a point just above the tabletop centre (the HUD's own anchor).
+	local focus = anchor.WorldPosition + Vector3.new(0, 0.6, 0)
+	local head = root.Position + Vector3.new(0, 1.5, 0) -- where the default camera aims
+	humanoid.CameraOffset = root.CFrame:VectorToObjectSpace(focus - head)
+	cameraOffsetSet = true
+	local away = Vector3.new(focus.X - root.Position.X, 0, focus.Z - root.Position.Z)
+	if away.Magnitude < 0.1 then
+		return
+	end
+	local across = CFrame.Angles(0, CAMERA_YAW, 0):VectorToWorldSpace(away.Unit)
+	local from = focus
+		+ across * CAMERA_DISTANCE * math.cos(CAMERA_PITCH)
+		+ Vector3.new(0, CAMERA_DISTANCE * math.sin(CAMERA_PITCH), 0)
+	-- The default camera keeps its own zoom: pin it to this distance for a moment.
+	local minZoom, maxZoom = me.CameraMinZoomDistance, me.CameraMaxZoomDistance
+	me.CameraMinZoomDistance = math.min(CAMERA_DISTANCE, maxZoom)
+	me.CameraMaxZoomDistance = math.max(CAMERA_DISTANCE, minZoom)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(from, focus)
+	task.delay(0.1, function() -- after the camera has applied the pinned distance
+		me.CameraMinZoomDistance = minZoom
+		me.CameraMaxZoomDistance = maxZoom
+	end)
+end
+
+-- The waiting attributes arrive as the seat is taken; the sit weld moves and turns the
+-- character a moment later, so frame once the character is actually in the seat.
+local function frameTable(tableName: string)
+	task.spawn(function()
+		local humanoid = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+		local deadline = os.clock() + 1.5
+		while humanoid and not humanoid.SeatPart and os.clock() < deadline do
+			task.wait()
+		end
+		task.wait(0.1)
+		if me:GetAttribute("WaitingTable") == tableName and humanoid and humanoid.SeatPart then
+			frameTableNow(tableName)
+		end
+	end)
+end
 local render: () -> ()
 local pillsGui: ScreenGui? = nil
 local rail: Frame
@@ -427,16 +500,27 @@ function render()
 	if pillsGui then
 		pillsGui.Enabled = gui.Enabled
 	end
-	nav.Visible = not panel.Visible
-	rail.Visible = not panel.Visible
-	wallet.Visible = not panel.Visible and me:GetAttribute("WaitingTable") == nil
-	tableButtons.Visible = not panel.Visible and me:GetAttribute("WaitingTable") ~= nil
-	waiting.Text = string.format(
-		"%s · %s/%s",
-		me:GetAttribute("WaitingMode") or "Duel",
-		me:GetAttribute("TableOccupancy") or 0,
-		me:GetAttribute("TableSeats") or 2
-	)
+	-- Seated at a waiting table: the screen clears for the table controls, like the
+	-- reference (the side tiles, offers and wallet come back when the player stands up).
+	local seatedWaiting = me:GetAttribute("WaitingTable") ~= nil
+	local framing = seatedWaiting and gui.Enabled
+	if framing and not wasSeatedWaiting then
+		frameTable(me:GetAttribute("WaitingTable") :: string)
+	elseif not framing then
+		releaseTableCamera()
+	end
+	wasSeatedWaiting = framing
+	nav.Visible = not panel.Visible and not seatedWaiting
+	rail.Visible = not panel.Visible and not seatedWaiting
+	wallet.Visible = not panel.Visible and not seatedWaiting
+	-- Server rules (TableService.onAction): mode changes and bot practice only work for a
+	-- player alone at a two-seat table.
+	local alone = me:GetAttribute("TableOccupancy") == 1 and me:GetAttribute("TableSeats") == 2
+	tableWait.Set({
+		visible = not panel.Visible and seatedWaiting,
+		canChangeMode = alone,
+		canPractice = alone,
+	})
 
 	if not panel.Visible then
 		list:ClearAllChildren()
@@ -1077,27 +1161,18 @@ local function updatePills()
 	questsPill.SetBadge(ready)
 end
 
-for i, entry in { { "Mode", "Mode" }, { "Play Bot", "Bot" }, { "Invite", "Invite" }, { "Leave", "Leave" } } do
-	local item = Style.Button(
-		tableButtons,
-		entry[2],
-		entry[1],
-		if entry[2] == "Leave" then "red" else "blue",
-		function()
-			if entry[2] == "Invite" then
-				invite()
-			elseif entry[2] == "Leave" then
-				(remotes.LeaveTable :: RemoteEvent):FireServer()
-			elseif entry[2] == "Bot" and me:GetAttribute("TableSeats") ~= 2 then
-				toast("Use a two-seat table to play a bot.")
-			else
-				tableRequest:FireServer(entry[2])
-			end
-		end
-	)
-	item.button.Position = UDim2.new((i - 1) * 0.25, 2, 0, 48)
-	item.button.Size = UDim2.new(0.25, -4, 0, 44)
-end
+tableWait = TableWaitView.new(gui, {
+	onMode = function()
+		tableRequest:FireServer("Mode") -- cycles Duel / Practice on the server
+	end,
+	onInvite = invite,
+	onLeave = function()
+		(remotes.LeaveTable :: RemoteEvent):FireServer()
+	end,
+	onPractice = function()
+		tableRequest:FireServer("Bot") -- solo practice against the bot
+	end,
+})
 
 function Lobby.Start()
 	CollectionService:GetInstanceAddedSignal("ArenaBillboard"):Connect(updateBillboard)
@@ -1107,7 +1182,9 @@ function Lobby.Start()
 	end
 	local matchGui = me.PlayerGui:WaitForChild("MatchUI")
 	matchGui:GetPropertyChangedSignal("Enabled"):Connect(render)
-	for _, name in { "WaitingTable", "WaitingMode", "TableOccupancy", "InCardMatch", "InTower", "MatchToolCredits" } do
+	for _, name in
+		{ "WaitingTable", "WaitingMode", "TableOccupancy", "TableSeats", "InCardMatch", "InTower", "MatchToolCredits" }
+	do
 		me:GetAttributeChangedSignal(name):Connect(render)
 	end
 	(remotes.LobbyUpdated :: RemoteEvent).OnClientEvent:Connect(function(update)
