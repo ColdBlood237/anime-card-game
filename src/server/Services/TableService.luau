@@ -15,16 +15,25 @@ local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local MatchService = require(script.Parent.MatchService)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
+local LobbyCatalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local request = ReplicatedStorage.Remotes.TableAction :: RemoteEvent
 
 local TABLE_TAG = "GameTable"
+-- Mostly world-sized (studs) so a near table's HUD is big and a far one small, like the
+-- reference, plus a pixel part so far tables stay readable on small screens.
+local HUD_SIZE = UDim2.new(4.4, 70, 2.3, 36)
+local HUD_HEIGHT = 2.6 -- studs above the tabletop surface to the middle of the stack
+local LIVE_HEIGHT = 40
 -- Extra studs allowed on top of the prompt distance, for movement during network lag.
 local DISTANCE_TOLERANCE = 4
 
 local TableService = {}
 
 local chairAccents: { [Seat]: Model } = {}
-local boards: { [Model]: TextLabel } = {}
+-- The floating HUD over each table: an idle stack (mode, seats, win reward) while the
+-- table waits for players, and the live match line while a match runs.
+type Board = { idle: Frame, mode: TextLabel, seats: TextLabel, reward: TextLabel, live: TextLabel }
+local boards: { [Model]: Board } = {}
 local waitingAt: { [Player]: Model } = {}
 local lastAction: { [Player]: number } = {}
 
@@ -71,14 +80,18 @@ local function refresh(tableModel: Model)
 	local seated = TableService.GetSeatedPlayers(tableModel)
 	local mode = tableModel:GetAttribute("Mode") or "Duel"
 	local count = #getSeats(tableModel)
-	local label = boards[tableModel]
-	local event = tableModel:GetAttribute("PublicMatch")
-	if label then
-		label.Text = if type(event) == "string" then event else string.format("%s  ·  %d/%d", mode, #seated, count)
-		label.TextColor3 = if type(event) == "string"
-			then Color3.fromHex("FFD21F")
-			elseif #seated > 0 then Color3.fromHex("BDE7FF")
-			else Color3.new(1, 1, 1)
+	local board = boards[tableModel]
+	local event = tableModel:GetAttribute("PublicMatch") -- set by MatchService while a match runs
+	if board then
+		local inMatch = type(event) == "string"
+		board.idle.Visible = not inMatch
+		board.live.Visible = inMatch
+		board.live.Text = if inMatch then event :: string else ""
+		board.mode.Text = (mode :: string) .. " Mode"
+		board.seats.Text = string.format("%d/%d", #seated, count)
+		-- Practice pays nothing (ProgressionService.RecordMatch); the others pay the win cash.
+		board.reward.Visible = mode ~= "Practice"
+		board.reward.Text = "$" .. LobbyCatalog.Settings.winCash
 	end
 	for _, player in seated do
 		waitingAt[player] = tableModel
@@ -247,7 +260,7 @@ local function showSpectatorCards(model: Model, parent: BillboardGui)
 	local data = HttpService:JSONDecode(raw)
 	local frame = Instance.new("Frame")
 	frame.Name = "Roster"
-	frame.Position = UDim2.new(0, 0, 1, 1)
+	frame.Position = UDim2.fromOffset(0, LIVE_HEIGHT + 2) -- under the live match line
 	frame.Size = UDim2.new(1, 0, 0, #data * 22)
 	frame.BackgroundTransparency = 1
 	frame.Parent = parent
@@ -279,6 +292,134 @@ local function showSpectatorCards(model: Model, parent: BillboardGui)
 			portrait.Parent = frame
 		end
 	end
+end
+
+-- Where the HUD hangs: an Attachment at the centre of the tabletop's top surface. A
+-- designer can place one named "HudCenter" anywhere in the model; otherwise it is worked
+-- out from the tabletop parts (or, failing that, the widest non-seat part), so an
+-- off-centre pivot, the chairs or decorations can't pull the HUD sideways.
+local function tableCenter(model: Model): Attachment
+	local placed = model:FindFirstChild("HudCenter", true)
+	if placed and placed:IsA("Attachment") then
+		return placed
+	end
+	local top: { BasePart } = {}
+	local widest: BasePart? = nil
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and not part:IsA("Seat") then
+			if string.find(string.lower(part.Name), "tabletop", 1, true) then
+				table.insert(top, part)
+			end
+			local area = part.Size.X * part.Size.Z
+			if
+				not string.find(string.lower(part.Name), "chair", 1, true)
+				and (not widest or area > widest.Size.X * widest.Size.Z)
+			then
+				widest = part
+			end
+		end
+	end
+	if #top == 0 and widest then
+		top = { widest }
+	end
+	assert(#top > 0, `{model:GetFullName()} has no parts to place its HUD on`)
+	-- Bounds of the tabletop in its own orientation (works for any table rotation).
+	local frame = top[1].CFrame.Rotation
+	local low = Vector3.new(math.huge, math.huge, math.huge)
+	local high = -low
+	for _, part in top do
+		local half = part.Size / 2
+		for _, sx in { -1, 1 } do
+			for _, sy in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					local corner = part.CFrame:PointToWorldSpace(half * Vector3.new(sx, sy, sz))
+					local here = frame:PointToObjectSpace(corner)
+					low = low:Min(here)
+					high = high:Max(here)
+				end
+			end
+		end
+	end
+	local middle = (low + high) / 2
+	local centre = frame:PointToWorldSpace(middle)
+	local surface = -math.huge
+	for _, part in top do -- the top face, in world height
+		surface = math.max(surface, part.Position.Y + part.Size.Y / 2)
+	end
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "HudCenter"
+	attachment.Parent = top[1]
+	attachment.WorldPosition = Vector3.new(centre.X, surface, centre.Z)
+	return attachment
+end
+
+-- Text with a thick dark outline (like the reference's floating table labels).
+local function hudText(
+	parent: Instance,
+	name: string,
+	y: number,
+	height: number,
+	color: Color3,
+	outlineThickness: number
+): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.AnchorPoint = Vector2.new(0.5, 0)
+	label.Position = UDim2.fromScale(0.5, y)
+	label.Size = UDim2.fromScale(1, height)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = color
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	local outline = Instance.new("UIStroke")
+	outline.Color = Color3.fromHex("0B1640")
+	outline.Thickness = outlineThickness
+	outline.LineJoinMode = Enum.LineJoinMode.Round
+	outline.Parent = label
+	label.Parent = parent
+	return label
+end
+
+local function buildBoard(billboard: BillboardGui): Board
+	-- Idle stack: mode (small), seats (oversized), reward (green). No background.
+	local idle = Instance.new("Frame")
+	idle.Name = "Idle"
+	idle.BackgroundTransparency = 1
+	idle.Size = UDim2.fromScale(1, 1)
+	idle.Parent = billboard
+	-- Lines share one centre axis and overlap slightly for tight spacing (fractions of
+	-- the billboard height).
+	local mode = hudText(idle, "Mode", 0, 0.22, Color3.new(1, 1, 1), 3)
+	local seats = hudText(idle, "Seats", 0.18, 0.56, Color3.new(1, 1, 1), 4)
+	local reward = hudText(idle, "Reward", 0.71, 0.27, Color3.fromHex("8CFF3C"), 3)
+	-- Live match line (in-match overlay; the spectator roster hangs under it).
+	local live = Instance.new("TextLabel")
+	live.Name = "Live"
+	live.AnchorPoint = Vector2.new(0.5, 0)
+	live.Position = UDim2.fromScale(0.5, 0)
+	live.Size = UDim2.new(1, -8, 0, LIVE_HEIGHT)
+	live.BackgroundColor3 = Color3.fromHex("0B1640")
+	live.BackgroundTransparency = 0.1
+	live.BorderSizePixel = 0
+	live.TextScaled = true
+	live.Font = Enum.Font.FredokaOne
+	live.TextColor3 = Color3.fromHex("FFD21F")
+	live.TextStrokeTransparency = 0.15
+	live.Visible = false
+	live.Parent = billboard
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = live
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = Color3.fromHex("4FA3FF")
+	stroke.Thickness = 2
+	stroke.Parent = live
+	local inset = Instance.new("UIPadding")
+	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	inset.Parent = live
+	return { idle = idle, mode = mode, seats = seats, reward = reward, live = live }
 end
 
 local function setupTable(instance: Instance)
@@ -313,36 +454,14 @@ local function setupTable(instance: Instance)
 	end
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "TableStatus"
-	billboard.Adornee = seats[1]
-	billboard.StudsOffsetWorldSpace = instance:GetPivot().Position - seats[1].Position + Vector3.new(0, 4.3, 0)
-	billboard.Size = UDim2.fromOffset(226, 40)
-	billboard.MaxDistance = 35
-	billboard.AlwaysOnTop = true
+	billboard.Adornee = tableCenter(instance)
+	billboard.StudsOffsetWorldSpace = Vector3.new(0, HUD_HEIGHT, 0)
+	billboard.Size = HUD_SIZE
+	billboard.MaxDistance = 45
+	billboard.AlwaysOnTop = false -- floats in the room: walls and pillars hide it like the table
 	billboard:AddTag("ArenaBillboard")
 	billboard.Parent = instance
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, -8, 1, -6)
-	label.Position = UDim2.fromOffset(4, 3)
-	label.BackgroundColor3 = Color3.fromHex("0B1640")
-	label.BackgroundTransparency = 0.1
-	label.BorderSizePixel = 0
-	label.TextScaled = true
-	label.Font = Enum.Font.FredokaOne
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.15
-	label.Parent = billboard
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = label
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = Color3.fromHex("4FA3FF")
-	stroke.Thickness = 2
-	stroke.Parent = label
-	local inset = Instance.new("UIPadding")
-	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
-	inset.Parent = label
-	boards[instance] = label
+	boards[instance] = buildBoard(billboard)
 	instance:GetAttributeChangedSignal("SpectatorCards"):Connect(function()
 		showSpectatorCards(instance, billboard)
 	end)
