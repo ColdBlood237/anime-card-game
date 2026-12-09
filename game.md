@@ -170,8 +170,12 @@ Only this, from start to finish:
   and duplicate receipts are ignored. If a round moves on before a paid tool can
   apply, the wallet gives the credit back. Checkout uses the repeatable developer
   product configured in MatchTools.luau. A zero ID disables checkout.
-- The Support & Vote board explains how to give the experience a thumbs-up on its
-  Roblox page. The community vote is independent of platform likes.
+- The Challenger Vote station (red gate, gold board, two portrait pads) shows the two
+  configured candidates with this server's weekly tally. Players vote by using a pad's
+  prompt; the first pick each session shows a small Like & Vote reminder (Cast Vote /
+  Back). Only the voter sees their YOUR VOTE marker, after the server confirms. A side
+  sign suggests giving the experience a thumbs-up on its Roblox page; the vote does not
+  depend on platform likes.
 
 ## Battle Tower
 

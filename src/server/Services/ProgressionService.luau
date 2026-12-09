@@ -56,6 +56,22 @@ local feedbackCounts = Instance.new("Folder")
 feedbackCounts.Name = "ArenaFeedbackTally"
 local week = 0
 local liveVotes: { [number]: number } = {}
+-- The public challenger tally (this server, this week), read by the lobby vote board.
+-- Attributes: Votes1, Votes2 and Week. Ballots themselves stay on the server.
+local voteTally = Instance.new("Configuration")
+voteTally.Name = "ChallengerVotes"
+voteTally:SetAttribute("Votes1", 0)
+voteTally:SetAttribute("Votes2", 0)
+
+local function publishVotes()
+	local counts = { 0, 0 }
+	for _, vote in liveVotes do
+		counts[vote] += 1
+	end
+	voteTally:SetAttribute("Votes1", counts[1])
+	voteTally:SetAttribute("Votes2", counts[2])
+	voteTally:SetAttribute("Week", week)
+end
 local boardKeys = { "cash", "wins", "bestStreak", "floor", "playtime" }
 local rankings: { [string]: { { name: string, score: number, userId: number } } } = {}
 
@@ -118,6 +134,7 @@ local function rollWeek()
 	if week ~= current then
 		week = current
 		table.clear(liveVotes)
+		publishVotes()
 	end
 end
 
@@ -150,6 +167,8 @@ local function send(player: Player, record: Record, notice: string?)
 	local data = publicProfile :: any
 	data.tower = nil -- receipt and operation IDs stay on the server
 	player:SetAttribute("TowerSkipCredits", p.tower.skips)
+	-- This week's confirmed ballot (0 = none), so the voter's own client can mark it.
+	player:SetAttribute("ChallengerVote", if p.voteWeek == week then p.vote else 0)
 	updated:FireClient(player, {
 		profile = publicProfile,
 		stock = stock,
@@ -284,6 +303,7 @@ local function loadPlayer(player: Player)
 	rollWeek()
 	if profile.voteWeek == week and (profile.vote == 1 or profile.vote == 2) then
 		liveVotes[player.UserId] = profile.vote
+		publishVotes()
 	end
 	send(player, record)
 end
@@ -388,6 +408,7 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 		p.vote = argument :: number
 		p.voteWeek = week
 		liveVotes[player.UserId] = p.vote
+		publishVotes()
 		message = "Vote counted!"
 	elseif action == "Feedback" and table.find({ "Balance", "Controls", "Lobby", "Connection" }, id) then
 		local prior = feedback[player.UserId]
@@ -576,6 +597,9 @@ end
 
 function Progression.Start()
 	feedbackCounts.Parent = ServerStorage
+	rollWeek()
+	publishVotes()
+	voteTally.Parent = ReplicatedStorage
 	request.OnServerEvent:Connect(onRequest)
 	Players.PlayerAdded:Connect(loadPlayer)
 	Players.PlayerRemoving:Connect(function(player)
