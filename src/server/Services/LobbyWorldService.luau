@@ -59,56 +59,172 @@ local function makeSign(parent: Instance, name: string, position: Vector3, width
 	return part, label
 end
 
+-- Mailbox colours (Look & feel: electric blue, navy outlines, chunky toy shapes).
+local MAIL_BLUE = Color3.fromRGB(31, 92, 230) -- royal-blue shell
+local MAIL_RIM = Color3.fromRGB(90, 180, 255) -- thin bright rim around the front panel
+local MAIL_NAVY = Color3.fromRGB(14, 26, 78) -- recessed front panel
+local MAIL_SLOT = Color3.fromRGB(226, 238, 255)
+local MAIL_FLAG = Color3.fromRGB(235, 40, 48)
+local MAIL_WOOD = Color3.fromRGB(92, 58, 36)
+local MAIL_FOOT = Color3.fromRGB(128, 134, 148)
+
+-- Box measurements (studs). The front (mail slot) faces +Z, the centre aisle.
+local BOX_WIDTH = 1.6
+local BOX_DEPTH = 2.3
+local BOX_WALL = 0.75 -- flat sides below the rounded top
+local POST_HEIGHT = 2.2
+local FOOT_HEIGHT = 0.25
+
+local function mailPart(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material?,
+	shape: Enum.PartType?
+): Part
+	local item = Instance.new("Part")
+	item.Name = name
+	item.Shape = shape or Enum.PartType.Block
+	item.Size = size
+	item.CFrame = cframe
+	item.Color = color
+	item.Material = material or Enum.Material.SmoothPlastic
+	item.TopSurface, item.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	item.Anchored, item.CanCollide, item.CanTouch, item.CanQuery = true, false, false, false
+	item.CastShadow = true
+	item.Parent = parent
+	return item
+end
+
+-- A flat "tombstone" (rectangle with a half-circle on top) facing +Z: the shape of the
+-- box's front. `bottom` is its lower edge; `z` its depth.
+local function archPanel(
+	parent: Instance,
+	name: string,
+	at: CFrame,
+	width: number,
+	wall: number,
+	thick: number,
+	color: Color3
+)
+	mailPart(parent, name .. "Wall", Vector3.new(width, wall, thick), at * CFrame.new(0, wall / 2, 0), color)
+	-- A cylinder's axis is X: turn it to face +Z.
+	mailPart(
+		parent,
+		name .. "Arch",
+		Vector3.new(thick, width, width),
+		at * CFrame.new(0, wall, 0) * CFrame.Angles(0, math.rad(90), 0),
+		color,
+		nil,
+		Enum.PartType.Cylinder
+	)
+end
+
+-- The walk-up feedback mailbox: a royal-blue box with a rounded top on one dark wooden
+-- post and a low grey foot, a red flag on its side, and the FEEDBACK sign floating above.
 local function buildMailbox(base: Part, label: TextLabel)
 	base.Name = "FeedbackMailbox"
-	base.Material = Enum.Material.SmoothPlastic
-	base.Color = Color3.fromRGB(11, 22, 64)
-	base.Size = Vector3.new(2.4, 0.3, 1.8)
-	local sign = label.Parent :: BillboardGui
-	sign.StudsOffset = Vector3.new(0, 3.75, 0)
+	-- Stand on the real floor (the hall platform sits above the lobby anchor).
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { base.Parent :: Instance }
+	local hit = workspace:Raycast(base.Position + Vector3.new(0, 6, 0), Vector3.new(0, -20, 0), params)
+	local floor = if hit then hit.Position.Y else base.Position.Y - 0.15
+	local ground = CFrame.new(base.Position.X, floor, base.Position.Z)
 
-	-- The front faces the center aisle. Small accents mark the mail slot and handle.
-	local pieces = {
-		{
-			name = "Post",
-			size = Vector3.new(0.45, 1.45, 0.45),
-			at = Vector3.new(0, 0.8, 0),
-			color = Color3.fromRGB(11, 22, 64),
-		},
-		{
-			name = "Box",
-			size = Vector3.new(2.25, 1.35, 1.4),
-			at = Vector3.new(0, 2, 0),
-			color = Color3.fromRGB(31, 107, 255),
-		},
-		{
-			name = "Lid",
-			size = Vector3.new(2.42, 0.23, 1.52),
-			at = Vector3.new(0, 2.71, 0),
-			color = Color3.fromRGB(79, 163, 255),
-		},
-		{
-			name = "Slot",
-			size = Vector3.new(1.46, 0.22, 0.09),
-			at = Vector3.new(0, 2.22, 0.74),
-			color = Color3.fromRGB(11, 22, 64),
-		},
-		{
-			name = "Handle",
-			size = Vector3.new(0.48, 0.13, 0.15),
-			at = Vector3.new(0, 1.76, 0.76),
-			color = Color3.fromRGB(255, 210, 31),
-		},
-	}
-	for _, spec in pieces do
-		local item = Instance.new("Part")
-		item.Name = spec.name
-		item.Size = spec.size
-		item.Position = base.Position + spec.at
-		item.Color = spec.color
-		item.Anchored, item.CanCollide, item.CanTouch, item.CanQuery = true, false, false, false
-		item.Parent = base
+	-- The base part is the low grey foot (it also carries the prompt and the sign).
+	base.Size = Vector3.new(1.5, FOOT_HEIGHT, 1.1)
+	base.CFrame = ground * CFrame.new(0, FOOT_HEIGHT / 2, 0)
+	base.Color = MAIL_FOOT
+	base.Material = Enum.Material.SmoothPlastic
+	base.Transparency = 0
+	base.CanCollide = true
+	local model = Instance.new("Model")
+	model.Name = "Mailbox"
+	model.Parent = base
+
+	-- One narrow wooden post, centred under the box.
+	mailPart(
+		model,
+		"Post",
+		Vector3.new(0.42, POST_HEIGHT, 0.42),
+		ground * CFrame.new(0, FOOT_HEIGHT + POST_HEIGHT / 2, 0),
+		MAIL_WOOD,
+		Enum.Material.Wood
+	)
+
+	-- Shell: flat sides with a half-cylinder roof running front to back.
+	local bottom = FOOT_HEIGHT + POST_HEIGHT
+	local boxBase = ground * CFrame.new(0, bottom, 0)
+	mailPart(
+		model,
+		"Body",
+		Vector3.new(BOX_WIDTH, BOX_WALL, BOX_DEPTH),
+		boxBase * CFrame.new(0, BOX_WALL / 2, 0),
+		MAIL_BLUE
+	)
+	mailPart(
+		model,
+		"Roof",
+		Vector3.new(BOX_DEPTH, BOX_WIDTH, BOX_WIDTH),
+		boxBase * CFrame.new(0, BOX_WALL, 0) * CFrame.Angles(0, math.rad(90), 0),
+		MAIL_BLUE,
+		nil,
+		Enum.PartType.Cylinder
+	)
+
+	-- Front: thin bright rim around a navy panel, with a pale slot near the top.
+	local front = boxBase * CFrame.new(0, 0, BOX_DEPTH / 2)
+	-- Concentric with the roof: a band of blue shell, then the thin rim, then the panel.
+	archPanel(model, "Rim", front * CFrame.new(0, 0.1, 0.02), BOX_WIDTH - 0.22, BOX_WALL - 0.1, 0.04, MAIL_RIM)
+	archPanel(model, "Panel", front * CFrame.new(0, 0.16, 0.035), BOX_WIDTH - 0.34, BOX_WALL - 0.16, 0.04, MAIL_NAVY)
+	mailPart(
+		model,
+		"Slot",
+		Vector3.new(0.64, 0.13, 0.03),
+		front * CFrame.new(0, BOX_WALL + 0.32, 0.06),
+		MAIL_SLOT,
+		Enum.Material.Neon
+	)
+
+	-- A small red flag, raised on the right side near the front.
+	local side = boxBase * CFrame.new(BOX_WIDTH / 2 + 0.05, 0, BOX_DEPTH / 2 - 0.55)
+	mailPart(model, "FlagArm", Vector3.new(0.08, 0.95, 0.12), side * CFrame.new(0, BOX_WALL + 0.25, 0), MAIL_FLAG)
+	mailPart(model, "Flag", Vector3.new(0.08, 0.34, 0.46), side * CFrame.new(0, BOX_WALL + 0.56, 0.2), MAIL_FLAG)
+	mailPart(model, "FlagPin", Vector3.new(0.06, 0.16, 0.16), side * CFrame.new(-0.02, BOX_WALL - 0.05, 0), MAIL_NAVY)
+
+	-- Floating sign centred above the box: FEEDBACK, then a smaller light-blue line.
+	local sign = label.Parent :: BillboardGui
+	sign.Name = "FeedbackSign"
+	sign.StudsOffset = Vector3.zero
+	sign.StudsOffsetWorldSpace = Vector3.new(0, bottom + BOX_WALL + BOX_WIDTH / 2 - FOOT_HEIGHT / 2 + 1.55, 0)
+	sign.Size = UDim2.new(5.2, 70, 1.9, 24) -- mostly studs, with a pixel floor for the far walkway
+	sign.MaxDistance = 70
+	sign.AlwaysOnTop = false -- part of the room: the box and nearby stands can hide it
+	sign.LightInfluence = 0
+	label:Destroy()
+	local function signLine(name: string, text: string, y: number, height: number, color: Color3, outline: number)
+		local line = Instance.new("TextLabel")
+		line.Name = name
+		line.BackgroundTransparency = 1
+		line.AnchorPoint = Vector2.new(0.5, 0)
+		line.Position = UDim2.fromScale(0.5, y)
+		line.Size = UDim2.fromScale(1, height)
+		line.Font = Enum.Font.FredokaOne
+		line.TextScaled = true
+		line.Text = text
+		line.TextColor3 = color
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(11, 22, 64)
+		stroke.Thickness = outline
+		stroke.LineJoinMode = Enum.LineJoinMode.Round
+		stroke.Parent = line
+		line.Parent = sign
 	end
+	signLine("Title", "FEEDBACK", 0, 0.66, Color3.new(1, 1, 1), 4)
+	signLine("Subtitle", "Tell us what you think!", 0.62, 0.34, Color3.fromRGB(150, 210, 255), 3)
 end
 
 local function attachNameplate(player: Player, character: Model)
@@ -276,9 +392,10 @@ function LobbyWorld.Start()
 		prompt.MaxActivationDistance = 8
 		if page == "Feedback" then
 			buildMailbox(part, label)
+			-- In front of the slot at chest height, well below the floating sign.
 			local mount = Instance.new("Attachment")
 			mount.Name = "MailboxPromptMount"
-			mount.Position = Vector3.new(0, 1.65, 0.82)
+			mount.Position = Vector3.new(0, 2.6, 1.9)
 			mount.Parent = part
 			prompt.Parent = mount
 		else
