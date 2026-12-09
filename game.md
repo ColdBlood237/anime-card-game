@@ -240,6 +240,10 @@ original anime-inspired chairs with the Skins shop. Their source is
 the Roblox preview and equipped-chair geometry. The chair names are cosmetic,
 so existing ownership, prices and stock rotation still use the same IDs.
 The leaderboards display live cash, wins, streak, playtime and Tower progress.
+Each is a slate monument (built by `LeaderboardService`, replacing the Studio
+kiosks at runtime) with medal rows for the top three, headshots, and a list that
+scrolls past the visible rows. A podium to the right of each board shows the #1
+player's Roblox avatar with their @username, or a placeholder if it can't load.
 The concourse has displays for the Bundle Boutique, Playtime Gift
 and Challenger Vote, each using its existing interaction prompt.
 

@@ -4,8 +4,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
-local RankingDisplay = require(script.Parent.RankingDisplay)
-local Progression = require(script.Parent.ProgressionService)
 local Cards = require(script.Parent.Parent.Data.Cards)
 local updated = ReplicatedStorage.Remotes.LobbyUpdated :: RemoteEvent
 local effects = ReplicatedStorage.Remotes.MatchEffect :: RemoteEvent
@@ -701,35 +699,7 @@ function LobbyWorld.Start()
 		end
 	end
 
-	local rankings = {}
-	local displays = {}
-	for i, entry in
-		{
-			{ "Cash", "cash" },
-			{ "Wins", "wins" },
-			{ "Streaks", "bestStreak" },
-			{ "Playtime", "playtime" },
-			{
-				"Tower",
-				"floor",
-			},
-		}
-	do
-		local panel = kiosks and kiosks:FindFirstChild(entry[2])
-		if panel and panel:IsA("BasePart") then
-			displays[entry[2]] = RankingDisplay.Create(panel, "TOP " .. string.upper(entry[1]), entry[2])
-			continue
-		end
-		local _, label = makeSign(folder, entry[1], origin + Vector3.new((i - 3) * 6, 2, 20), 139, 125, "")
-		local leader = Instance.new("ImageLabel")
-		leader.Name = "FirstPlace"
-		leader.BackgroundColor3 = Color3.fromRGB(11, 22, 64)
-		leader.Position = UDim2.new(0.5, -19, 0, -39)
-		leader.Size = UDim2.fromOffset(38, 38)
-		leader.Visible = false
-		leader.Parent = label
-		rankings[entry[2]] = { label = label, title = entry[1], leader = leader }
-	end
+	-- The world leaderboards are built by LeaderboardService.
 	while true do
 		local leader: Player? = nil
 		local best = 1
@@ -745,33 +715,6 @@ function LobbyWorld.Start()
 		local _, refresh = Catalog.GetStock(os.time())
 		local left = math.max(0, refresh - os.time())
 		labels.Skins.Text = string.format("CHAIR SHOWROOM\nNEW STOCK %02d:%02d", math.floor(left / 60), left % 60)
-		local current = Progression.GetRankings()
-		for key, update in displays do
-			update(current[key])
-		end
-		for key, info in rankings do
-			local lines = { "TOP " .. string.upper(info.title) }
-			for i, entry in current[key] or {} do
-				if i > 5 then
-					break
-				end
-				table.insert(
-					lines,
-					string.format(
-						"%d. %s · %s",
-						i,
-						entry.name,
-						if key == "playtime" then math.floor(entry.score / 60) .. "m" else tostring(entry.score)
-					)
-				)
-			end
-			info.label.Text = table.concat(lines, "\n")
-			local first = current[key] and current[key][1]
-			info.leader.Visible = first ~= nil and type(first.userId) == "number" and first.userId > 0
-			if info.leader.Visible then
-				info.leader.Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", first.userId)
-			end
-		end
 		task.wait(1)
 	end
 end

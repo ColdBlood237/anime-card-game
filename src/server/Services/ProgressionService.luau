@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local RunService = game:GetService("RunService")
+local UserService = game:GetService("UserService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
@@ -73,7 +74,9 @@ local function publishVotes()
 	voteTally:SetAttribute("Week", week)
 end
 local boardKeys = { "cash", "wins", "bestStreak", "floor", "playtime" }
-local rankings: { [string]: { { name: string, score: number, userId: number } } } = {}
+-- Each board's top entries. name = display name, username = the Roblox @username.
+local rankings: { [string]: { { name: string, username: string, score: number, userId: number } } } = {}
+local RANKED = 25 -- entries kept per board (the world boards scroll past the visible rows)
 
 local function defaults(): Profile
 	return {
@@ -565,13 +568,30 @@ local function refreshRankings()
 		if not studio then
 			pcall(function()
 				local page =
-					DataStoreService:GetOrderedDataStore("Lobby_" .. key):GetSortedAsync(false, 10):GetCurrentPage()
+					DataStoreService:GetOrderedDataStore("Lobby_" .. key):GetSortedAsync(false, RANKED):GetCurrentPage()
+				local ids = {}
 				for _, result in page do
 					local userId = tonumber(result.key)
 					if userId then
-						local ok, name = pcall(Players.GetNameFromUserIdAsync, Players, userId)
+						table.insert(ids, userId)
+					end
+				end
+				-- One batched lookup for display names and @usernames.
+				local infos = {}
+				local ok, found = pcall(UserService.GetUserInfosByUserIdsAsync, UserService, ids)
+				if ok and type(found) == "table" then
+					for _, info in found do
+						infos[info.Id] = info
+					end
+				end
+				for _, result in page do
+					local userId = tonumber(result.key)
+					if userId then
+						local info = infos[userId]
+						local fallback = "Player " .. result.key
 						table.insert(entries, {
-							name = if ok then name else "Player " .. result.key,
+							name = if info then info.DisplayName else fallback,
+							username = if info then info.Username else fallback,
 							score = result.value,
 							userId = userId,
 						})
@@ -581,10 +601,12 @@ local function refreshRankings()
 		end
 		if #entries == 0 then
 			for player, record in records do
-				table.insert(
-					entries,
-					{ name = player.DisplayName, score = (record.profile :: any)[key], userId = player.UserId }
-				)
+				table.insert(entries, {
+					name = player.DisplayName,
+					username = player.Name,
+					score = (record.profile :: any)[key],
+					userId = player.UserId,
+				})
 			end
 			table.sort(entries, function(a, b)
 				return a.score > b.score
