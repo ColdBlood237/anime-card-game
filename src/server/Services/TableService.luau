@@ -91,7 +91,7 @@ local function refresh(tableModel: Model)
 		board.seats.Text = string.format("%d/%d", #seated, count)
 		-- Practice pays nothing (ProgressionService.RecordMatch); the others pay the win cash.
 		board.reward.Visible = mode ~= "Practice"
-		board.reward.Text = "$" .. LobbyCatalog.Settings.winCash
+		board.reward.Text = "WIN +$" .. LobbyCatalog.Settings.winCash
 	end
 	for _, player in seated do
 		waitingAt[player] = tableModel

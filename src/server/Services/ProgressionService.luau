@@ -3,7 +3,6 @@ local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerStorage = game:GetService("ServerStorage")
 local RunService = game:GetService("RunService")
 local UserService = game:GetService("UserService")
 
@@ -43,6 +42,12 @@ type Profile = {
 	claims: Flags,
 	voteWeek: number,
 	vote: number,
+	-- Rewards popup
+	playtimeDay: number, -- UTC day that playtimeToday counts
+	playtimeToday: number, -- seconds played on playtimeDay (kept across rejoins)
+	playtimeClaims: Flags, -- tier index (as a string) -> claimed on playtimeDay
+	groupClaimed: boolean, -- the one-time GROUP reward
+	rewardReceipts: Flags, -- PurchaseIds already granted (Skip Day / Claim All / Skip All)
 }
 type Record =
 	{ profile: Profile, saving: boolean, joined: number, lastTick: number, gift: boolean, friendBoost: number }
@@ -52,9 +57,6 @@ local records: { [Player]: Record } = {}
 local lastRequest: { [Player]: number } = {}
 local left: { [Player]: boolean } = {}
 local shuttingDown = false
-local feedback: { [number]: string } = {}
-local feedbackCounts = Instance.new("Folder")
-feedbackCounts.Name = "ArenaFeedbackTally"
 local week = 0
 local liveVotes: { [number]: number } = {}
 -- The public challenger tally (this server, this week), read by the lobby vote board.
@@ -102,6 +104,11 @@ local function defaults(): Profile
 		claims = {},
 		voteWeek = -1,
 		vote = 0,
+		playtimeDay = -1,
+		playtimeToday = 0,
+		playtimeClaims = {},
+		groupClaimed = false,
+		rewardReceipts = {},
 	}
 end
 
@@ -153,7 +160,27 @@ local function titleName(profile: Profile): string
 	return "Rookie"
 end
 
+-- Today's playtime (UTC): a new day starts the count and the tier claims over.
+local function rollPlaytime(profile: Profile)
+	local today = Catalog.UtcDay()
+	if profile.playtimeDay ~= today then
+		profile.playtimeDay = today
+		profile.playtimeToday = 0
+		profile.playtimeClaims = {}
+	end
+end
+
+local function updateTime(record: Record)
+	local now = os.time()
+	local played = math.max(0, now - record.lastTick)
+	record.profile.playtime += played
+	rollPlaytime(record.profile)
+	record.profile.playtimeToday += played
+	record.lastTick = now
+end
+
 local function send(player: Player, record: Record, notice: string?)
+	updateTime(record) -- fresh playtime for the PLAYTIME tab's timers
 	local p = record.profile
 	rollDay(p)
 	rollWeek()
@@ -176,19 +203,12 @@ local function send(player: Player, record: Record, notice: string?)
 		profile = publicProfile,
 		stock = stock,
 		refresh = refresh,
-		gift = record.gift,
-		giftAt = math.max(record.joined, p.lastGift) + Settings.giftSeconds,
+		serverTime = os.time(), -- the client ticks today's playtime from here
 		friendBoost = record.friendBoost,
 		votes = counts,
 		rankings = rankings,
 		notice = notice,
 	})
-end
-
-local function updateTime(record: Record)
-	local now = os.time()
-	record.profile.playtime += math.max(0, now - record.lastTick)
-	record.lastTick = now
 end
 
 local function retry(action: () -> any): (boolean, any)
@@ -361,6 +381,45 @@ local function buy(profile: Profile, id: string): string
 	return "Purchased!"
 end
 
+-- Pays one daily streak day (cash, or the chair skin on the chair day).
+local function grantDaily(p: Profile, streak: number): string
+	local cash, skin = Catalog.DailyPrize(streak, p.skins)
+	p.cash += cash
+	if skin then
+		p.skins[skin] = true
+		return "New chair unlocked!"
+	end
+	return "Daily cash claimed!"
+end
+
+-- GROUP tab: once per account, for members of Config.GroupId only.
+local groupChecks: { [Player]: boolean } = {}
+local function claimGroup(player: Player, record: Record)
+	local p = record.profile
+	if Config.GroupId <= 0 then
+		send(player, record, "Group rewards are coming soon.")
+		return
+	end
+	if p.groupClaimed or groupChecks[player] then
+		return
+	end
+	groupChecks[player] = true
+	local ok, member = pcall(player.IsInGroupAsync, player, Config.GroupId)
+	groupChecks[player] = nil
+	if records[player] ~= record or p.groupClaimed then
+		return -- left, or claimed meanwhile
+	end
+	if not ok then
+		send(player, record, "Couldn't check the group. Try again.")
+	elseif member then
+		p.groupClaimed = true
+		p.cash += Settings.groupCash
+		send(player, record, "Group reward claimed!")
+	else
+		updated:FireClient(player, { notice = "Join the group first!", joinGroup = true })
+	end
+end
+
 local function onRequest(player: Player, action: unknown, argument: unknown)
 	if type(action) ~= "string" or os.clock() - (lastRequest[player] or -1) < Settings.actionCooldown then
 		return
@@ -376,6 +435,10 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 	rollWeek()
 	local message: string? = nil
 	local id = if type(argument) == "string" then argument else ""
+	if action == "Group" then
+		claimGroup(player, record) -- yields while Roblox checks the membership
+		return
+	end
 	if action == "Snapshot" then
 		updateTime(record)
 	elseif action == "Buy" then
@@ -389,17 +452,26 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 	elseif action == "Daily" and p.lastDaily ~= p.day then
 		p.dailyStreak = if p.lastDaily == p.day - 1 then p.dailyStreak + 1 else 1
 		p.lastDaily = p.day
-		p.cash += Catalog.DailyReward(p.dailyStreak)
-		message = "Daily cash claimed!"
-	elseif
-		action == "Gift"
-		and not record.gift
-		and os.time() >= math.max(record.joined, p.lastGift) + Settings.giftSeconds
-	then
-		record.gift = true
-		p.lastGift = os.time()
-		p.cash += 100
-		message = "Free gift claimed!"
+		message = grantDaily(p, p.dailyStreak)
+	elseif action == "Playtime" and type(argument) == "number" then
+		-- The old one-shot "Gift" is retired: playtime tiers replace it.
+		local index = argument :: number
+		local tier = Settings.playtimeTiers[index]
+		updateTime(record)
+		if tier and index == math.floor(index) and not p.playtimeClaims[tostring(index)] then
+			if p.playtimeToday >= tier.minutes * 60 then
+				p.playtimeClaims[tostring(index)] = true
+				local cash, skin, bonus = Catalog.PlaytimePrize(index, p.skins)
+				p.cash += cash
+				if skin then
+					p.skins[skin] = true
+				end
+				if bonus then
+					p.boosts[bonus] = true
+				end
+				message = "Playtime reward claimed!"
+			end
+		end
 	elseif action == "Quest" then
 		local quest = getItem(Catalog.Quests, id)
 		if quest and not p.claims[id] and (p.quests[id] or 0) >= quest.target then
@@ -413,16 +485,6 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 		liveVotes[player.UserId] = p.vote
 		publishVotes()
 		message = "Vote counted!"
-	elseif action == "Feedback" and table.find({ "Balance", "Controls", "Lobby", "Connection" }, id) then
-		local prior = feedback[player.UserId]
-		if prior ~= id then
-			if prior then
-				feedbackCounts:SetAttribute(prior, ((feedbackCounts:GetAttribute(prior) or 1) :: number) - 1)
-			end
-			feedbackCounts:SetAttribute(id, ((feedbackCounts:GetAttribute(id) or 0) :: number) + 1)
-			feedback[player.UserId] = id
-		end
-		message = "Feedback recorded for this server."
 	end
 	send(player, record, message)
 end
@@ -557,6 +619,94 @@ function Progression.GrantTowerSkip(player: Player, receipt: string): boolean
 	return writeTower(player, { receipt = receipt })
 end
 
+-- Robux reward products (CheckoutService routes their receipts here). Each is
+-- idempotent per PurchaseId: the receipt is saved in the same write as the reward.
+local function advanceDaily(profile: Profile)
+	if profile.lastDaily ~= profile.day then
+		profile.dailyStreak = if profile.lastDaily == profile.day - 1 then profile.dailyStreak + 1 else 1
+		profile.lastDaily = profile.day
+	else
+		profile.dailyStreak += 1 -- today's is claimed: unlock the next day now
+	end
+	grantDaily(profile, profile.dailyStreak)
+end
+
+local function applyProduct(profile: Profile, kind: string, purchaseId: string): boolean
+	if profile.rewardReceipts[purchaseId] then
+		return true
+	end
+	rollDay(profile)
+	rollPlaytime(profile)
+	if kind == "SkipDay" then
+		advanceDaily(profile)
+	elseif kind == "ClaimAll" then
+		for _ = 1, 7 do -- every remaining day of this 7-day week
+			advanceDaily(profile)
+			if profile.dailyStreak % 7 == 0 then
+				break
+			end
+		end
+	elseif kind == "SkipPlaytime" then
+		local last = Settings.playtimeTiers[#Settings.playtimeTiers]
+		profile.playtimeToday = math.max(profile.playtimeToday, last.minutes * 60)
+	else
+		return false
+	end
+	profile.rewardReceipts[purchaseId] = true
+	return true
+end
+
+function Progression.GrantRewardProduct(player: Player, kind: string, purchaseId: string): boolean
+	local record = records[player]
+	if not record then
+		return false
+	end
+	while record.saving do
+		task.wait(0.1)
+	end
+	if records[player] ~= record or not player.Parent or shuttingDown then
+		return false
+	end
+	record.saving = true
+	local confirmed
+	if studio then
+		confirmed = applyProduct(record.profile, kind, purchaseId)
+	else
+		updateTime(record)
+		local snapshot = HttpService:JSONEncode(record.profile)
+		local ok, result = retry(function()
+			return store:UpdateAsync(tostring(player.UserId), function(old)
+				if type(old) ~= "table" or old.session ~= session then
+					return nil
+				end
+				local stored = normalize(old.profile)
+				local copy = normalize(HttpService:JSONDecode(snapshot))
+				syncTower(copy, stored.tower)
+				for id in stored.rewardReceipts do
+					copy.rewardReceipts[id] = true
+				end
+				if not applyProduct(copy, kind, purchaseId) then
+					return nil
+				end
+				return { profile = copy, session = session, expires = os.time() + LEASE }
+			end)
+		end)
+		confirmed = ok and result ~= nil
+		if confirmed then
+			applyProduct(record.profile, kind, purchaseId)
+		end
+	end
+	record.saving = false
+	if confirmed and player.Parent then
+		send(player, record)
+	end
+	return confirmed
+end
+
+function Progression.IsLoaded(player: Player): boolean
+	return records[player] ~= nil
+end
+
 function Progression.GetRankings()
 	return rankings
 end
@@ -618,7 +768,6 @@ local function refreshRankings()
 end
 
 function Progression.Start()
-	feedbackCounts.Parent = ServerStorage
 	rollWeek()
 	publishVotes()
 	voteTally.Parent = ReplicatedStorage

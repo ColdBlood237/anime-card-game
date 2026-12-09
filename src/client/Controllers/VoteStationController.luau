@@ -32,7 +32,7 @@ local request = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("LobbyReq
 local ACCENTS = { Color3.fromRGB(79, 163, 255), Color3.fromRGB(255, 160, 30) }
 local ART = { "ability", "strength" }
 local NAVY = C.navy
-local BOARD = Vector2.new(528, 300) -- board face in pixels (8.8 x 5 studs at 60 px/stud)
+local BOARD = Vector2.new(680, 427)
 
 local VoteStation = {}
 
@@ -121,8 +121,8 @@ function VoteStation.Start()
 	surface.Name = "ChallengerBoard"
 	surface.Adornee = boardPart
 	surface.Face = Enum.NormalId.Front
-	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	surface.PixelsPerStud = 60
+	surface.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	surface.CanvasSize = BOARD
 	surface.LightInfluence = 0
 	surface.MaxDistance = 90
 	surface.ResetOnSpawn = false
@@ -131,14 +131,14 @@ function VoteStation.Start()
 	face.Size = UDim2.fromScale(1, 1)
 	face.BackgroundColor3 = Color3.new(1, 1, 1)
 	face.BorderSizePixel = 0
-	gradient(face, Color3.fromRGB(255, 222, 110), Color3.fromRGB(244, 176, 44))
-	stroke(face, 6, Color3.fromRGB(196, 110, 20))
+	gradient(face, Color3.fromRGB(255, 224, 142), Color3.fromRGB(219, 170, 77))
+	stroke(face, 4, Color3.fromRGB(131, 80, 31))
 	face.Parent = surface
 	local header = Instance.new("Frame")
-	header.Size = UDim2.new(1, 0, 0, 56)
+	header.Size = UDim2.new(1, 0, 0, 64)
 	header.BackgroundColor3 = Color3.new(1, 1, 1)
 	header.BorderSizePixel = 0
-	gradient(header, Color3.fromRGB(250, 186, 50), Color3.fromRGB(222, 140, 20))
+	gradient(header, Color3.fromRGB(255, 204, 74), Color3.fromRGB(222, 152, 37))
 	header.Parent = face
 	local headerText = Style.Text(header, "Title", 42, Color3.new(1, 1, 1))
 	headerText.Size = UDim2.new(1, -20, 1, -8)
@@ -146,27 +146,31 @@ function VoteStation.Start()
 	headerText.Text = "NEXT CHALLENGER"
 	outlined(headerText, 4)
 
-	local names: { TextLabel } = {}
 	for option = 1, 2 do
-		local x = if option == 1 then 22 else BOARD.X - 22 - 136
-		local card = portrait(face, option, 136)
-		card.Position = UDim2.fromOffset(x, 70)
+		-- Match the pad centers in LobbyWorldService.
+		local x = if option == 1 then 0.21 else 0.79
+		local card = portrait(face, option, 172)
+		card.AnchorPoint = Vector2.new(0.5, 0)
+		card.Position = UDim2.new(x, 0, 0, 105)
 		local name = Style.Text(face, "Name" .. option, 24, Color3.new(1, 1, 1))
-		name.Position = UDim2.fromOffset(x - 14, 212)
-		name.Size = UDim2.fromOffset(164, 30)
+		name.AnchorPoint = Vector2.new(0.5, 0)
+		name.Position = UDim2.new(x, 0, 0, 280)
+		name.Size = UDim2.fromOffset(208, 31)
 		name.Text = string.upper(Catalog.VoteOptions[option])
-		names[option] = name
 	end
 	local vs = Style.Text(face, "VS", 54, Color3.new(1, 1, 1))
-	vs.Position = UDim2.fromOffset(172, 66)
-	vs.Size = UDim2.fromOffset(184, 60)
+	vs.AnchorPoint = Vector2.new(0.5, 0)
+	vs.Position = UDim2.new(0.5, 0, 0, 115)
+	vs.Size = UDim2.fromOffset(200, 58)
 	vs.Text = "VS"
+	vs.TextColor3 = Color3.fromRGB(255, 232, 127)
 	outlined(vs, 5)
 	-- Two-colour bar: candidate 1 fills from the left, candidate 2 from the right.
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
-	bar.Position = UDim2.fromOffset(170, 134)
-	bar.Size = UDim2.fromOffset(188, 40)
+	bar.AnchorPoint = Vector2.new(0.5, 0)
+	bar.Position = UDim2.new(0.5, 0, 0, 178)
+	bar.Size = UDim2.fromOffset(218, 42)
 	bar.BackgroundColor3 = Color3.fromRGB(70, 76, 100)
 	bar.BorderSizePixel = 0
 	bar.ClipsDescendants = true
@@ -204,15 +208,16 @@ function VoteStation.Start()
 	empty.Text = "NO VOTES YET"
 	empty.ZIndex = 2
 	local total = Style.Text(face, "Total", 26, NAVY, Style.LabelFont)
-	total.Position = UDim2.fromOffset(170, 182)
-	total.Size = UDim2.fromOffset(188, 26) -- clear of the portraits' frames
+	total.AnchorPoint = Vector2.new(0.5, 0)
+	total.Position = UDim2.new(0.5, 0, 0, 229)
+	total.Size = UDim2.fromOffset(212, 26)
 	local totalStroke = total:FindFirstChildOfClass("UIStroke")
 	if totalStroke then
 		totalStroke.Enabled = false
 	end
-	local footer = Style.Text(face, "Footer", 24, Color3.new(1, 1, 1))
-	footer.Position = UDim2.fromOffset(16, 252)
-	footer.Size = UDim2.new(1, -32, 0, 34)
+	local footer = Style.Text(face, "Footer", 32, Color3.new(1, 1, 1))
+	footer.Position = UDim2.fromOffset(25, 356)
+	footer.Size = UDim2.new(1, -50, 0, 44)
 
 	-- Displayed numbers (tweened toward the tally).
 	local shown = { Instance.new("NumberValue"), Instance.new("NumberValue") }
@@ -310,7 +315,7 @@ function VoteStation.Start()
 			footer.Text = "✓ YOUR VOTE: " .. string.upper(Catalog.VoteOptions[vote])
 			footer.TextColor3 = C.green
 		else
-			footer.Text = "Step on a pad to vote · one vote a week"
+			footer.Text = "Pick a pad to vote · one vote a week"
 			footer.TextColor3 = Color3.new(1, 1, 1)
 		end
 	end
@@ -392,11 +397,11 @@ function VoteStation.Start()
 	copy.TextWrapped = true
 	copy.Text = "Enjoying the game? Give it a thumbs-up on the Roblox game page."
 	local castButton = Style.Button(panel, "CastVote", "Cast Vote", "green", function() end)
-	castButton.button.Position = UDim2.fromOffset(196, 178)
-	castButton.button.Size = UDim2.fromOffset(206, 48)
+	castButton.button.Position = UDim2.fromOffset(196, 174)
+	castButton.button.Size = UDim2.fromOffset(206, 54)
 	local backButton = Style.Button(panel, "Back", "Back", "blue", function() end)
-	backButton.button.Position = UDim2.fromOffset(18, 182)
-	backButton.button.Size = UDim2.fromOffset(160, 42)
+	backButton.button.Position = UDim2.fromOffset(18, 174)
+	backButton.button.Size = UDim2.fromOffset(160, 54)
 
 	local chosen = 0
 	local reminderShown = false -- once per player per session

@@ -824,7 +824,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		task.spawn(function()
 			while isCurrent() do
 				local left = math.max(0, math.ceil(state.endsAt - workspace:GetServerTimeNow()))
-				countdown.Text = `Back to the hub in {left}s`
+				countdown.Text = `Back to the Lobby in {left}s`
 				task.wait(0.25)
 			end
 		end)

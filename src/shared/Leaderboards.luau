@@ -8,7 +8,6 @@ export type Board = {
 	key: string, -- the profile field ranked (ProgressionService boardKeys)
 	title: string,
 	header: { Color3 }, -- header gradient, top to bottom
-	neon: Color3, -- light strip along the monument's top
 	icon: string, -- see LeaderboardController's ICONS
 }
 export type Entry = { userId: number, name: string, username: string, score: number }
@@ -19,35 +18,30 @@ Leaderboards.Boards = {
 		key = "cash",
 		title = "TOP CASH",
 		header = { Color3.fromRGB(80, 225, 110), Color3.fromRGB(22, 150, 70) },
-		neon = Color3.fromRGB(255, 222, 60),
 		icon = "cash",
 	},
 	{
 		key = "wins",
 		title = "TOP WINS",
 		header = { Color3.fromRGB(255, 216, 70), Color3.fromRGB(232, 150, 20) },
-		neon = Color3.fromRGB(90, 220, 255),
 		icon = "trophy",
 	},
 	{
 		key = "bestStreak",
 		title = "TOP STREAKS",
 		header = { Color3.fromRGB(255, 130, 60), Color3.fromRGB(222, 50, 50) },
-		neon = Color3.fromRGB(255, 222, 60),
 		icon = "flame",
 	},
 	{
 		key = "playtime",
 		title = "TOP PLAYTIME",
 		header = { Color3.fromRGB(196, 96, 255), Color3.fromRGB(122, 40, 214) },
-		neon = Color3.fromRGB(110, 255, 60), -- lime, as in the reference
 		icon = "clock",
 	},
 	{
 		key = "floor",
 		title = "TOP TOWER",
 		header = { Color3.fromRGB(84, 172, 255), Color3.fromRGB(30, 92, 230) },
-		neon = Color3.fromRGB(255, 110, 200),
 		icon = "crown",
 	},
 } :: { Board }

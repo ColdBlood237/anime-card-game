@@ -19,13 +19,16 @@ type Entry = Leaderboards.Entry
 
 local LeaderboardService = {}
 
--- Row layout: between the hall's side wall (x = -76) and the Prize Counter (x = -12.25),
+-- Row layout: between the hall's side wall (x = -76) and the welcome desk (x = -12.25),
 -- in front of the rear wall (z = -50). Board centres step 12.5 studs; each podium sits
 -- 6.1 studs to the board's right.
 local FIRST_BOARD_X = -71.3
 local STEP = 12.5
 local ROW_Z = -44
 local PODIUM_OFFSET = 6.1
+local BOARD_HEIGHT = 21.5 -- floor to the top of the neon trim
+local BASE_HEIGHT = 1
+local TRIM_HEIGHT = 0.35
 
 local SLATE = Color3.fromRGB(78, 96, 140)
 local SLATE_LIGHT = Color3.fromRGB(100, 120, 168)
@@ -86,30 +89,52 @@ local function buildBoard(folder: Instance, board: Leaderboards.Board, x: number
 	part(model, "Foot", Vector3.new(9.0, 0.5, 4.2), at(0, 0.25, 0.6), SLATE)
 	part(model, "FootStep", Vector3.new(8.2, 0.5, 3.2), at(0, 0.75, 0.4), SLATE_LIGHT)
 	-- Tall body with a raised frame around a recessed navy panel.
-	local height = 9.4
-	part(model, "Body", Vector3.new(7.6, height, 1.0), at(0, 1 + height / 2, -0.2), SLATE)
+	local height = BOARD_HEIGHT - BASE_HEIGHT - TRIM_HEIGHT
+	local bodyCenter = BASE_HEIGHT + height / 2
+	part(model, "Body", Vector3.new(7.6, height, 1.0), at(0, bodyCenter, -0.2), SLATE)
 	for _, side in { -1, 1 } do
-		part(model, "FrameSide", Vector3.new(0.35, height, 0.3), at(side * 3.625, 1 + height / 2, 0.45), SLATE_LIGHT)
+		part(model, "FrameSide", Vector3.new(0.35, height, 0.3), at(side * 3.625, bodyCenter, 0.45), SLATE_LIGHT)
 	end
-	part(model, "FrameTop", Vector3.new(7.6, 0.55, 0.3), at(0, 1 + height - 0.275, 0.45), SLATE_LIGHT)
-	part(model, "FrameBottom", Vector3.new(7.6, 0.6, 0.3), at(0, 1.3, 0.45), SLATE_LIGHT)
-	-- The client draws the rows on this panel's Front face (6.9 x 8.25 studs).
-	local panel = part(model, "Panel", Vector3.new(6.9, 8.25, 0.1), at(0, 5.725, 0.35), NAVY)
+	local topFrameHeight, bottomFrameHeight = 0.55, 0.6
+	local bodyTop = BASE_HEIGHT + height
+	part(
+		model,
+		"FrameTop",
+		Vector3.new(7.6, topFrameHeight, 0.3),
+		at(0, bodyTop - topFrameHeight / 2, 0.45),
+		SLATE_LIGHT
+	)
+	part(
+		model,
+		"FrameBottom",
+		Vector3.new(7.6, bottomFrameHeight, 0.3),
+		at(0, BASE_HEIGHT + bottomFrameHeight / 2, 0.45),
+		SLATE_LIGHT
+	)
+	local panelHeight = height - topFrameHeight - bottomFrameHeight
+	local panel = part(
+		model,
+		"Panel",
+		Vector3.new(6.9, panelHeight, 0.1),
+		at(0, BASE_HEIGHT + bottomFrameHeight + panelHeight / 2, 0.35),
+		NAVY
+	)
 	panel.CFrame = panel.CFrame * CFrame.Angles(0, math.pi, 0) -- Front face toward the walkway
 	panel:SetAttribute("Leaderboard", board.key)
-	-- Bright light strip along the top.
+	-- The midpoint represents the whole banner gradient. Keep the spill close to the trim.
+	local ledColor = board.header[1]:Lerp(board.header[2], 0.5)
 	local neon = part(
 		model,
 		"Neon",
-		Vector3.new(7.8, 0.35, 1.5),
-		at(0, 1 + height + 0.175, 0.05),
-		board.neon,
+		Vector3.new(7.8, TRIM_HEIGHT, 1.5),
+		at(0, BOARD_HEIGHT - TRIM_HEIGHT / 2, 0.05),
+		ledColor,
 		Enum.Material.Neon
 	)
 	local glow = Instance.new("PointLight")
-	glow.Color = board.neon
-	glow.Range = 8
-	glow.Brightness = 0.8
+	glow.Color = neon.Color
+	glow.Range = 5
+	glow.Brightness = 0.45
 	glow.Parent = neon
 
 	-- Podium to the right of the board, as seen from the front.
@@ -168,13 +193,7 @@ local function settle(rig: Model, top: Vector3)
 		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 		humanoid.EvaluateStateMachine = false
 	end
-	-- Fit on the podium: keep wide accessories clear of the board and the next monument.
-	local size = rig:GetExtentsSize()
-	local fit = math.min(1, 3.6 / math.max(size.X, size.Z, 0.1), 6.2 / math.max(size.Y, 0.1))
-	if fit < 1 then
-		rig:ScaleTo(rig:GetScale() * fit)
-	end
-	-- Face the walkway, then plant the feet on the podium top.
+	-- Keep the avatar's loaded scale. Align its feet with the cap, ignoring accessory bounds.
 	local root = rig:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
 		rig.PrimaryPart = root
@@ -184,7 +203,13 @@ local function settle(rig: Model, top: Vector3)
 	for _, name in { "LeftFoot", "RightFoot", "Left Leg", "Right Leg", "Leg" } do
 		local foot = rig:FindFirstChild(name)
 		if foot and foot:IsA("BasePart") then
-			lowest = math.min(lowest, foot.Position.Y - foot.Size.Y / 2)
+			local cf, size = foot.CFrame, foot.Size
+			local halfHeight = (
+				math.abs(cf.RightVector.Y) * size.X
+				+ math.abs(cf.UpVector.Y) * size.Y
+				+ math.abs(cf.LookVector.Y) * size.Z
+			) / 2
+			lowest = math.min(lowest, foot.Position.Y - halfHeight)
 		end
 	end
 	if lowest == math.huge then
@@ -330,8 +355,8 @@ local function watchStudioTest()
 end
 
 function LeaderboardService.Start()
-	local casino = workspace:WaitForChild("Casino", 10)
-	local art = casino and casino:FindFirstChild("Lobby Art")
+	local lobby = workspace:WaitForChild("Lobby", 10)
+	local art = lobby and lobby:FindFirstChild("Lobby Art")
 	local old = art and art:FindFirstChild("Rankings")
 	if old then
 		-- The Studio kiosks; the floor inlay in front of them stays.

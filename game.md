@@ -44,7 +44,7 @@ The match starts with a universe vote, then goes through auction, fighter buildi
   jump button disappears). To leave, they tap **Quit** (top right) twice.
 - **Quitting forfeits:** if a player quits or leaves the game during the match, the
   player who stayed **wins by forfeit** ("YOU WIN! <name> quit the match", with a Leave
-  button; back to the hub after `Config.RematchSeconds`). No rewards exist yet; when wins
+  button; back to the Lobby after `Config.RematchSeconds`). No rewards exist yet; when wins
   start to count for something, a forfeit win counts like a normal win.
 
 ### 1. Auction: bid for cards
@@ -106,7 +106,7 @@ The match starts with a universe vote, then goes through auction, fighter buildi
   cards and stats, and a radar chart of the build. On a draw it shows your own build.
 - **Rematch / Leave:** for `Config.RematchSeconds` (30 s) players can press **Rematch**;
   when both do, a new match starts at the same table. **Leave**, or the timer running
-  out, stands the player up and returns them to the hub. If one player leaves, the other
+  out, stands the player up and returns them to the Lobby. If one player leaves, the other
   keeps the result screen with Rematch disabled.
 
 ## Screen orientation
@@ -114,12 +114,12 @@ The match starts with a universe vote, then goes through auction, fighter buildi
 The game is **landscape only** (`StarterGui.ScreenOrientation = LandscapeSensor`, set in
 Studio): the match screens don't fit an upright phone.
 
-## The hub
+## The Lobby
 
 - A lobby with card-draft tables.
 - A player sits at a table to wait for opponent(s); when the table is full, the match
   starts for the players seated there.
-- How tables are built (in Studio, `Workspace.Casino["Card Tables"]`): each table is a
+- How tables are built (in Studio, `Workspace.Lobby["Card Tables"]`): each table is a
   Model tagged **`GameTable`** containing one invisible **`Seat`** part per chair (`Seat1`,
   `Seat2`), placed on the chair and facing the table. `TableService` finds tables by the
   tag, puts a "Sit & Play" prompt on each free seat and knows who is seated where. A new
@@ -131,7 +131,7 @@ Only this, from start to finish:
 
 - Walk around the lobby, sit at a table, get matched with **one** opponent.
 - Play a full **1v1** match: universe vote, auction, placement, battle, winner shown.
-- Return to the hub afterwards.
+- Return to the Lobby afterwards.
 
 ## Lobby and progression
 
@@ -144,10 +144,20 @@ Only this, from start to finish:
   auction budget. Friends in the same server increase match cash rewards. The shop
   uses in-game cash for chair skins, bundles, one-win boosts, and VIP cosmetics.
   Stock rotates every 15 minutes. Equipped chair colors are temporary art.
-- Players can claim a UTC daily reward and a timed session gift. Community votes are
-  counted per live server with one vote per player per week. Quick feedback polls are recorded for the current server.
-  The walk-up mailbox and its HUD shortcut open Roblox's written feedback form for
-  suggestions and bug reports. Responses go to Creator Dashboard → Audience → Feedback.
+- The FREE tile and the Daily Rewards pill open a rewards popup with three tabs, all
+  granted by the server. **DAILY**: a 7-day streak track (one chair-skin day, or double
+  cash if owned), resetting at midnight UTC. **GROUP**: $250 once per account for
+  members of `Config.GroupId` (Roblox can't tell a game who liked it, so LIKE is only a
+  reminder); "Coming soon" while no group is set. **PLAYTIME**: six tiers unlocked by
+  today's (UTC) playtime (`LobbyCatalog.Settings.playtimeTiers`: 5 min $40 … 2 h $300 +
+  a chair), each claimed once a day; it replaces the old one-shot session gift. FREE
+  opens the first tab with something to claim (Playtime → Group → Daily), else the last
+  tab used; the pill always opens Daily. Robux Skip Day / Claim All / Skip All are built
+  (granted once per purchase through CheckoutService) but hidden until
+  `Config.RewardProductsEnabled` and their product IDs are set. Community votes are
+  counted per live server with one vote per player per week.
+  At the mailbox, **Write feedback** opens Roblox’s written feedback form directly.
+  Written responses go to Creator Dashboard → Audience → Feedback.
 - Profiles and the top cash, wins, streak, playtime and tower-floor rankings persist
   in live servers. Studio uses isolated in-memory profiles; persistence requires a
   separate published test place to verify.
@@ -179,7 +189,7 @@ Only this, from start to finish:
 
 ## Battle Tower
 
-- Use the **Battle Tower** portal in the hub. The portal model in Team Create is tagged
+- Use the **Battle Tower** portal in the Lobby. The portal model in Team Create is tagged
   `TowerPortal`. Its PrimaryPart holds the prompt and the optional `View` part sets the
   preview camera. Tower is a separate solo challenge.
 - The portal shows the next floor, its boss and a progress rail with milestones at
@@ -236,7 +246,7 @@ directly in this style.
 The expanded lobby in Team Create has a dedicated ranking promenade, a chair
 showroom, and a separate alcove for the Prism Gate. The showroom shares six
 original anime-inspired chairs with the Skins shop. Their source is
-`assets/ui/casino-chairs.blend`, and `src/shared/ChairBlueprints.json` holds
+`assets/ui/lobby-chairs.blend`, and `src/shared/ChairBlueprints.json` holds
 the Roblox preview and equipped-chair geometry. The chair names are cosmetic,
 so existing ownership, prices and stock rotation still use the same IDs.
 The leaderboards display live cash, wins, streak, playtime and Tower progress.
@@ -361,5 +371,5 @@ Not decided yet. Do not invent answers in code: ask, then record the decision he
   matches are not lopsided?
 - **Auction:** does money left over matter after the auction?
 - **Cards:** should the tier set a starting price in the auction?
-- **Hub:** how many tables? Can people watch a match at a table?
+- **Lobby:** how many tables? Can people watch a match at a table?
 - **Rewards:** does winning give anything (coins, stats) that is saved between sessions?

@@ -17,7 +17,7 @@ local Style = require(script.Parent.Parent.UI.Style)
 
 local me = Players.LocalPlayer
 local NAVY = Style.Colors.navy
--- The panel is 6.9 x 8.25 studs: 414 x 495 px at 60 px/stud.
+-- Use fixed pixel heights at 60 px/stud so taller panels expose more rows at the same size.
 local HEADER = 92
 local ROW = 60
 local GAP = 6

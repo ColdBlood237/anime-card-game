@@ -146,6 +146,29 @@ local function processReceipt(receipt: Receipt): Enum.ProductPurchaseDecision
 			then Enum.ProductPurchaseDecision.PurchaseGranted
 			else Enum.ProductPurchaseDecision.NotProcessedYet
 	end
+	local rewardKind = if receipt.ProductId <= 0
+		then nil
+		elseif receipt.ProductId == Tools.SkipDayProductId then "SkipDay"
+		elseif receipt.ProductId == Tools.ClaimAllProductId then "ClaimAll"
+		elseif receipt.ProductId == Tools.SkipPlaytimeProductId then "SkipPlaytime"
+		else nil
+	if rewardKind then
+		-- Rewards popup products: granted into the saved profile, once per PurchaseId.
+		local player = Players:GetPlayerByUserId(receipt.PlayerId)
+		if not player then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		onlineOps += 1
+		local deadline = os.clock() + 8
+		while player.Parent == Players and not closing and not Progression.IsLoaded(player) and os.clock() < deadline do
+			task.wait(0.25)
+		end
+		local saved = Progression.GrantRewardProduct(player, rewardKind, receipt.PurchaseId)
+		onlineOps -= 1
+		return if saved
+			then Enum.ProductPurchaseDecision.PurchaseGranted
+			else Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	if not enabled() or receipt.ProductId ~= Tools.ProductId then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end

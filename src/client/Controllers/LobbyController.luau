@@ -6,6 +6,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
+local GroupService = game:GetService("GroupService")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
@@ -21,6 +23,7 @@ local PlusButton = require(script.Parent.Parent.UI.PlusButton)
 local TopPill = require(script.Parent.Parent.UI.TopPill)
 local TableWaitView = require(script.Parent.Parent.UI.TableWaitView)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MatchTools = require(ReplicatedStorage.Shared.MatchTools)
 local ToolCheckout = require(script.Parent.Parent.UI.ToolCheckout)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local C = Style.Colors
@@ -50,7 +53,6 @@ local PAGE_TINT = {
 	Quests = C.green,
 	Free = C.purple,
 	Vote = C.yellow,
-	Feedback = C.blueLight,
 	Ranks = C.green,
 }
 local gui = Instance.new("ScreenGui")
@@ -154,7 +156,7 @@ local function releaseTableCamera()
 end
 
 local function frameTableNow(tableName: string)
-	local folder = workspace:FindFirstChild("Casino")
+	local folder = workspace:FindFirstChild("Lobby")
 	local tables = folder and folder:FindFirstChild("Card Tables")
 	local model = tables and tables:FindFirstChild(tableName)
 	local board = model and model:FindFirstChild("TableStatus")
@@ -208,9 +210,12 @@ local render: () -> ()
 local pillsGui: ScreenGui? = nil
 local rail: Frame
 
-local function toast(message: string)
+local function toast(message: string, aboveWallet: boolean?)
 	noticeSeq += 1
 	local seq = noticeSeq
+	notice.Position = if aboveWallet and UserInputService.TouchEnabled
+		then UDim2.fromScale(0.5, 0.22)
+		else UDim2.fromScale(0.53, 0.98)
 	notice.Text = message
 	task.delay(4, function()
 		if seq == noticeSeq then
@@ -230,33 +235,21 @@ local function invite()
 	toast("Invites are unavailable here.")
 end
 
-local feedbackOpen = false
-local function writeFeedback()
-	if feedbackOpen then
-		return
-	end
-	if RunService:IsStudio() then
-		toast("Open the published game in Roblox to test written feedback.")
-		return
-	end
-	feedbackOpen = true
-	local ok = pcall(function()
-		SocialService:PromptFeedbackSubmissionAsync()
-	end)
-	feedbackOpen = false
-	if not ok then
-		toast("Roblox could not open the feedback form. Try again later.")
-	end
-end
-
--- Daily Rewards panel: "Daily" (top-bar pill) opens its DAILY tab, "Free" (left tile)
--- its PLAYTIME tab. Created below, once openPage exists.
+-- Rewards popup: the top-bar pill ("Daily") always opens DAILY; the FREE tile ("Free")
+-- opens the first tab with something to claim (PLAYTIME → GROUP → DAILY), or else the
+-- tab the player used last this session (PLAYTIME the first time). Created below.
 local dailyView: DailyRewardsView.View? = nil
+local lastRewardTab: DailyRewardsView.Tab = "playtime"
+
+local function freeTab(): DailyRewardsView.Tab
+	local daily, group, playtime = DailyRewardsView.Claimable(state)
+	return if playtime > 0 then "playtime" elseif group then "group" elseif daily then "daily" else lastRewardTab
+end
 
 local function openPage(page: string?)
 	local rewardTab: DailyRewardsView.Tab? = if page == "Daily"
 		then "daily"
-		elseif page == "Free" then "playtime"
+		elseif page == "Free" then freeTab()
 		else nil
 	if rewardTab and dailyView then
 		opened = page
@@ -293,15 +286,75 @@ local function openPage(page: string?)
 	end
 end
 
+local feedbackOpen = false
+local feedbackReadyAt = 0
+local function writeFeedback()
+	if feedbackOpen or os.clock() < feedbackReadyAt or me:GetAttribute("InCardMatch") then
+		return
+	end
+	feedbackOpen = true
+	if opened then
+		openPage(nil)
+	end
+	if RunService:IsStudio() then
+		toast("Open Roblox Player for feedback.", true)
+	else
+		local ok = pcall(function()
+			-- Roblox yields here until the player dismisses or submits the form, or it times out.
+			SocialService:PromptFeedbackSubmissionAsync()
+		end)
+		if not ok then
+			toast("Roblox couldn't open the feedback form.", true)
+		end
+	end
+	feedbackReadyAt = os.clock() + Config.FeedbackPromptRetrySeconds
+	feedbackOpen = false
+end
+
+local REWARD_PRODUCTS = {
+	SkipDay = MatchTools.SkipDayProductId,
+	ClaimAll = MatchTools.ClaimAllProductId,
+	SkipPlaytime = MatchTools.SkipPlaytimeProductId,
+}
 dailyView = DailyRewardsView.new(gui, {
-	onClaim = function(action: string)
-		request:FireServer(action) -- the existing "Daily" / "Gift" server actions
+	onClaim = function(action: string, argument: any?)
+		request:FireServer(action, argument) -- "Daily", "Group" or "Playtime" + tier
 	end,
 	onTab = function(tab: DailyRewardsView.Tab)
-		openPage(if tab == "daily" then "Daily" else "Free")
+		lastRewardTab = tab
+		if dailyView then
+			dailyView.Open(tab, state)
+		end
+		request:FireServer("Snapshot")
 	end,
 	onClose = function()
 		openPage(nil)
+	end,
+	onBuy = function(product: string)
+		local id = REWARD_PRODUCTS[product] or 0
+		if RunService:IsStudio() then
+			toast("Robux purchases aren't available in Studio.")
+		elseif not Config.RewardProductsEnabled or id <= 0 then
+			toast("Not available yet.")
+		else
+			pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, me, id)
+		end
+	end,
+	onJoinGroup = function()
+		task.spawn(function()
+			local ok, status = pcall(GroupService.PromptJoinAsync, GroupService, Config.GroupId)
+			if
+				ok
+				and (status == Enum.GroupMembershipStatus.Joined or status == Enum.GroupMembershipStatus.AlreadyMember)
+			then
+				toast("Welcome to the group! Claim your reward.")
+			elseif not ok then
+				toast("Couldn't open the group prompt.")
+			end
+		end)
+	end,
+	onNotice = function(text: string)
+		toast(text)
 	end,
 })
 
@@ -581,28 +634,15 @@ function render()
 	layout.Parent = list
 	local tint = PAGE_TINT[opened or ""] or C.blueLight
 	headerGradient.Color = ColorSequence.new(tint:Lerp(C.navySoft, 0.24), tint:Lerp(C.navy, 0.72))
-	heading.Text = if opened == "Feedback"
-		then "MAILBOX"
-		elseif opened == "Daily" then "DAILY REWARDS"
+	heading.Text = if opened == "Daily"
+		then "DAILY REWARDS"
 		elseif opened == "Ranks" then "LEADERBOARDS"
 		elseif opened == "Shop" and shopToolsOnly then "MATCH TOOLS"
 		else string.upper(opened or "")
 	heading.Size = UDim2.new(1, if opened == "Shop" then -208 else -102, 1, -8)
 	shopTab.button.Visible = opened == "Shop"
 	shopTab.label.Text = if shopToolsOnly then "BUNDLES" else "TOOLS"
-	if opened == "Feedback" then
-		LobbyCards.Entry(list, {
-			title = "Write to the team",
-			detail = "Send a suggestion or describe how to reproduce a bug.",
-			accent = C.blueLight,
-			action = "Write",
-			onAction = writeFeedback,
-		})
-	end
 	if not p then
-		if opened == "Feedback" then
-			return
-		end
 		addRow("Your profile is still loading.")
 		return
 	end
@@ -769,46 +809,6 @@ function render()
 		end)
 		soundSetting.Name = "MatchSoundSetting"
 		addEffectsSetting()
-	elseif opened == "Daily" then
-		local today = math.floor(os.time() / 86400)
-		local claimed = p.lastDaily == today
-		local streak = if claimed then p.dailyStreak elseif p.lastDaily == today - 1 then p.dailyStreak + 1 else 1
-		LobbyCards.Entry(list, {
-			title = string.format("Day %d  ·  $%d", streak, Catalog.DailyReward(streak)),
-			detail = "Resets at midnight UTC",
-			accent = C.yellow,
-			image = function(parent)
-				return MenuTile.Icon(parent, "gift")
-			end,
-			action = if claimed then "Claimed" else "Claim",
-			onAction = if claimed
-				then nil
-				else function()
-					request:FireServer("Daily")
-				end,
-		})
-	elseif opened == "Free" then
-		local pending = not state.gift and os.time() < (state.giftAt or 0)
-		local _, label = LobbyCards.Entry(list, {
-			title = "Playtime Gift",
-			detail = if state.gift
-				then "Claimed this session"
-				elseif pending then "Ready in " .. timeLeft(state.giftAt - os.time())
-				else "$100 cash",
-			accent = C.yellow,
-			image = function(parent)
-				return MenuTile.Icon(parent, "gift")
-			end,
-			action = if state.gift then "Claimed" elseif pending then nil else "Claim",
-			onAction = if state.gift or pending
-				then nil
-				else function()
-					request:FireServer("Gift")
-				end,
-		})
-		if pending then
-			countdown = label
-		end
 	elseif opened == "Quests" then
 		for _, quest in Catalog.Quests do
 			local count = math.min(p.quests[quest.id] or 0, quest.target)
@@ -892,12 +892,6 @@ function render()
 			})
 		end
 		addRow("Enjoying the game? Give it a thumbs-up on its Roblox page.")
-	elseif opened == "Feedback" then
-		addRow("Quick poll · Which part should we improve next?")
-		addEffectsSetting()
-		for _, category in { "Balance", "Controls", "Lobby", "Connection" } do
-			buttonRow(category, "Send", "Feedback", category)
-		end
 	end
 	list.CanvasPosition = scroll
 end
@@ -1222,10 +1216,18 @@ function Lobby.Start()
 		me:GetAttributeChangedSignal(name):Connect(render)
 	end
 	(remotes.LobbyUpdated :: RemoteEvent).OnClientEvent:Connect(function(update)
+		if update.writeFeedback then
+			writeFeedback()
+			return
+		end
 		if update.profile then
 			state = update
+			state.receivedAt = os.time() -- the popup ticks today's playtime on from here
 		end
-		if update.openPage then
+		if update.joinGroup and dailyView then
+			dailyView.PulseJoin()
+		end
+		if update.openPage and not feedbackOpen then
 			openPage(update.openPage)
 		end
 		if update.notice then
@@ -1243,7 +1245,9 @@ function Lobby.Start()
 		local p = state.profile
 		if p then
 			-- Tile badges from real state: what's waiting for the player in each page.
-			menuTiles.Free.SetBadge(if not state.gift and os.time() >= (state.giftAt or math.huge) then 1 else 0)
+			-- FREE counts everything claimable across the popup's three tabs.
+			local daily, group, playtime = DailyRewardsView.Claimable(state)
+			menuTiles.Free.SetBadge((if daily then 1 else 0) + (if group then 1 else 0) + playtime)
 			local affordable = 0
 			for _, offer in Catalog.Offers do
 				if not (p.offers[offer.id] or p.boosts[offer.id]) and (p.cash or 0) >= offer.price then
@@ -1267,13 +1271,7 @@ function Lobby.Start()
 			menuTiles.Titles.SetBadge(titles)
 			updatePills()
 		end
-		if opened == "Free" and countdown and state.giftAt then
-			if state.giftAt <= os.time() then
-				render()
-			else
-				countdown.Text = "Ready in " .. timeLeft(state.giftAt - os.time())
-			end
-		elseif opened == "Skins" and countdown and state.refresh then
+		if opened == "Skins" and countdown and state.refresh then
 			countdown.Text = "Fresh stock in " .. timeLeft(state.refresh - os.time())
 			if os.time() >= state.refresh then
 				request:FireServer("Snapshot")

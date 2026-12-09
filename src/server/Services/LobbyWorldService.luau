@@ -231,10 +231,11 @@ end
 -- Studio stand. The board's numbers, the pad prompts' text, the YOUR VOTE marker and the
 -- Like & Vote dialog are drawn per player by VoteStationController; votes still go
 -- through the existing "Vote" request (one per player per week, counted per server).
-local GATE_RED = Color3.fromRGB(220, 44, 44)
-local GATE_DARK = Color3.fromRGB(42, 30, 40)
-local BOARD_GOLD = Color3.fromRGB(248, 196, 64)
-local GLOW_GOLD = Color3.fromRGB(255, 214, 60)
+local GATE_RED = Color3.fromRGB(187, 39, 49)
+local GATE_EDGE = Color3.fromRGB(221, 56, 58)
+local GATE_DARK = Color3.fromRGB(40, 35, 46)
+local BOARD_GOLD = Color3.fromRGB(232, 175, 62)
+local GLOW_GOLD = Color3.fromRGB(255, 222, 90)
 -- Accent per candidate (LobbyCatalog.VoteOptions order): Storm Sentinel, Solar Striker.
 local PAD_ACCENTS = { Color3.fromRGB(79, 163, 255), Color3.fromRGB(255, 160, 30) }
 local PAD_ART = { "ability", "strength" } -- Art sheet cells used as the candidates' portraits
@@ -263,38 +264,50 @@ local function buildVoteStation(folder: Instance, centre: Vector3, ignore: { Ins
 		shape: Enum.PartType?
 	): Part
 		local item = mailPart(station, name, size, ground * at, color, material, shape)
-		item.CanCollide = name == "Board" or name == "PillarBase"
+		item.CanCollide = name == "BoardBack" or name == "PillarBase"
 		return item
 	end
 	-- In this frame +Z points away from the walkway, so "behind" is +Z.
-	local behind = 1.3
+	local behind = 0.9
 
-	-- Gate: two red pillars on dark bases, a tie beam and a two-layer top beam.
-	for _, side in { -1, 1 } do
-		piece("PillarBase", Vector3.new(1.4, 0.6, 1.4), CFrame.new(side * 5.3, 0.3, behind), GATE_DARK)
+	-- The pillars sit behind the board. The collars and shallow, swept eaves
+	-- give the gate a stronger silhouette when seen from the walkway.
+	local function roundGatePiece(name: string, diameter: number, height: number, x: number, y: number, color: Color3)
 		piece(
-			"Pillar",
-			Vector3.new(7.6, 0.9, 0.9),
-			CFrame.new(side * 5.3, 4.4, behind) * CFrame.Angles(0, 0, math.rad(90)),
-			GATE_RED,
+			name,
+			Vector3.new(height, diameter, diameter),
+			CFrame.new(x, y, behind) * CFrame.Angles(0, 0, math.rad(90)),
+			color,
 			nil,
 			Enum.PartType.Cylinder
 		)
-		-- Upturned ends of the top beam.
+	end
+	for _, side in { -1, 1 } do
+		local x = side * 4.35
+		roundGatePiece("PillarBase", 1.95, 0.62, x, 0.31, GATE_DARK)
+		roundGatePiece("BaseCollar", 1.55, 0.2, x, 0.66, GATE_EDGE)
+		roundGatePiece("Pillar", 1.34, 10.2, x, 5.57, GATE_RED)
+		roundGatePiece("Capital", 1.7, 0.5, x, 10.54, GATE_EDGE)
 		piece(
-			"BeamTip",
-			Vector3.new(1.8, 0.38, 1.3),
-			CFrame.new(side * 7.25, 8.52, behind) * CFrame.Angles(0, 0, math.rad(side * 9)),
+			"Eave",
+			Vector3.new(1.8, 0.62, 1.72),
+			CFrame.new(side * 7.68, 11.23, behind) * CFrame.Angles(0, 0, math.rad(side * 8)),
+			GATE_RED
+		)
+		piece(
+			"RoofTip",
+			Vector3.new(1.8, 0.27, 2.15),
+			CFrame.new(side * 8.18, 11.73, behind) * CFrame.Angles(0, 0, math.rad(side * 8)),
 			GATE_DARK
 		)
 	end
-	piece("TieBeam", Vector3.new(11.6, 0.5, 0.6), CFrame.new(0, 6.75, behind), GATE_RED)
-	piece("Strut", Vector3.new(0.6, 1.0, 0.5), CFrame.new(0, 7.35, behind), GATE_RED)
-	piece("TopBeam", Vector3.new(12.6, 0.55, 1.0), CFrame.new(0, 7.95, behind), GATE_RED)
-	piece("TopCap", Vector3.new(12.8, 0.38, 1.3), CFrame.new(0, 8.4, behind), GATE_DARK)
+	piece("TieBeam", Vector3.new(13.6, 0.86, 0.98), CFrame.new(0, 9.16, behind), GATE_RED)
+	piece("TieBeamLip", Vector3.new(13.9, 0.13, 1.08), CFrame.new(0, 9.62, behind), GATE_EDGE)
+	piece("Strut", Vector3.new(0.8, 1.5, 0.72), CFrame.new(0, 10.35, behind), GATE_RED)
+	piece("TopBeam", Vector3.new(14.2, 0.76, 1.72), CFrame.new(0, 11.15, behind), GATE_RED)
+	piece("TopCap", Vector3.new(15.1, 0.3, 2.15), CFrame.new(0, 11.65, behind), GATE_DARK)
 
-	-- CHALLENGER VOTE title across the tie beam.
-	local titlePart = piece("TitlePlate", Vector3.new(10, 1.2, 0.05), CFrame.new(0, 7.0, behind - 0.45), GATE_DARK)
+	local titlePart = piece("TitlePlate", Vector3.new(9.2, 1.15, 0.05), CFrame.new(0, 9.85, 0), GATE_DARK)
 	titlePart.Transparency = 1
 	local titleGui = Instance.new("SurfaceGui")
 	titleGui.Name = "Title"
@@ -308,7 +321,7 @@ local function buildVoteStation(folder: Instance, centre: Vector3, ignore: { Ins
 	title.Size = UDim2.fromScale(1, 1)
 	title.Font = Enum.Font.FredokaOne
 	title.TextScaled = true
-	title.Text = "CHALLENGER VOTE"
+	title.Text = "👍 LIKE & VOTE! 👍"
 	title.TextColor3 = Color3.fromRGB(255, 226, 60)
 	title.Parent = titleGui
 	local titleStroke = Instance.new("UIStroke")
@@ -317,22 +330,23 @@ local function buildVoteStation(folder: Instance, centre: Vector3, ignore: { Ins
 	titleStroke.LineJoinMode = Enum.LineJoinMode.Round
 	titleStroke.Parent = title
 
-	-- The board: gold panel with a neon glow frame behind, on two short dark posts.
-	local glow = piece("Glow", Vector3.new(9.4, 5.6, 0.25), CFrame.new(0, 3.4, 0.2), GLOW_GOLD, Enum.Material.Neon)
+	-- A slim lit edge around a solid gold housing, with the display inset from the edge.
+	local boardHeight = 5.225
+	piece("BoardBack", Vector3.new(11, 7.15, 0.46), CFrame.new(0, boardHeight, 0.05), BOARD_GOLD)
+	local glow =
+		piece("Glow", Vector3.new(10.92, 7.07, 0.13), CFrame.new(0, boardHeight, -0.2), GLOW_GOLD, Enum.Material.Neon)
 	local light = Instance.new("PointLight")
 	light.Color = GLOW_GOLD
-	light.Brightness = 1.2
-	light.Range = 11
+	light.Brightness = 0.65
+	light.Range = 9
 	light.Parent = glow
-	local board = piece("Board", Vector3.new(8.8, 5.0, 0.35), CFrame.new(0, 3.4, 0), BOARD_GOLD)
+	local board = piece("Board", Vector3.new(10.36, 6.51, 0.12), CFrame.new(0, boardHeight, -0.27), BOARD_GOLD)
 	board:SetAttribute("ChallengerBoard", true)
 	for _, side in { -1, 1 } do
-		piece("BoardPost", Vector3.new(0.7, 0.95, 0.7), CFrame.new(side * 3.2, 0.48, 0.1), GATE_DARK)
-		piece("PostBand", Vector3.new(0.82, 0.18, 0.82), CFrame.new(side * 3.2, 0.8, 0.1), GATE_RED)
 		-- Sparkles drifting at the board's feet (the client turns them off with reduced effects).
 		local spot = Instance.new("Attachment")
 		spot.Name = "Sparkles"
-		spot.Position = Vector3.new(side * 3.6, -2.2, -0.3)
+		spot.Position = Vector3.new(side * 4.6, -3.2, -0.25)
 		spot.Parent = board
 		local sparkles = Instance.new("ParticleEmitter")
 		sparkles.Name = "VoteSparkles"
@@ -355,18 +369,17 @@ local function buildVoteStation(folder: Instance, centre: Vector3, ignore: { Ins
 
 	-- Two low angled portrait pads in front of the board.
 	for i, name in Catalog.VoteOptions do
-		local x = if i == 1 then 1.9 else -1.9 -- candidate 1 on the left as seen from the walkway
+		-- Match the portrait centers at 21% and 79% of the board face.
+		local x = board.Size.X * 0.29 * (if i == 1 then 1 else -1)
 		local accent = PAD_ACCENTS[i]
-		local pad = piece("Pad" .. i, Vector3.new(2.7, 0.3, 2.7), CFrame.new(x, 0.15, -3.6), accent)
+		local pad = piece("Pad" .. i, Vector3.new(4, 0.22, 4), CFrame.new(x, 0.11, -4.1), accent)
 		pad.CanCollide = true
 		pad:SetAttribute("VoteOption", i)
-		-- The portrait plate lies almost flat, tilted 16 degrees up toward the walkway. Its
-		-- Front face carries the portrait, with "up" pointing away from the walkway so it
-		-- reads the right way round for someone walking up.
+		-- The rear edge rises four degrees so the portrait faces the walkway.
 		local plate = piece(
 			"Portrait" .. i,
-			Vector3.new(2.3, 2.3, 0.16),
-			CFrame.new(x, 0.45, -3.6) * CFrame.Angles(math.rad(74), 0, 0),
+			Vector3.new(3.86, 3.86, 0.27),
+			CFrame.new(x, 0.225, -4.1) * CFrame.Angles(math.rad(86), 0, 0),
 			Color3.fromRGB(250, 246, 236)
 		)
 		local face = Instance.new("SurfaceGui")
@@ -377,8 +390,8 @@ local function buildVoteStation(folder: Instance, centre: Vector3, ignore: { Ins
 		face.LightInfluence = 0.2
 		face.Parent = plate
 		local back = Instance.new("Frame")
-		back.Size = UDim2.new(1, -14, 1, -14)
-		back.Position = UDim2.fromOffset(7, 7)
+		back.Size = UDim2.new(1, -12, 1, -12)
+		back.Position = UDim2.fromOffset(6, 6)
 		back.BackgroundColor3 = Color3.new(1, 1, 1)
 		back.BorderSizePixel = 0
 		back.Parent = face
@@ -391,37 +404,23 @@ local function buildVoteStation(folder: Instance, centre: Vector3, ignore: { Ins
 		portrait.Name = "Portrait"
 		portrait.BackgroundTransparency = 1
 		portrait.AnchorPoint = Vector2.new(0.5, 0.5)
-		portrait.Position = UDim2.fromScale(0.5, 0.42)
-		portrait.Size = UDim2.fromScale(0.72, 0.72)
+		portrait.Position = UDim2.fromScale(0.5, 0.5)
+		portrait.Size = UDim2.fromScale(0.9, 0.9)
 		portrait.Image = "rbxassetid://116426301127887" -- the UI art sheet (client/UI/Art.luau)
 		portrait.ImageRectOffset = (if PAD_ART[i] == "ability" then Vector2.new(0, 1) else Vector2.new(1, 0)) * 256
 		portrait.ImageRectSize = Vector2.new(256, 256)
 		portrait.ScaleType = Enum.ScaleType.Fit
 		portrait.Parent = back
-		local plateName = Instance.new("TextLabel")
-		plateName.BackgroundTransparency = 1
-		plateName.AnchorPoint = Vector2.new(0.5, 1)
-		plateName.Position = UDim2.new(0.5, 0, 1, -6)
-		plateName.Size = UDim2.new(1, -12, 0.2, 0)
-		plateName.Font = Enum.Font.FredokaOne
-		plateName.TextScaled = true
-		plateName.TextColor3 = Color3.new(1, 1, 1)
-		plateName.Text = string.upper(name)
-		plateName.Parent = back
-		local plateStroke = Instance.new("UIStroke")
-		plateStroke.Color = Color3.fromRGB(11, 22, 64)
-		plateStroke.Thickness = 2
-		plateStroke.Parent = plateName
 
 		-- Readable name floating just above the pad.
 		local tag = Instance.new("Attachment")
 		tag.Name = "NameTag"
-		tag.Position = Vector3.new(0, 1.55, 0)
+		tag.Position = Vector3.new(0, 1.88, 1.3)
 		tag.Parent = pad
 		local nameSign = Instance.new("BillboardGui")
 		nameSign.Name = "PadName"
 		nameSign.Adornee = tag
-		nameSign.Size = UDim2.new(2.6, 30, 0.45, 8)
+		nameSign.Size = UDim2.new(3.2, 28, 0.45, 8)
 		nameSign.MaxDistance = 45
 		nameSign.LightInfluence = 0
 		nameSign:AddTag("ArenaBillboard")
@@ -442,29 +441,40 @@ local function buildVoteStation(folder: Instance, centre: Vector3, ignore: { Ins
 		-- Keyboard / gamepad / touch: the standard prompt. The voter's client handles it.
 		local mount = Instance.new("Attachment")
 		mount.Name = "VotePrompt"
-		mount.Position = Vector3.new(0, 1.3, 0)
+		mount.Position = Vector3.new(0, 1.3, -0.35)
 		mount.Parent = pad
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "ChallengerPrompt"
 		prompt.ActionText = "Vote"
 		prompt.ObjectText = string.upper(name)
-		prompt.MaxActivationDistance = 3.5 -- pads are 3.8 studs apart: only the one you stand at
+		prompt.MaxActivationDistance = 3.5
 		prompt.RequiresLineOfSight = false
 		prompt:SetAttribute("VoteOption", i)
 		prompt.Parent = mount
 	end
 
 	-- Small side sign: an optional reminder to like the game (no goals or promises).
-	local signAt = CFrame.new(-7.6, 0, -1.2) * CFrame.Angles(0, math.rad(-22), 0)
+	local signAt = CFrame.new(-9.45, 0, -1.35) * CFrame.Angles(0, math.rad(-13), 0)
 	piece(
 		"SignPost",
-		Vector3.new(0.35, 2.6, 0.35),
-		signAt * CFrame.new(0, 1.3, 0.1),
+		Vector3.new(0.5, 2.55, 0.48),
+		signAt * CFrame.new(0, 1.275, 0.1),
 		Color3.fromRGB(92, 58, 36),
 		Enum.Material.Wood
 	)
-	local sign =
-		piece("LikeSign", Vector3.new(3.4, 1.9, 0.2), signAt * CFrame.new(0, 2.85, 0), Color3.fromRGB(245, 198, 80))
+	piece(
+		"SignFrame",
+		Vector3.new(6.7, 3, 0.24),
+		signAt * CFrame.new(0, 3.65, 0),
+		Color3.fromRGB(72, 45, 39),
+		Enum.Material.Wood
+	)
+	local sign = piece(
+		"LikeSign",
+		Vector3.new(6.43, 2.73, 0.08),
+		signAt * CFrame.new(0, 3.65, -0.13),
+		Color3.fromRGB(230, 187, 99)
+	)
 	local signGui = Instance.new("SurfaceGui")
 	signGui.Name = "LikeSign"
 	signGui.Face = Enum.NormalId.Front
@@ -489,7 +499,7 @@ local function buildVoteStation(folder: Instance, centre: Vector3, ignore: { Ins
 		stroke.Parent = line
 	end
 	signText("LIKE THE GAME!", 0.06, 0.34, Color3.fromRGB(150, 255, 70), 3)
-	signText("Enjoying the game? Give it a thumbs-up on Roblox!", 0.44, 0.5, Color3.new(1, 1, 1), 2)
+	signText("Enjoying the game?\nGive it a thumbs-up on Roblox!", 0.44, 0.5, Color3.new(1, 1, 1), 3)
 end
 
 local function attachNameplate(player: Player, character: Model)
@@ -621,8 +631,8 @@ function LobbyWorld.Start()
 	folder.Parent = workspace
 	local anchor = workspace:FindFirstChild("ArenaLobbyAnchor", true)
 	local origin = if anchor and anchor:IsA("BasePart") then anchor.Position else Vector3.new(0, 0, 0)
-	local casino = workspace:FindFirstChild("Casino")
-	local art = casino and casino:FindFirstChild("Lobby Art")
+	local lobby = workspace:FindFirstChild("Lobby")
+	local art = lobby and lobby:FindFirstChild("Lobby Art")
 	local gallery = art and art:FindFirstChild("Showroom")
 	local counter = gallery and gallery:FindFirstChild("Counter")
 	local kiosks = art and art:FindFirstChild("Rankings")
@@ -636,7 +646,7 @@ function LobbyWorld.Start()
 		if page == "Skins" and counter and counter:IsA("BasePart") then
 			pos = counter.Position + Vector3.new(0, 0.45, 0)
 		elseif page == "Ranks" and kiosks then
-			pos = Vector3.new(-42, 1.5, -37)
+			pos = Vector3.new(-9, 1.5, -33)
 		elseif stationAnchor and stationAnchor:IsA("BasePart") then
 			pos = stationAnchor.Position
 		end
@@ -651,7 +661,7 @@ function LobbyWorld.Start()
 		end
 		local part, label = makeSign(folder, page, pos, 160, 42, title)
 		if page == "Skins" and counter then
-			-- The authored counter supplies the geometry in the enlarged casino.
+			-- The authored lobby counter supplies the showroom geometry.
 			part.Transparency = 1
 		end
 		if stationAnchor then
@@ -664,17 +674,6 @@ function LobbyWorld.Start()
 		prompt.ObjectText = title
 		prompt.RequiresLineOfSight = false
 		prompt.MaxActivationDistance = 8
-		if page == "Feedback" then
-			buildMailbox(part, label)
-			-- In front of the slot at chest height, well below the floating sign.
-			local mount = Instance.new("Attachment")
-			mount.Name = "MailboxPromptMount"
-			mount.Position = Vector3.new(0, 2.6, 1.9)
-			mount.Parent = part
-			prompt.Parent = mount
-		else
-			prompt.Parent = part
-		end
 		prompt.Triggered:Connect(function(player)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if
@@ -685,11 +684,25 @@ function LobbyWorld.Start()
 			then
 				if page == "Toy" then
 					giveToy(player)
+				elseif page == "Feedback" then
+					updated:FireClient(player, { writeFeedback = true })
 				else
 					updated:FireClient(player, { openPage = page })
 				end
 			end
 		end)
+		if page == "Feedback" then
+			buildMailbox(part, label)
+			-- In front of the slot at chest height, well below the floating sign.
+			local mount = Instance.new("Attachment")
+			mount.Name = "MailboxPromptMount"
+			mount.Position = Vector3.new(0, 2.6, 1.9)
+			mount.Parent = part
+			prompt.Name = "WriteFeedback"
+			prompt.Parent = mount
+		else
+			prompt.Parent = part
+		end
 		if page == "Skins" and not gallery then
 			for i = 2, #Catalog.Skins do
 				local skin = Catalog.Skins[i]

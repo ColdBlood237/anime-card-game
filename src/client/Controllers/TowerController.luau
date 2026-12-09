@@ -179,7 +179,10 @@ local function onUpdate(state: { [string]: any })
 	end
 	gui.Enabled = true
 	exitClash.button.Visible = state.phase == "BattleIntro" or state.phase == "Clash"
-	blur.Size = if state.phase == "Preview" then 8 else 15
+	blur.Size = if player:GetAttribute("ReduceArenaEffects") == true
+		then 0
+		elseif state.phase == "Preview" then 8
+		else 15
 
 	if state.phase == "Preview" or state.phase == "Ready" or state.phase == "Build" then
 		tower.root.Visible = true
@@ -209,27 +212,75 @@ local function onUpdate(state: { [string]: any })
 	end
 end
 
-function controller.Start()
-	local playerGui = player:WaitForChild("PlayerGui")
-	gui.Parent = playerGui
-	noticeGui.Parent = playerGui
-	blur.Parent = Lighting
-	remote.OnClientEvent:Connect(onUpdate)
-	player:GetAttributeChangedSignal("TowerSkipCredits"):Connect(updateSkip)
+type PortalEffects = {
+	vortex: Model,
+	rest: CFrame,
+	rim: { BasePart },
+	sparkles: { ParticleEmitter },
+	turnSeconds: number,
+	pulseSeconds: number,
+	sparkleSeconds: number,
+	lastSparkle: number?,
+}
 
-	local vortices: { [Model]: CFrame } = {}
-	local function watch(portal: Instance)
-		local vortex = portal:FindFirstChild("Vortex")
-		if vortex and vortex:IsA("Model") then
-			vortices[vortex] = vortex:GetPivot()
+local function startPortalEffects()
+	local portals: { [Instance]: PortalEffects } = {}
+	local function watch(art: Instance)
+		local vortex = art:FindFirstChild("Vortex")
+		if not vortex or not vortex:IsA("Model") then
+			return
 		end
+		local rim: { BasePart } = {}
+		local sparkles: { ParticleEmitter } = {}
+		for _, object in art:GetDescendants() do
+			if object:IsA("BasePart") and object.Name == "PulseRim" then
+				table.insert(rim, object)
+			elseif object:IsA("ParticleEmitter") and object.Name == "PortalSparkles" then
+				table.insert(sparkles, object)
+			end
+		end
+		portals[art] = {
+			vortex = vortex,
+			rest = vortex:GetPivot(),
+			rim = rim,
+			sparkles = sparkles,
+			turnSeconds = (art:GetAttribute("TurnSeconds") or 8 * math.pi) :: number,
+			pulseSeconds = (art:GetAttribute("PulseSeconds") or 1) :: number,
+			sparkleSeconds = (art:GetAttribute("SparkleSeconds") or 1) :: number,
+		}
 	end
-	for _, portal in CollectionService:GetTagged("TowerPortal") do
-		watch(portal)
+	for _, tag in { "TowerPortalArt", "TowerPortal" } do
+		for _, art in CollectionService:GetTagged(tag) do
+			watch(art)
+		end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(watch)
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(function(art)
+			portals[art] = nil
+		end)
 	end
-	CollectionService:GetInstanceAddedSignal("TowerPortal"):Connect(watch)
+
+	local reduced = player:GetAttribute("ReduceArenaEffects") == true
+	player:GetAttributeChangedSignal("ReduceArenaEffects"):Connect(function()
+		reduced = player:GetAttribute("ReduceArenaEffects") == true
+		if reduced then
+			for _, art in portals do
+				art.vortex:PivotTo(art.rest)
+				for _, rim in art.rim do
+					rim.Transparency = 0.22
+				end
+				for _, emitter in art.sparkles do
+					emitter:Clear()
+				end
+			end
+			blur.Size = 0
+		end
+	end)
+
 	local elapsed = 0
 	RunService.PreRender:Connect(function(dt)
+		if reduced then
+			return
+		end
 		elapsed += dt
 		if elapsed < 1 / 28 then
 			return
@@ -239,14 +290,33 @@ function controller.Start()
 		if not camera then
 			return
 		end
-		for vortex, pivot in vortices do
-			if not vortex:IsDescendantOf(workspace) then
-				vortices[vortex] = nil
-			elseif (camera.CFrame.Position - pivot.Position).Magnitude < 135 then
-				vortex:PivotTo(pivot * CFrame.Angles(0, 0, -workspace:GetServerTimeNow() % (math.pi * 8) * 0.25))
+		local time = workspace:GetServerTimeNow()
+		for _, art in portals do
+			if (camera.CFrame.Position - art.rest.Position).Magnitude < 135 then
+				local turn = (time % art.turnSeconds) / art.turnSeconds
+				art.vortex:PivotTo(art.rest * CFrame.Angles(0, 0, -turn * 2 * math.pi))
+				local pulse = (time % art.pulseSeconds) / art.pulseSeconds
+				for _, rim in art.rim do
+					rim.Transparency = 0.22 - 0.16 * math.cos(pulse * 2 * math.pi)
+				end
+				local beat = math.floor(time / art.sparkleSeconds)
+				if #art.sparkles > 0 and beat ~= art.lastSparkle then
+					art.lastSparkle = beat
+					art.sparkles[beat % #art.sparkles + 1]:Emit(2)
+				end
 			end
 		end
 	end)
+end
+
+function controller.Start()
+	local playerGui = player:WaitForChild("PlayerGui")
+	gui.Parent = playerGui
+	noticeGui.Parent = playerGui
+	blur.Parent = Lighting
+	remote.OnClientEvent:Connect(onUpdate)
+	player:GetAttributeChangedSignal("TowerSkipCredits"):Connect(updateSkip)
+	startPortalEffects()
 end
 
 return controller

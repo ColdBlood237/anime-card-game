@@ -5,6 +5,10 @@
 local Config = {
 	-- Lobby
 	LobbyOfferRotateSeconds = 4, -- how long each featured offer stays in the right rail's bottom slot
+	FeedbackPromptRetrySeconds = 1, -- ignore repeated activation just after a native prompt finishes
+	-- Rewards popup (FREE tile / Daily Rewards pill)
+	GroupId = 0, -- Roblox group for the GROUP tab reward; 0 = "Coming soon"
+	RewardProductsEnabled = false, -- show the Robux Skip Day / Claim All / Skip All buttons
 
 	-- Card tables (TableService)
 	TablePromptActionText = "Sit & Play",
