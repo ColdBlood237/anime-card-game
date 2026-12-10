@@ -7,10 +7,12 @@ type Piece = {
 	at: { number },
 	size: { number },
 	tilt: number,
+	pitch: number?,
+	yaw: number?,
 	shape: string,
 	glow: boolean,
 }
-type Blueprint = { id: string, name: string, parts: { Piece } }
+type Blueprint = { id: string, name: string, parts: { Piece }, motion: string? }
 
 local byId: { [string]: Blueprint } = {}
 for _, blueprint in Blueprints :: { Blueprint } do
@@ -18,6 +20,11 @@ for _, blueprint in Blueprints :: { Blueprint } do
 end
 
 local ChairModels = {}
+
+function ChairModels.ShowcaseMotion(id: string): string?
+	local blueprint = byId[id]
+	return if blueprint then blueprint.motion else nil
+end
 
 -- The pivot sits on the cushion, with the seated player facing local -Z.
 function ChairModels.Create(id: string, pivot: CFrame, backOnly: boolean?): Model
@@ -34,7 +41,7 @@ function ChairModels.Create(id: string, pivot: CFrame, backOnly: boolean?): Mode
 		part.Shape = if piece.shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Block
 		part.CFrame = pivot
 			* CFrame.new(piece.at[1], piece.at[2], piece.at[3])
-			* CFrame.Angles(0, 0, math.rad(piece.tilt))
+			* CFrame.Angles(math.rad(piece.pitch or 0), math.rad(piece.yaw or 0), math.rad(piece.tilt))
 		part.Color = Color3.fromHex(piece.color)
 		part.Material = if piece.glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false

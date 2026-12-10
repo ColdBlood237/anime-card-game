@@ -198,18 +198,6 @@ local function square(parent: Instance, item: GuiObject, x: number, y: number, h
 	item.Parent = parent
 end
 
-local function gradeFor(average: number): string
-	local mins = Config.GradeMinAverages
-	if average >= mins.S then
-		return "S"
-	elseif average >= mins.A then
-		return "A"
-	elseif average >= mins.B then
-		return "B"
-	end
-	return "C"
-end
-
 -- A straight line between two points of a square parent, in scale coordinates.
 local function line(parent: Instance, a: Vector2, b: Vector2, thickness: number, color: Color3, transparency: number)
 	local delta = b - a
@@ -622,7 +610,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 			crown.Position = UDim2.fromScale(0.5, -0.6)
 			tween(crown, 0.7, { Position = UDim2.fromScale(0.5, 0.02) }, Enum.EasingStyle.Bounce)
 		end
-		local grade = Art.Image(holder, "tier" .. gradeFor(average))
+		local grade = Art.Image(holder, "tier" .. Config.BuildGrade(average))
 		grade.AnchorPoint = Vector2.new(0.5, 0.5)
 		grade.Position = UDim2.fromScale(0.82, 0.88)
 		grade.Size = UDim2.fromScale(0.42, 0.42)

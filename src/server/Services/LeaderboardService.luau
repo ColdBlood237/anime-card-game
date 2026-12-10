@@ -19,9 +19,7 @@ type Entry = Leaderboards.Entry
 
 local LeaderboardService = {}
 
--- Row layout: between the hall's side wall (x = -76) and the welcome desk (x = -12.25),
--- in front of the rear wall (z = -50). Board centres step 12.5 studs; each podium sits
--- 6.1 studs to the board's right.
+-- Fallback for places without an authored RowAnchor. Each podium stays on its board's right.
 local FIRST_BOARD_X = -71.3
 local STEP = 12.5
 local ROW_Z = -44
@@ -76,10 +74,10 @@ local function floorAt(position: Vector3, ignore: { Instance }): number
 	return if hit then hit.Position.Y else 1
 end
 
-local function buildBoard(folder: Instance, board: Leaderboards.Board, x: number, ignore: { Instance })
-	local floor = floorAt(Vector3.new(x, 0, ROW_Z), ignore)
+local function buildBoard(folder: Instance, board: Leaderboards.Board, x: number, z: number, ignore: { Instance })
+	local floor = floorAt(Vector3.new(x, 0, z), ignore)
 	local at = function(dx: number, y: number, dz: number): CFrame
-		return CFrame.new(x + dx, floor + y, ROW_Z + dz)
+		return CFrame.new(x + dx, floor + y, z + dz)
 	end
 	local model = Instance.new("Model")
 	model.Name = "Board_" .. board.key
@@ -166,7 +164,7 @@ local function buildBoard(folder: Instance, board: Leaderboards.Board, x: number
 	limit.Parent = plaque
 
 	podiums[board.key] = {
-		top = Vector3.new(x + px, floor + 4.2, ROW_Z + 0.4),
+		top = Vector3.new(x + px, floor + 4.2, z + 0.4),
 		plaque = plaque,
 		userId = nil,
 		shown = false,
@@ -358,10 +356,12 @@ function LeaderboardService.Start()
 	local lobby = workspace:WaitForChild("Lobby", 10)
 	local art = lobby and lobby:FindFirstChild("Lobby Art")
 	local old = art and art:FindFirstChild("Rankings")
+	local rowAnchor = old and old:FindFirstChild("RowAnchor")
+	local start = if rowAnchor and rowAnchor:IsA("BasePart") then rowAnchor.Position else nil
 	if old then
 		-- The Studio kiosks; the floor inlay in front of them stays.
 		for _, item in old:GetChildren() do
-			if item.Name ~= "Promenade inlay" then
+			if item.Name ~= "Promenade inlay" and item.Name ~= "RowAnchor" and item.Name ~= "PromptAnchor" then
 				item:Destroy()
 			end
 		end
@@ -376,7 +376,8 @@ function LeaderboardService.Start()
 		end
 	end
 	for i, board in Leaderboards.Boards do
-		buildBoard(folder, board, FIRST_BOARD_X + (i - 1) * STEP, ignore)
+		local x = if start then start.X + (i - 1) * 14 else FIRST_BOARD_X + (i - 1) * STEP
+		buildBoard(folder, board, x, if start then start.Z else ROW_Z, ignore)
 	end
 	published.Parent = ReplicatedStorage
 	watchStudioTest()

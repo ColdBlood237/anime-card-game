@@ -1,5 +1,6 @@
 --!strict
 local ContentProvider = game:GetService("ContentProvider")
+local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
 
 -- Original UI sound effects. Source WAVs live in assets/ui/audio.
@@ -11,16 +12,44 @@ local IDS = {
 	win = "rbxassetid://139007839652305",
 }
 
-local levels = {
-	{ label = "On", volume = 0.65 },
-	{ label = "Quiet", volume = 0.30 },
-	{ label = "Off", volume = 0 },
-}
-local currentLevel = 1
+local enabled = true
+local changed = Instance.new("BindableEvent")
+local master = Instance.new("SoundGroup")
+master.Name = "ArenaGameAudio"
+master.Volume = 1
+master.Parent = SoundService
+
 local mix = Instance.new("SoundGroup")
 mix.Name = "ArenaSound"
-mix.Volume = levels[currentLevel].volume
-mix.Parent = SoundService
+mix.Volume = 0.65
+mix.Parent = master
+
+local movement = Instance.new("SoundGroup")
+movement.Name = "CharacterMovement"
+movement.Volume = 1
+movement.Parent = master
+
+-- Roblox's avatar Foley is local to each client. Keep its original levels and
+-- playback state so loops resume correctly when the game mix is unmuted.
+local function routeCharacterSound(item: Instance)
+	if not item:IsA("Sound") or not string.find(item.SoundId, "rbxasset://sounds/", 1, true) then
+		return
+	end
+	local root = item.Parent
+	local character = if root and root.Name == "HumanoidRootPart" then root.Parent else nil
+	if character and character:IsA("Model") and Players:GetPlayerFromCharacter(character) then
+		item.SoundGroup = movement
+	end
+end
+workspace.DescendantAdded:Connect(routeCharacterSound)
+for _, player in Players:GetPlayers() do
+	local character = player.Character
+	if character then
+		for _, item in character:GetDescendants() do
+			routeCharacterSound(item)
+		end
+	end
+end
 
 local sounds: { [string]: Sound } = {}
 local preload: { Instance } = {}
@@ -37,30 +66,38 @@ task.spawn(function()
 	pcall(ContentProvider.PreloadAsync, ContentProvider, preload)
 end)
 
-local ArenaAudio = {}
+local ArenaAudio = { Changed = changed.Event }
 
 function ArenaAudio.Play(cue: string)
 	local sound = sounds[cue]
-	if mix.Volume > 0 and sound and sound.IsLoaded then
+	if enabled and sound and sound.IsLoaded then
 		sound:Stop()
 		sound:Play()
 	end
 end
 
-function ArenaAudio.GetLevel(): string
-	return levels[currentLevel].label
+function ArenaAudio.IsOn(): boolean
+	return enabled
 end
 
-function ArenaAudio.Cycle()
-	currentLevel = currentLevel % #levels + 1
-	mix.Volume = levels[currentLevel].volume
-	if mix.Volume == 0 then
+function ArenaAudio.SetOn(on: boolean)
+	if enabled == on then
+		return
+	end
+	enabled = on
+	master.Volume = if on then 1 else 0
+	if on then
+		ArenaAudio.Play("assign")
+	else
 		for _, sound in sounds do
 			sound:Stop()
 		end
-	else
-		ArenaAudio.Play("assign")
 	end
+	changed:Fire(on)
+end
+
+function ArenaAudio.Toggle()
+	ArenaAudio.SetOn(not ArenaAudio.IsOn())
 end
 
 return ArenaAudio

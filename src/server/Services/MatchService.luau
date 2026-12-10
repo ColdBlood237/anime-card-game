@@ -391,7 +391,16 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 	match.resultEndsAt = workspace:GetServerTimeNow() + Config.RematchSeconds
 	for player, view in presentation do
 		local won = if view.result.winner then view.result.winner == view.mySide else nil
-		Progression.RecordMatch(player, won, #auction.won[player], match.mode)
+		local collected = {}
+		for _, card in auction.won[player] do
+			table.insert(collected, card.id)
+		end
+		local revealed: { Progression.RevealedCard } = {}
+		for _, clash in view.clashes do
+			local entry = clash.entries[view.mySide]
+			table.insert(revealed, { id = entry.card.id, category = clash.categoryId, value = entry.value })
+		end
+		Progression.RecordMatch(player, won, collected, match.mode, true, revealed)
 		sendToPlayer(player, { phase = "BattleResult", result = view.result, rematch = getRematchState(match) })
 	end
 	task.delay(Config.RematchSeconds, closeResult, match)
@@ -510,12 +519,13 @@ function MatchService.CancelMatch(tableModel: Model, reason: string, departed: P
 		match.opponentLeft = true
 		for _, player in stayed do
 			if rewardEarned then
-				Progression.RecordMatch(
-					player,
-					true,
-					if match.auction then #match.auction.won[player] else 0,
-					match.mode
-				)
+				local collected = {}
+				if match.auction then
+					for _, card in match.auction.won[player] do
+						table.insert(collected, card.id)
+					end
+				end
+				Progression.RecordMatch(player, true, collected, match.mode, false)
 			end
 			sendToPlayer(player, {
 				phase = "ForfeitWin",

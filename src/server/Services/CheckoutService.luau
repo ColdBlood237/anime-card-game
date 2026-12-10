@@ -152,8 +152,19 @@ local function processReceipt(receipt: Receipt): Enum.ProductPurchaseDecision
 		elseif receipt.ProductId == Tools.ClaimAllProductId then "ClaimAll"
 		elseif receipt.ProductId == Tools.SkipPlaytimeProductId then "SkipPlaytime"
 		else nil
+	for pack, productId in Tools.CashPackProductIds do
+		if productId > 0 and receipt.ProductId == productId then
+			rewardKind = "CashPack:" .. pack -- Shop cash pack
+		end
+	end
+	for titleId, productId in Tools.TitleProductIds do
+		if productId > 0 and receipt.ProductId == productId then
+			rewardKind = "Title:" .. titleId
+			break
+		end
+	end
 	if rewardKind then
-		-- Rewards popup products: granted into the saved profile, once per PurchaseId.
+		-- Lobby products are granted into the saved profile once per PurchaseId.
 		local player = Players:GetPlayerByUserId(receipt.PlayerId)
 		if not player then
 			return Enum.ProductPurchaseDecision.NotProcessedYet

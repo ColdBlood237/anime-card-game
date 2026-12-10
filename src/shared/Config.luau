@@ -19,6 +19,7 @@ local Config = {
 	UniverseVoteSeconds = 15, -- time players have to vote
 	MatchMessageSeconds = 4, -- how long the vote result or a "cancelled" message stays on screen
 	VoteCooldown = 0.25, -- seconds a player must wait between two votes
+	VoteStationScale = 1.4, -- size of the lobby Challenger Vote station (1 = as authored)
 
 	-- Cards
 	CardTierMinTotals = { S = 285, A = 258, B = 233 }, -- stat total needed per tier; below B is C
@@ -67,6 +68,18 @@ local Config = {
 
 function Config.TowerReward(floor: number): number
 	return Config.TowerBaseReward + (floor - 1) * Config.TowerRewardStep
+end
+
+function Config.BuildGrade(average: number): string
+	local mins = Config.GradeMinAverages
+	if average >= mins.S then
+		return "S"
+	elseif average >= mins.A then
+		return "A"
+	elseif average >= mins.B then
+		return "B"
+	end
+	return "C"
 end
 
 return table.freeze(Config)

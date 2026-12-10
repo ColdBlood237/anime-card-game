@@ -8,7 +8,9 @@ local UserService = game:GetService("UserService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
+local Categories = require(ReplicatedStorage.Shared.Categories)
 local Settings = Catalog.Settings
+local Cards = require(script.Parent.Parent.Data.Cards)
 local Remotes = ReplicatedStorage.Remotes
 local request = Remotes.LobbyRequest :: RemoteEvent
 local updated = Remotes.LobbyUpdated :: RemoteEvent
@@ -18,6 +20,8 @@ local session = HttpService:GenerateGUID(false)
 local LEASE = 240
 
 type Flags = { [string]: boolean }
+export type RevealedCard = { id: string, category: string, value: number }
+type Build = { avg: number, at: number, cards: { RevealedCard } }
 type TowerProgress = { floor: number, earned: number, skips: number, receipts: Flags, operation: string }
 type Profile = {
 	cash: number,
@@ -25,6 +29,9 @@ type Profile = {
 	matches: number,
 	streak: number,
 	bestStreak: number,
+	bestBuilds: { Build },
+	firstSeen: number,
+	questsClaimed: number,
 	floor: number,
 	tower: TowerProgress,
 	playtime: number,
@@ -34,12 +41,18 @@ type Profile = {
 	boosts: Flags,
 	skin: string,
 	title: string,
+	titlesBought: Flags,
+	titleReceipts: Flags,
 	lastDaily: number,
 	day: number,
 	dailyStreak: number,
 	lastGift: number,
 	quests: { [string]: number },
 	claims: Flags,
+	-- Card index: copies collected per card id (capped at the tier's target), and the
+	-- cards whose set reward has been paid.
+	cards: { [string]: number },
+	cardRewards: Flags,
 	voteWeek: number,
 	vote: number,
 	-- Rewards popup
@@ -87,6 +100,9 @@ local function defaults(): Profile
 		matches = 0,
 		streak = 0,
 		bestStreak = 0,
+		bestBuilds = {},
+		firstSeen = 0,
+		questsClaimed = 0,
 		floor = 0,
 		tower = { floor = 0, earned = 0, skips = 0, receipts = {}, operation = "" },
 		playtime = 0,
@@ -96,12 +112,16 @@ local function defaults(): Profile
 		boosts = {},
 		skin = "classic",
 		title = "rookie",
+		titlesBought = {},
+		titleReceipts = {},
 		lastDaily = -1,
 		day = -1,
 		dailyStreak = 0,
 		lastGift = 0,
 		quests = {},
 		claims = {},
+		cards = {},
+		cardRewards = {},
 		voteWeek = -1,
 		vote = 0,
 		playtimeDay = -1,
@@ -110,6 +130,78 @@ local function defaults(): Profile
 		groupClaimed = false,
 		rewardReceipts = {},
 	}
+end
+
+-- Every card's set rules (target copies and one-time cash), by card id. Card stats stay
+-- in the server's card data; only these rules and the player's counts leave the server.
+type CardSet = { name: string, target: number, cash: number }
+local CardSets: { [string]: CardSet } = {}
+for _, card in Cards.GetUniverseCards(nil) do
+	local tier = Catalog.CardTier(Cards.GetTier(card))
+	CardSets[card.id] = { name = card.name, target = tier.target, cash = tier.cash }
+end
+
+local categoryOrder: { [string]: number } = {}
+for i, category in Categories do
+	categoryOrder[category.id] = i
+end
+
+local function validateBuild(cards: any, at: any): Build?
+	if type(cards) ~= "table" or #cards ~= #Categories or type(at) ~= "number" or not (at > 0) then
+		return nil
+	end
+	local ordered: { RevealedCard } = table.create(#Categories)
+	local seenCards: Flags = {}
+	local total = 0
+	local count = 0
+	for _, entry in ipairs(cards) do
+		if type(entry) ~= "table" or type(entry.category) ~= "string" or type(entry.id) ~= "string" then
+			return nil
+		end
+		local index = categoryOrder[entry.category]
+		local value = entry.value
+		if not index or ordered[index] or not CardSets[entry.id] or seenCards[entry.id] then
+			return nil
+		end
+		if type(value) ~= "number" or value ~= value then
+			return nil
+		end
+		value = math.clamp(value, 20, 100)
+		ordered[index] = { id = entry.id, category = entry.category, value = value }
+		seenCards[entry.id] = true
+		total += value
+		count += 1
+	end
+	if count ~= #Categories then
+		return nil
+	end
+	return { avg = total / #Categories, at = math.min(math.floor(at), os.time()), cards = ordered }
+end
+
+local function keepBuild(builds: { Build }, candidate: Build)
+	local rank = #builds + 1
+	for i, build in builds do
+		local duplicate = true
+		for slot, card in build.cards do
+			local other = candidate.cards[slot]
+			if card.id ~= other.id or card.value ~= other.value then
+				duplicate = false
+				break
+			end
+		end
+		if duplicate then
+			return
+		end
+		if rank > #builds and candidate.avg > build.avg then
+			rank = i
+		end
+	end
+	if rank <= 3 then
+		table.insert(builds, rank, candidate)
+		if #builds > 3 then
+			table.remove(builds)
+		end
+	end
 end
 
 local function normalize(value: any): Profile
@@ -127,6 +219,48 @@ local function normalize(value: any): Profile
 	end
 	fresh.floor = fresh.tower.floor
 	fresh.skins.classic = true
+	-- Collection counts: known card ids only, whole numbers, never past the set target.
+	-- Missing fields default to empty, so old profiles load unchanged.
+	local cards = {}
+	if type(value.cards) == "table" then
+		for id, count in value.cards do
+			local set = CardSets[id]
+			if set and type(id) == "string" and type(count) == "number" then
+				cards[id] = math.clamp(math.floor(count), 0, set.target)
+			end
+		end
+	end
+	fresh.cards = cards
+	local rewards = {}
+	if type(value.cardRewards) == "table" then
+		for id, paid in value.cardRewards do
+			if CardSets[id] and paid == true then
+				rewards[id] = true
+			end
+		end
+	end
+	fresh.cardRewards = rewards
+	fresh.bestBuilds = {}
+	if type(value.bestBuilds) == "table" then
+		for _, raw in ipairs(value.bestBuilds) do
+			if type(raw) == "table" then
+				local build = validateBuild(raw.cards, raw.at)
+				if build then
+					keepBuild(fresh.bestBuilds, build)
+				end
+			end
+		end
+	end
+	if not (fresh.firstSeen > 0 and fresh.firstSeen <= os.time()) then
+		fresh.firstSeen = 0
+	end
+	if type(value.questsClaimed) ~= "number" then
+		for _, quest in Catalog.Quests do
+			if fresh.claims[quest.id] == true then
+				fresh.questsClaimed += 1
+			end
+		end
+	end
 	return fresh
 end
 
@@ -149,15 +283,14 @@ local function rollWeek()
 end
 
 local function titleName(profile: Profile): string
-	if profile.title == "vip" then
-		return "VIP"
-	end
-	for _, title in Catalog.Titles do
-		if title.id == profile.title then
-			return title.name
-		end
-	end
-	return "Rookie"
+	local title = Catalog.GetTitle(profile.title)
+	return if title then title.name else "Rookie"
+end
+
+-- 5000 -> "5,000"
+local function withCommas(n: number): string
+	local s = tostring(math.floor(n))
+	return (s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
 end
 
 -- Today's playtime (UTC): a new day starts the count and the tier claims over.
@@ -179,7 +312,7 @@ local function updateTime(record: Record)
 	record.lastTick = now
 end
 
-local function send(player: Player, record: Record, notice: string?)
+local function send(player: Player, record: Record, notice: string?, titleResult: string?)
 	updateTime(record) -- fresh playtime for the PLAYTIME tab's timers
 	local p = record.profile
 	rollDay(p)
@@ -188,7 +321,6 @@ local function send(player: Player, record: Record, notice: string?)
 	for _, vote in liveVotes do
 		counts[vote] += 1
 	end
-	local stock, refresh = Catalog.GetStock(os.time())
 	player:SetAttribute("LobbyCash", p.cash)
 	player:SetAttribute("LobbyTitle", titleName(p))
 	player:SetAttribute("LobbyStreak", p.streak)
@@ -196,18 +328,21 @@ local function send(player: Player, record: Record, notice: string?)
 	local publicProfile = table.clone(p)
 	local data = publicProfile :: any
 	data.tower = nil -- receipt and operation IDs stay on the server
+	data.titleReceipts = nil
+	local best = p.bestBuilds[1]
+	data.buildGrade = if best then Config.BuildGrade(best.avg) else nil
+	data.winRate = if p.matches > 0 then math.round(p.wins / p.matches * 100) else nil
 	player:SetAttribute("TowerSkipCredits", p.tower.skips)
 	-- This week's confirmed ballot (0 = none), so the voter's own client can mark it.
 	player:SetAttribute("ChallengerVote", if p.voteWeek == week then p.vote else 0)
 	updated:FireClient(player, {
 		profile = publicProfile,
-		stock = stock,
-		refresh = refresh,
 		serverTime = os.time(), -- the client ticks today's playtime from here
 		friendBoost = record.friendBoost,
 		votes = counts,
 		rankings = rankings,
 		notice = notice,
+		titleResult = titleResult,
 	})
 end
 
@@ -234,6 +369,22 @@ local function syncTower(profile: Profile, tower: TowerProgress)
 	profile.floor = tower.floor
 end
 
+-- A write can succeed even if its response is lost. Merge confirmed title
+-- grants into every profile write so a stale snapshot cannot undo a purchase.
+local function syncTitlePurchases(profile: Profile, stored: Profile)
+	for id, bought in stored.titlesBought do
+		if bought == true then
+			profile.titlesBought[id] = true
+		end
+	end
+	for purchaseId, granted in stored.titleReceipts do
+		if granted == true and not profile.titleReceipts[purchaseId] then
+			profile.titleReceipts[purchaseId] = true
+			profile.title = stored.title
+		end
+	end
+end
+
 local function save(player: Player, release: boolean)
 	local record = records[player]
 	if not record then
@@ -255,7 +406,9 @@ local function save(player: Player, release: boolean)
 					return nil
 				end
 				local copy = normalize(HttpService:JSONDecode(snapshot))
-				syncTower(copy, normalize(old.profile).tower)
+				local stored = normalize(old.profile)
+				syncTower(copy, stored.tower)
+				syncTitlePurchases(copy, stored)
 				return { profile = copy, session = if release then "" else session, expires = os.time() + LEASE }
 			end)
 		end)
@@ -264,6 +417,7 @@ local function save(player: Player, release: boolean)
 			updated:FireClient(player, { notice = "Progress is locked by another session. Rejoin to continue." })
 		elseif ok and result then
 			syncTower(record.profile, result.profile.tower)
+			syncTitlePurchases(record.profile, result.profile)
 			if not release and player.Parent then
 				send(player, record)
 			end
@@ -288,9 +442,11 @@ local function loadPlayer(player: Player)
 		return
 	end
 	local profile = defaults()
+	local loadedAt = os.time()
+	profile.firstSeen = loadedAt
 	if not studio then
 		local ok, result = retry(function()
-			return store:UpdateAsync(tostring(player.UserId), function(old)
+			return store:UpdateAsync(tostring(player.UserId), function(old, keyInfo)
 				if
 					type(old) == "table"
 					and old.session ~= session
@@ -299,8 +455,13 @@ local function loadPlayer(player: Player)
 				then
 					return nil
 				end
+				local loaded = normalize(if type(old) == "table" then old.profile else nil)
+				if loaded.firstSeen == 0 then
+					local created = if keyInfo then math.floor(keyInfo.CreatedTime / 1000) else 0
+					loaded.firstSeen = if created > 0 and created <= loadedAt then created else loadedAt
+				end
 				return {
-					profile = normalize(if type(old) == "table" then old.profile else nil),
+					profile = loaded,
 					session = session,
 					expires = os.time() + LEASE,
 				}
@@ -347,9 +508,8 @@ local function buy(profile: Profile, id: string): string
 			profile.skin = id
 			return "Chair equipped."
 		end
-		local stock = Catalog.GetStock(os.time())
-		if not table.find(stock, id) or profile.cash < skin.price then
-			return "Chair is out of stock or you need more cash."
+		if profile.cash < skin.price then
+			return "You need more cash for that chair."
 		end
 		profile.cash -= skin.price
 		profile.skins[id] = true
@@ -365,16 +525,16 @@ local function buy(profile: Profile, id: string): string
 		return "You already have this."
 	end
 	profile.cash -= offer.price
-	if id == "starter" then
+	if offer.kind == "bundle" then
+		-- Everything listed in the offer's contents (titles unlock through offers[id]).
 		profile.offers[id] = true
-		profile.skins.arcade = true
-	elseif id == "duo" then
-		profile.offers[id] = true
-		profile.skins.ruby = true
-		profile.skins.grape = true
-	elseif id == "vip" then
-		profile.offers[id] = true
-		profile.skins.sun = true
+		for _, item in offer.contents or {} do
+			if item.skin then
+				profile.skins[item.skin] = true
+			elseif item.cash then
+				profile.cash += item.cash
+			end
+		end
 	else
 		profile.boosts[id] = true
 	end
@@ -426,15 +586,19 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 	end
 	lastRequest[player] = os.clock()
 	local record = records[player]
+	local id = if type(argument) == "string" then argument else ""
+	local title = if action == "Title" then Catalog.GetTitle(id) else nil
 	if not record then
-		updated:FireClient(player, { notice = "Progress is loading or unavailable." })
+		updated:FireClient(player, {
+			notice = "Progress is loading or unavailable.",
+			titleResult = if title then title.id else nil,
+		})
 		return
 	end
 	local p = record.profile
 	rollDay(p)
 	rollWeek()
 	local message: string? = nil
-	local id = if type(argument) == "string" then argument else ""
 	if action == "Group" then
 		claimGroup(player, record) -- yields while Roblox checks the membership
 		return
@@ -443,12 +607,22 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 		updateTime(record)
 	elseif action == "Buy" then
 		message = buy(p, id)
-	elseif action == "Title" then
-		local title = getItem(Catalog.Titles, id)
-		if (title and p.wins >= title.wins) or (id == "vip" and p.offers.vip) then
-			p.title = id
-			message = "Title equipped."
+	elseif action == "Equip" then
+		-- Chair locker: equip a chair the player owns. Never buys, never touches cash.
+		if getItem(Catalog.Skins, id) and p.skins[id] then
+			p.skin = id
+			message = "Chair equipped."
+		else
+			message = "You don't own that chair."
 		end
+	elseif action == "Title" then
+		if title and Catalog.OwnsTitle(p, title) then
+			p.title = id
+		else
+			message = "You haven't unlocked that title."
+		end
+		send(player, record, message, if title then title.id else nil)
+		return
 	elseif action == "Daily" and p.lastDaily ~= p.day then
 		p.dailyStreak = if p.lastDaily == p.day - 1 then p.dailyStreak + 1 else 1
 		p.lastDaily = p.day
@@ -476,6 +650,7 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 		local quest = getItem(Catalog.Quests, id)
 		if quest and not p.claims[id] and (p.quests[id] or 0) >= quest.target then
 			p.claims[id] = true
+			p.questsClaimed += 1
 			p.cash += quest.cash
 			message = "Quest reward claimed!"
 		end
@@ -489,7 +664,21 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 	send(player, record, message)
 end
 
-function Progression.RecordMatch(player: Player, won: boolean?, bought: number, mode: string)
+function Progression.UseShowcaseChair(player: Player, id: string)
+	onRequest(player, "Buy", id)
+end
+
+-- A completed match also collects every card its player won in the auction: one copy per
+-- card, capped at its tier's set target. Reaching the target pays that card's set reward
+-- once (cardRewards), in the same save as the counts.
+function Progression.RecordMatch(
+	player: Player,
+	won: boolean?,
+	cardIds: { string },
+	mode: string,
+	completed: boolean,
+	revealed: { RevealedCard }?
+)
 	local record = records[player]
 	if not record then
 		return
@@ -498,6 +687,31 @@ function Progression.RecordMatch(player: Player, won: boolean?, bought: number, 
 	rollDay(p)
 	if mode == "Practice" then
 		return
+	end
+	if completed and mode == "Duel" and revealed then
+		local build = validateBuild(revealed, os.time())
+		if build then
+			keepBuild(p.bestBuilds, build)
+		end
+	end
+	-- The auction supplies these IDs. Forfeits can still count toward the buy quest.
+	local bought = 0
+	local completedSets: { CardSet } = {}
+	for _, id in cardIds do
+		local set = CardSets[id]
+		if set then
+			bought += 1
+			if not completed then
+				continue
+			end
+			local count = math.min((p.cards[id] or 0) + 1, set.target)
+			p.cards[id] = count
+			if count >= set.target and not p.cardRewards[id] then
+				p.cardRewards[id] = true
+				p.cash += set.cash
+				table.insert(completedSets, set)
+			end
+		end
 	end
 	p.matches += 1
 	p.quests.play = (p.quests.play or 0) + 1
@@ -516,7 +730,11 @@ function Progression.RecordMatch(player: Player, won: boolean?, bought: number, 
 		p.streak = 0
 	end
 	p.cash += math.floor(payout * (1 + record.friendBoost / 100))
-	send(player, record, "+$" .. payout .. " match reward")
+	local message = "+$" .. payout .. " match reward"
+	for _, set in completedSets do
+		message ..= "\nSet complete: " .. set.name .. "! +$" .. withCommas(set.cash)
+	end
+	send(player, record, message)
 end
 
 function Progression.GetTower(player: Player): (number?, number)
@@ -588,7 +806,9 @@ local function writeTower(player: Player, change: TowerChange): boolean
 					return nil
 				end
 				local copy = normalize(HttpService:JSONDecode(snapshot))
-				syncTower(copy, normalize(old.profile).tower)
+				local stored = normalize(old.profile)
+				syncTower(copy, stored.tower)
+				syncTitlePurchases(copy, stored)
 				if not mutate(copy) then
 					return nil
 				end
@@ -598,6 +818,7 @@ local function writeTower(player: Player, change: TowerChange): boolean
 		confirmed = ok and result ~= nil
 		if confirmed then
 			syncTower(record.profile, result.profile.tower)
+			syncTitlePurchases(record.profile, result.profile)
 		end
 	end
 	record.saving = false
@@ -632,6 +853,19 @@ local function advanceDaily(profile: Profile)
 end
 
 local function applyProduct(profile: Profile, kind: string, purchaseId: string): boolean
+	if string.sub(kind, 1, 6) == "Title:" then
+		local id = string.sub(kind, 7)
+		local title = Catalog.GetTitle(id)
+		if not title or title.wins == nil then
+			return false
+		end
+		if not profile.titleReceipts[purchaseId] then
+			profile.titleReceipts[purchaseId] = true
+			profile.titlesBought[id] = true
+			profile.title = id
+		end
+		return true
+	end
 	if profile.rewardReceipts[purchaseId] then
 		return true
 	end
@@ -649,6 +883,12 @@ local function applyProduct(profile: Profile, kind: string, purchaseId: string):
 	elseif kind == "SkipPlaytime" then
 		local last = Settings.playtimeTiers[#Settings.playtimeTiers]
 		profile.playtimeToday = math.max(profile.playtimeToday, last.minutes * 60)
+	elseif string.sub(kind, 1, 9) == "CashPack:" then
+		local pack = getItem(Catalog.CashPacks, string.sub(kind, 10))
+		if not pack then
+			return false
+		end
+		profile.cash += pack.cash
 	else
 		return false
 	end
@@ -682,6 +922,7 @@ function Progression.GrantRewardProduct(player: Player, kind: string, purchaseId
 				local stored = normalize(old.profile)
 				local copy = normalize(HttpService:JSONDecode(snapshot))
 				syncTower(copy, stored.tower)
+				syncTitlePurchases(copy, stored)
 				for id in stored.rewardReceipts do
 					copy.rewardReceipts[id] = true
 				end
@@ -693,6 +934,7 @@ function Progression.GrantRewardProduct(player: Player, kind: string, purchaseId
 		end)
 		confirmed = ok and result ~= nil
 		if confirmed then
+			syncTitlePurchases(record.profile, result.profile)
 			applyProduct(record.profile, kind, purchaseId)
 		end
 	end

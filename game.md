@@ -136,14 +136,66 @@ Only this, from start to finish:
 ## Lobby and progression
 
 - The HUD opens the card index, player profile, reward claims, quests, title locker,
-  skins and bundles. Rankings, the community vote and feedback have no HUD buttons:
+  chair locker and the Shop. Rankings, the community vote and feedback have no HUD buttons:
   players use their stands on the map. There is no spectate page and no lobby confetti
   button (dropped 2026-12-09); people walking by a table see its progress on the table's
   sign. The index exposes portraits, names, series and tiers. Base stats remain on the server.
 - Players earn **cash** from completed matches and quests. Cash is separate from the
-  auction budget. Friends in the same server increase match cash rewards. The shop
-  uses in-game cash for chair skins, bundles, one-win boosts, and VIP cosmetics.
-  Stock rotates every 15 minutes. Equipped chair colors are temporary art.
+  auction budget. Friends in the same server increase match cash rewards.
+- The **Shop** is one popup (pink header, one scrolling list) with five sections:
+  **Bundles** (Starter Kit, Color Clash, VIP Pass: rows of their real contents from
+  `LobbyCatalog.Offers`), **Chair Skins** (2-column cards with a turning 3D chair;
+  cash-priced chairs are always available, and owned chairs show EQUIP / EQUIPPED), **Boosts** (one-win 2×
+  cash / wins / streak), **Match Tools** (the Robux Match Tool Credit) and **Cash Packs**
+  (Robux packs from `LobbyCatalog.CashPacks`, each shown once its developer product ID is
+  set in `MatchTools.CashPackProductIds`, granted once per purchase by CheckoutService).
+  Cash items go through the server's `Buy` action. The Shop tile and the wallet + open it
+  at the top, and a rail offer opens it on that offer. Equipped chair colors are temporary art.
+- The **Skins** tile opens **CHAIR SKINS**, the player's chair locker: only the chairs
+  they own (the free classic chair included), each turning in 3D, equipped one first, in
+  a 3-column grid with "Unlocked: X/Y" under it. The only action is EQUIP, through the
+  server's equip-only `Equip` action (ownership checked, never spends cash). There are no
+  prices or purchases there; new chairs come from the Shop, bundles and rewards. The
+  Skins tile badge counts chairs gained this session that the player hasn't seen there yet.
+- The **Titles** tile opens **TITLES**, a cyan-header locker with a green scrolling wins
+  ladder. It opens near the equipped title and updates rows in place when progress changes.
+  The badge counts unlocked titles other than the one equipped. The server confirms equip
+  requests and updates the Profile and the overhead title. Reduced effects disables popup,
+  button and row motion, title shimmer and unlock sparkles.
+  The ladder is Rookie (0), Contender (3), Spark Duelist (6), Champion (10), Prism Ace (16),
+  Arena Legend (25), Bannerbreaker (40), Crestkeeper (60), Rift Tactician (85), Storm Marshal
+  (115), Astra Vanguard (150), Eclipse Captain (200), Dawn Sovereign (275), and Arena
+  Ascendant (400). The bundle-only VIP title follows the ladder and unlocks through VIP Pass.
+  Prism Ace (19 Robux), Rift Tactician (39), and Eclipse Captain (79) can also unlock early
+  through the developer products in `MatchTools.TitleProductIds`. CheckoutService saves
+  ownership and equips the title in the same profile write that records its purchase ID.
+  Older saves default to empty title purchases and retain their equipped title.
+- The right rail's **Index** opens the card collection: a blue INDEX popup with the
+  collected total, tier tabs (ALL, then COMMON → LEGENDARY), a portrait grid (5 columns,
+  4 on phones) and a detail panel with the selected card's tier frame (animated for EPIC
+  and LEGENDARY), set reward and progress. Uncollected cards are dark with a padlock;
+  collected ones show their portrait and N/T, and complete ones get a check and a glow.
+  The detail hint cycles between the card's universe, "win it in an auction", "N more to
+  go" and "SET COMPLETE". Winning a card in an auction collects one copy after a
+  completed match. Practice and forfeits award no copies. Counts are saved in `p.cards`, capped at the
+  tier target, and reaching the target pays that card's set reward once, recorded in
+  `p.cardRewards`, with a "Set complete" toast. Targets and cash per tier live in
+  `LobbyCatalog.CardTiers` (C 10 → $500, B 15 → $1,000, A 20 → $5,000, S 20 → $10,000).
+  ALL sorts highest tier first, then by series and card name. Each tier tab sorts by series
+  and card name. The popup reopens on ALL. The Index tile badge counts sets completed
+  since the player last opened it this session.
+  Stats are never sent to the client.
+- The right rail's **Profile** opens a fixed player card beside the **PROFILE**,
+  **BEST 3**, and **COLLECTION** pages. The player card shows the equipped
+  title, progress toward the next wins title, and the month and year the save was
+  created. Existing saves use their DataStore key creation time when available.
+  New saves use their first successful load. Best 3 keeps distinct completed PvP
+  builds ranked by average, using only the five values revealed for that player's
+  fighter. Rating shows the grade of the best build using the winner screen thresholds.
+  Practice, Tower, and forfeits do not add builds. Collection shares its per-tier
+  counts with Index. The quest total counts saved claims from the update onward and
+  includes claims still present in an older save when it is migrated. The lobby's
+  friends boost and the waiting-table Invite control remain available.
 - The FREE tile and the Daily Rewards pill open a rewards popup with three tabs, all
   granted by the server. **DAILY**: a 7-day streak track (one chair-skin day, or double
   cash if owned), resetting at midnight UTC. **GROUP**: $250 once per account for
@@ -161,8 +213,28 @@ Only this, from start to finish:
 - Profiles and the top cash, wins, streak, playtime and tower-floor rankings persist
   in live servers. Studio uses isolated in-memory profiles; persistence requires a
   separate published test place to verify.
-- Runtime lobby signs mark the shops, rewards, vote, feedback and
-  leaderboard stands. An optional `ArenaLobbyAnchor` part relocates the stands together.
+- **Lobby layout** (zones, so new players read the room at a glance; no floor signs):
+  - **Entrance (south):** the spawn sits in the Entry Court facing the gateway, with an
+    open walkway into the hall.
+  - **Play (centre):** the six card tables in a 3 × 2 grid on the indigo rug.
+  - **Shopping (west):** the Shop stand and the chair gallery
+    (a row of turning chairs along the west wall).
+  - **Rewards & challenges (east):** the Free Gift stand and the Battle Tower portal.
+  - **Community (rear wall):** the Challenger Vote station (built 1.4× size,
+    `Config.VoteStationScale`), the leaderboard monuments
+    with their #1 podiums, the Ranks prompt in front of them and the feedback mailbox.
+  - Walkways are at least 10 studs wide, with at least 6 studs of clear floor in front of
+    every stand, board and prompt.
+- Runtime lobby signs mark the shops, rewards, vote, feedback and leaderboard stands.
+  Everything built by code takes its position from a Studio part, so the layout is
+  changed in Studio without code (the code's numbers are only a fallback):
+  - `Lobby Art/Concourse Stations/<Shop|Free>/PromptAnchor` (with their Studio models),
+    `Concourse Stations/Vote` (the model's pivot) for the vote station;
+  - `Lobby Art/Stand Anchors/Feedback` for the mailbox (stands with no Studio model);
+  - `Lobby Art/Showroom/ShowroomAnchor` for the chair gallery (its facing sets the row);
+  - `Lobby Art/Rankings/RowAnchor` (first board; the row runs toward +X) and
+    `Rankings/PromptAnchor` (the Ranks prompt).
+  An optional `ArenaLobbyAnchor` part still shifts the fallback positions together.
   Nearby spectators see public match progress and acquired or assigned portraits only.
 - **Duel** is 1v1. **Practice** adds an auction bot and pays no progression rewards.
   **Party** is four-player
@@ -248,7 +320,12 @@ showroom, and a separate alcove for the Prism Gate. The showroom shares six
 original anime-inspired chairs with the Skins shop. Their source is
 `assets/ui/lobby-chairs.blend`, and `src/shared/ChairBlueprints.json` holds
 the Roblox preview and equipped-chair geometry. The chair names are cosmetic,
-so existing ownership, prices and stock rotation still use the same IDs.
+so existing ownership and prices still use the same IDs.
+The chair showcase adds nine original skins with animated accents on select models from `assets/ui/showcase-chairs.blend`.
+The static **SKINS** sign marks the showcase. The chairs float with their cushions
+about 4.5 studs above the lobby floor. Walk up to a chair to buy it at
+its catalog price or equip it if owned. Cash-priced chairs can be bought at any
+time from the showcase or Shop. Bundle and reward unlocks keep their existing rules.
 The leaderboards display live cash, wins, streak, playtime and Tower progress.
 Each is a slate monument (built by `LeaderboardService`, replacing the Studio
 kiosks at runtime) with medal rows for the top three, headshots, and a list that
@@ -258,7 +335,7 @@ The concourse has displays for the Bundle Boutique, Playtime Gift
 and Challenger Vote, each using its existing interaction prompt.
 
 The lobby uses color-coded panels, illustrated offer and reward cards, and an
-Index grouped by anime series. On compact screens the auction puts Quit and
+Index with tier tabs and portraits sorted by anime series. On compact screens the auction puts Quit and
 Lot Tools above the lot header, and the build keeps its tool entry above the
 attribute rows. Opening match tools briefly dims the match behind the tray.
 
@@ -308,8 +385,9 @@ Tier colours stay: S gold, A purple, B blue, C grey.
 - Things pop in (Back/Bounce easing), numbers count up, wins get confetti and a crown.
 - Keep animations short (≤ 0.5 s) so they never slow the game down.
 - The match has original cues for accepted bids, sales, assignments, clashes and wins.
-  Profile → Preferences offers On, Quiet and Off for the current session, alongside
-  reduced visual effects. The source audio is in `assets/ui/audio`.
+  The speaker button next to Roblox's top-bar controls toggles game audio in the
+  lobby and during matches. Sound starts On each session. The source audio is in
+  `assets/ui/audio`.
 
 ## Characters and art
 

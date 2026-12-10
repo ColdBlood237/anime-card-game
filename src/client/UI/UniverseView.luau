@@ -301,4 +301,9 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 	return view
 end
 
+-- The badge art, reused by the card index's series emblems.
+UniverseView.TitleSheet = TITLE_SHEET
+UniverseView.TitleSlots = TITLE_SLOTS
+UniverseView.TitleRectSize = TITLE_RECT_SIZE
+
 return UniverseView

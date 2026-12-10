@@ -4,19 +4,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Progression = require(script.Parent.ProgressionService)
 local Cards = require(script.Parent.Parent.Data.Cards)
 local updated = ReplicatedStorage.Remotes.LobbyUpdated :: RemoteEvent
-local effects = ReplicatedStorage.Remotes.MatchEffect :: RemoteEvent
 
 local LobbyWorld = {}
 
 local PANELS = {
-	{ "Skins", "CHAIR SHOWROOM", -31, -15 },
+	{ "Skins", "SKINS", -31, -15 },
 	{ "Shop", "EXCLUSIVES & BUNDLES", -26, 13 },
 	{ "Free", "FREE GIFT", 28, 12 },
 	{ "Vote", "SUPPORT & VOTE", -17, -23 },
 	{ "Feedback", "MAILBOX", 0, -23 },
-	{ "Toy", "FOAM GLOVE", -26, 19 },
 	{ "Ranks", "LEADERBOARDS", 0, 15 },
 }
 
@@ -248,10 +248,11 @@ local function floorBelow(position: Vector3, ignore: { Instance }): number
 	return if hit then hit.Position.Y else position.Y
 end
 
-local function buildVoteStation(folder: Instance, centre: Vector3, ignore: { Instance })
+local function buildVoteStation(folder: Instance, marker: CFrame, ignore: { Instance })
+	local centre = marker.Position
 	local floor = floorBelow(centre, ignore)
-	-- Faces +Z (the walkway): a part's Front face looks along its LookVector.
-	local ground = CFrame.new(centre.X, floor, centre.Z) * CFrame.Angles(0, math.pi, 0)
+	-- The authored marquee faces local +Z, while SurfaceGui Front faces local -Z.
+	local ground = CFrame.new(centre.X, floor, centre.Z) * marker.Rotation * CFrame.Angles(0, math.pi, 0)
 	local station = Instance.new("Model")
 	station.Name = "ChallengerVote"
 	station.Parent = folder
@@ -500,6 +501,11 @@ local function buildVoteStation(folder: Instance, centre: Vector3, ignore: { Ins
 	end
 	signText("LIKE THE GAME!", 0.06, 0.34, Color3.fromRGB(150, 255, 70), 3)
 	signText("Enjoying the game?\nGive it a thumbs-up on Roblox!", 0.44, 0.5, Color3.new(1, 1, 1), 3)
+
+	-- Everything above is authored at scale 1; grow the whole station from its floor point
+	-- so it stays on the ground (the client's board canvas is fixed-size, so it scales too).
+	station.WorldPivot = ground
+	station:ScaleTo(Config.VoteStationScale)
 end
 
 local function attachNameplate(player: Player, character: Model)
@@ -558,52 +564,12 @@ local function setupPlayer(player: Player)
 	end
 end
 
-local function giveToy(player: Player)
-	local backpack = player:FindFirstChildOfClass("Backpack")
-	if
-		not backpack
-		or backpack:FindFirstChild("Foam Glove")
-		or (player.Character and player.Character:FindFirstChild("Foam Glove"))
-	then
-		return
-	end
-	local tool = Instance.new("Tool")
-	tool.Name = "Foam Glove"
-	tool.CanBeDropped = false
-	local handle = Instance.new("Part")
-	handle.Name = "Handle"
-	handle.Shape = Enum.PartType.Ball
-	handle.Color = Color3.fromRGB(255, 210, 31)
-	handle.Material = Enum.Material.SmoothPlastic
-	handle.Size = Vector3.new(0.75, 0.75, 0.75)
-	handle.Massless, handle.CanCollide, handle.CanTouch = true, false, false
-	handle.Parent = tool
-	local last = -3
-	tool.Activated:Connect(function()
-		local character = player.Character
-		if not character or tool.Parent ~= character or player:GetAttribute("InCardMatch") or os.clock() - last < 3 then
-			return
-		end
-		last = os.clock()
-		local origin = character:GetPivot().Position
-		for _, other in Players:GetPlayers() do
-			local target = other.Character
-			if
-				target
-				and not other:GetAttribute("InCardMatch")
-				and (target:GetPivot().Position - origin).Magnitude < 8
-			then
-				effects:FireClient(other, "Bonk")
-			end
-		end
-	end)
-	tool.Parent = backpack
-end
-
 function LobbyWorld.Init()
 	local index = Instance.new("Folder")
 	index.Name = "PublicCardIndex"
-	for _, card in Cards.GetUniverseCards(nil) do
+	local cards = Cards.GetUniverseCards(nil)
+	index:SetAttribute("CardCount", #cards)
+	for _, card in cards do
 		local item = Instance.new("StringValue")
 		item.Name = card.id
 		item.Value = card.name
@@ -620,6 +586,93 @@ function LobbyWorld.Init()
 	index.Parent = ReplicatedStorage
 end
 
+local function buildChairShowcase(parent: Instance, anchor: CFrame)
+	local showcase = Instance.new("Folder")
+	showcase.Name = "ChairShowcase"
+	showcase.Parent = parent
+
+	local skins = {}
+	for _, skin in Catalog.Skins do
+		if ChairModels.ShowcaseMotion(skin.id) ~= nil then
+			table.insert(skins, skin)
+		end
+	end
+
+	local floor = anchor * CFrame.new(0, -0.75, 5)
+	local spacing = 6.4
+	local runway = mailPart(
+		showcase,
+		"ShowcaseWalkway",
+		Vector3.new(#skins * spacing, 0.16, 8),
+		floor * CFrame.new(0, 0.08, -1.5),
+		Color3.fromRGB(105, 117, 153),
+		Enum.Material.Slate
+	)
+	runway.CastShadow = false
+	for i, skin in skins do
+		local x = (i - (#skins + 1) / 2) * spacing
+		local pedestal = floor * CFrame.new(x, 0, 0)
+		mailPart(
+			showcase,
+			"PlinthBase",
+			Vector3.new(4.65, 0.28, 4.65),
+			pedestal * CFrame.new(0, 0.30, 0),
+			Color3.fromRGB(193, 205, 235),
+			Enum.Material.Slate
+		)
+		mailPart(
+			showcase,
+			"PlinthTop",
+			Vector3.new(4.20, 0.21, 4.20),
+			pedestal * CFrame.new(0, 0.545, 0),
+			Color3.fromRGB(236, 240, 255),
+			Enum.Material.Marble
+		)
+		-- The pivot sits just below the top of the cushion. Keep the top near
+		-- the standing avatar's eye level without lifting the prompt or plinth.
+		local model = ChairModels.Create(skin.id, pedestal * CFrame.new(0, 4.35, 0))
+		model:ScaleTo(1.3)
+		model:SetAttribute("ShowcaseSkin", skin.id)
+		model:SetAttribute("ShowcaseMotion", ChairModels.ShowcaseMotion(skin.id))
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		local bounds, size = model:GetBoundingBox()
+		local labelPosition =
+			Vector3.new(pedestal.Position.X, bounds.Position.Y + size.Y / 2 + 0.85, pedestal.Position.Z)
+		local labelPart, label = makeSign(model, "ChairLabel", labelPosition, 148, 48, "")
+		labelPart.Transparency = 1
+		labelPart.CanQuery = false
+		local board = label.Parent :: BillboardGui
+		board.StudsOffset = Vector3.zero
+		board.MaxDistance = 21
+		board.AlwaysOnTop = false
+		label.RichText = true
+		label.Text = string.format('%s\n<font color="#FFD21F">$%d</font>', skin.name, skin.price)
+
+		local host = mailPart(model, "ChairPromptAnchor", Vector3.one, pedestal * CFrame.new(0, 1.65, -1.8), skin.color)
+		host.Transparency = 1
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "ShowcaseChairPrompt"
+		prompt.ActionText = string.format("Buy for $%d", skin.price)
+		prompt.ObjectText = skin.name
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt.Triggered:Connect(function(player)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if
+				root
+				and root:IsA("BasePart")
+				and (root.Position - host.Position).Magnitude <= prompt.MaxActivationDistance + 1
+				and not player:GetAttribute("InCardMatch")
+				and not player:GetAttribute("InTower")
+			then
+				Progression.UseShowcaseChair(player, skin.id)
+			end
+		end)
+		prompt.Parent = host
+		model.Parent = showcase
+	end
+end
+
 function LobbyWorld.Start()
 	Players.PlayerAdded:Connect(setupPlayer)
 	for _, player in Players:GetPlayers() do
@@ -634,41 +687,68 @@ function LobbyWorld.Start()
 	local lobby = workspace:FindFirstChild("Lobby")
 	local art = lobby and lobby:FindFirstChild("Lobby Art")
 	local gallery = art and art:FindFirstChild("Showroom")
-	local counter = gallery and gallery:FindFirstChild("Counter")
+	local showroomAnchor = gallery and (gallery:FindFirstChild("ShowroomAnchor") or gallery:FindFirstChild("Counter"))
 	local kiosks = art and art:FindFirstChild("Rankings")
+	local rankingPrompt = kiosks and kiosks:FindFirstChild("PromptAnchor")
 	local stations = art and art:FindFirstChild("Concourse Stations")
-	local labels = {}
+	-- Designers place stands that have no Studio model (e.g. Feedback) with an
+	-- invisible part named after the page in Lobby Art/Stand Anchors. PANELS is the fallback.
+	local standAnchors = art and art:FindFirstChild("Stand Anchors")
 	for _, spec in PANELS do
 		local page, title = spec[1] :: string, spec[2] :: string
 		local pos = origin + Vector3.new(spec[3] :: number, 0.6, spec[4] :: number)
+		local rotation = CFrame.identity
 		local display = stations and stations:FindFirstChild(page)
 		local stationAnchor = display and display:FindFirstChild("PromptAnchor")
-		if page == "Skins" and counter and counter:IsA("BasePart") then
-			pos = counter.Position + Vector3.new(0, 0.45, 0)
+		if page == "Skins" and showroomAnchor and showroomAnchor:IsA("BasePart") then
+			pos = showroomAnchor.Position + Vector3.new(0, 0.45, 0)
+			rotation = showroomAnchor.CFrame.Rotation
 		elseif page == "Ranks" and kiosks then
-			pos = Vector3.new(-9, 1.5, -33)
+			pos = if rankingPrompt and rankingPrompt:IsA("BasePart")
+				then rankingPrompt.Position
+				else Vector3.new(-9, 1.5, -33)
 		elseif stationAnchor and stationAnchor:IsA("BasePart") then
 			pos = stationAnchor.Position
+		else
+			local standAnchor = standAnchors and standAnchors:FindFirstChild(page)
+			if standAnchor and standAnchor:IsA("BasePart") then
+				pos = standAnchor.Position
+			end
 		end
 		if page == "Vote" then
 			-- Rebuilt in code (see buildVoteStation); the Studio stand only marks the spot.
-			local centre = if display and display:IsA("Model") then display:GetPivot().Position else pos
+			local marker = if display and display:IsA("Model") then display:GetPivot() else CFrame.new(pos)
 			if display then
 				display:Destroy()
 			end
-			buildVoteStation(folder, centre, { folder })
+			buildVoteStation(folder, marker, { folder })
 			continue
 		end
 		local part, label = makeSign(folder, page, pos, 160, 42, title)
-		if page == "Skins" and counter then
-			-- The authored lobby counter supplies the showroom geometry.
+		if page == "Skins" then
 			part.Transparency = 1
+			part.CanQuery = false
+			if gallery then
+				for _, item in gallery:GetChildren() do
+					if item:IsA("Model") then
+						item:Destroy() -- Static display chairs are replaced by the interactive row.
+					end
+				end
+			end
+			buildChairShowcase(folder, CFrame.new(pos) * rotation)
+			local board = label.Parent :: BillboardGui
+			board.StudsOffset = Vector3.new(0, 8, 0)
+			board.Size = UDim2.fromOffset(240, 62)
+			continue -- The showroom sign is static. Each chair supplies its own prompt.
 		end
 		if stationAnchor then
 			part.Transparency = 1
 			label.Visible = false
 		end
-		labels[page] = label
+		if rankingPrompt and page == "Ranks" then
+			part.Transparency = 1
+			part.CanQuery = false
+		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = if page == "Feedback" then "Write feedback" else "Open"
 		prompt.ObjectText = title
@@ -682,9 +762,7 @@ function LobbyWorld.Start()
 				and (root.Position - part.Position).Magnitude < 12
 				and not player:GetAttribute("InCardMatch")
 			then
-				if page == "Toy" then
-					giveToy(player)
-				elseif page == "Feedback" then
+				if page == "Feedback" then
 					updated:FireClient(player, { writeFeedback = true })
 				else
 					updated:FireClient(player, { openPage = page })
@@ -703,13 +781,6 @@ function LobbyWorld.Start()
 		else
 			prompt.Parent = part
 		end
-		if page == "Skins" and not gallery then
-			for i = 2, #Catalog.Skins do
-				local skin = Catalog.Skins[i]
-				local pivot = CFrame.new(pos + Vector3.new((i - 4.5) * 2.7, 1.8, -3))
-				ChairModels.Create(skin.id, pivot).Parent = folder
-			end
-		end
 	end
 
 	-- The world leaderboards are built by LeaderboardService.
@@ -725,9 +796,6 @@ function LobbyWorld.Start()
 		for _, player in Players:GetPlayers() do
 			player:SetAttribute("LobbyStreakLeader", player == leader)
 		end
-		local _, refresh = Catalog.GetStock(os.time())
-		local left = math.max(0, refresh - os.time())
-		labels.Skins.Text = string.format("CHAIR SHOWROOM\nNEW STOCK %02d:%02d", math.floor(left / 60), left % 60)
 		task.wait(1)
 	end
 end
