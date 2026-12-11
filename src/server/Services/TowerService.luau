@@ -9,6 +9,8 @@ local Cards = require(script.Parent.Parent.Data.Cards)
 local Battle = require(script.Parent.Parent.Match.Battle)
 local Tower = require(script.Parent.Parent.Match.Tower)
 local Progression = require(script.Parent.ProgressionService)
+local Checkout = require(script.Parent.CheckoutService)
+local Tools = require(ReplicatedStorage.Shared.MatchTools)
 
 local request = ReplicatedStorage.Remotes.TowerAction :: RemoteEvent
 local updated = ReplicatedStorage.Remotes.TowerUpdated :: RemoteEvent
@@ -19,8 +21,13 @@ type Session = {
 	portal: Model,
 	phase: string,
 	humanoid: Humanoid,
+	root: BasePart,
+	anchored: boolean,
 	speed: number,
 	autoRotate: boolean,
+	displayDistance: Enum.HumanoidDisplayDistanceType,
+	collision: { [BasePart]: { collide: boolean, touch: boolean } },
+	streamFocus: BasePart?,
 	run: Tower.Run?,
 }
 local sessions: { [Player]: Session } = {}
@@ -47,6 +54,24 @@ local function close(player: Player)
 	if humanoid.Parent then
 		humanoid.WalkSpeed = session.speed
 		humanoid.AutoRotate = session.autoRotate
+		humanoid.DisplayDistanceType = session.displayDistance
+	end
+	if session.root.Parent then
+		session.root.Anchored = session.anchored
+	end
+	for part, previous in session.collision do
+		if part.Parent then
+			part.CanCollide, part.CanTouch = previous.collide, previous.touch
+		end
+	end
+	if session.streamFocus then
+		local focus = session.streamFocus
+		task.delay(Config.TowerArenaFadeOut, function()
+			local current = sessions[player]
+			if player.Parent == Players and (not current or current.streamFocus ~= focus) then
+				player:RemoveReplicationFocus(focus)
+			end
+		end)
 	end
 	player:SetAttribute("InTower", false)
 	send(player, { phase = "Closed" })
@@ -67,7 +92,6 @@ local function preview(player: Player, session: Session)
 		floor = math.min(floor + 1, Config.TowerFloors),
 		completed = floor,
 		boss = if complete then nil else Tower.PublicBoss(Tower.Boss(floor + 1)),
-		portal = session.portal,
 		complete = complete,
 	})
 end
@@ -84,7 +108,14 @@ local function open(player: Player, portal: Model, prompt: ProximityPrompt)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not humanoid or humanoid.Health <= 0 or humanoid.SeatPart or not root or not root:IsA("BasePart") then
+	if
+		not character
+		or not humanoid
+		or humanoid.Health <= 0
+		or humanoid.SeatPart
+		or not root
+		or not root:IsA("BasePart")
+	then
 		return
 	end
 	local source = prompt.Parent
@@ -96,18 +127,49 @@ local function open(player: Player, portal: Model, prompt: ProximityPrompt)
 		send(player, { phase = "Unavailable", message = "Your progress is loading. Try the portal again in a moment." })
 		return
 	end
-	local session = {
+	local arena = workspace:FindFirstChild("TowerArena")
+	local anchor = arena and arena:FindFirstChild("TowerArenaAnchor")
+	local scenery = arena and arena:FindFirstChild("Scenery")
+	if not (anchor and anchor:IsA("BasePart") and scenery and scenery:IsA("Model")) then
+		send(player, { phase = "Unavailable", message = "The Tower arena is unavailable. Try again later." })
+		return
+	end
+	local session: Session = {
 		portal = portal,
-		phase = "Preview",
+		phase = "Loading",
 		humanoid = humanoid,
+		root = root,
+		anchored = root.Anchored,
 		speed = humanoid.WalkSpeed,
 		autoRotate = humanoid.AutoRotate,
+		displayDistance = humanoid.DisplayDistanceType,
+		collision = {},
+		streamFocus = if workspace.StreamingEnabled then anchor else nil,
 		run = nil,
 	}
 	sessions[player] = session
 	player:SetAttribute("InTower", true)
+	root.Anchored = true
 	humanoid.WalkSpeed = 0
 	humanoid.AutoRotate = false
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") then
+			session.collision[part] = { collide = part.CanCollide, touch = part.CanTouch }
+			part.CanCollide, part.CanTouch = false, false
+		end
+	end
+	if session.streamFocus then
+		player:AddReplicationFocus(session.streamFocus)
+		pcall(player.RequestStreamAroundAsync, player, anchor.Position, Config.TowerArenaStreamTimeout)
+	end
+	if sessions[player] ~= session then
+		return
+	end
+	if humanoid.Health <= 0 or root.Parent ~= character then
+		close(player)
+		return
+	end
 	preview(player, session)
 end
 
@@ -118,9 +180,15 @@ local function sendRoll(player: Player, run: Tower.Run)
 		round = run.round,
 		revision = run.revision,
 		endsAt = run.endsAt,
-		rerolls = run.rerolls,
 		card = if current then Cards.ToPublic(current) else nil,
 		slots = Tower.PublicLineup(run.lineup),
+		-- Paid tools. Stats only after REVEAL ALL and only for rolled cards; this goes to
+		-- this player alone.
+		canReroll = Tower.CanReroll(run, run.revision, now()),
+		revealed = run.revealed,
+		stats = Tower.RevealedStats(run),
+		best = if run.bestRevision == run.revision and current then run.best else nil,
+		odds = Tower.Odds(run),
 	})
 end
 
@@ -167,8 +235,10 @@ local function playFloor(player: Player, session: Session, run: Tower.Run)
 		bossLineup[category.id] = run.boss
 	end
 	local clashes, result = Battle.ResolveLineups({ run.lineup, bossLineup })
+	local fightAt = workspace:GetServerTimeNow() + Config.BattleIntroSeconds
 	send(player, {
 		phase = "BattleIntro",
+		fightAt = fightAt,
 		fighters = {
 			{ userId = player.UserId, name = player.DisplayName, cards = Tower.PublicLineup(run.lineup) },
 			{
@@ -176,10 +246,11 @@ local function playFloor(player: Player, session: Session, run: Tower.Run)
 				name = run.boss.name,
 				cards = Tower.PublicLineup(bossLineup),
 				portrait = Cards.ToPublic(run.boss),
+				boss = true, -- the showdown shows its name in red
 			},
 		},
 	})
-	task.wait(Config.BattleIntroSeconds)
+	task.wait(math.max(0, fightAt + Config.BattleOpeningSeconds - workspace:GetServerTimeNow()))
 	for index, clash in clashes do
 		if sessions[player] ~= session then
 			return
@@ -231,6 +302,56 @@ local function startFloor(player: Player, session: Session)
 	task.spawn(playFloor, player, session, run)
 end
 
+-- Paid build tools go through the shared paid-action checkout: one prompt at a time,
+-- idempotent receipts, `valid` re-checked when the receipt arrives, and a Tool Credit
+-- instead if it no longer applies (e.g. the round ended during the prompt).
+local function buyTool(player: Player, session: Session, run: Tower.Run, action: string, revision: number)
+	local function live(): boolean
+		return sessions[player] == session and session.run == run and session.phase == "Build"
+	end
+	local kind: Tools.PaidTowerKind, valid: () -> boolean, apply: () -> ()
+	if action == "BuyReroll" then
+		kind = "towerReroll"
+		valid = function()
+			return live() and Tower.CanReroll(run, revision, now())
+		end
+		apply = function()
+			Tower.Reroll(run, revision, now())
+		end
+	elseif action == "BuyReveal" then
+		kind = "towerReveal" -- once per floor
+		valid = function()
+			return live() and not run.revealed
+		end
+		apply = function()
+			run.revealed = true
+		end
+	else
+		kind = "towerSeeBest" -- per rolled card
+		valid = function()
+			return live()
+				and run.current ~= nil
+				and run.revision == revision
+				and now() < run.endsAt
+				and run.bestRevision ~= revision
+		end
+		apply = function()
+			run.best, run.bestRevision = Tower.BestSlot(run), revision
+		end
+	end
+	if not valid() then
+		return
+	end
+	Checkout.PromptPaidMatchAction(player, kind, valid, function(): boolean
+		if not valid() then
+			return false
+		end
+		apply()
+		sendRoll(player, run)
+		return true
+	end)
+end
+
 local function onAction(player: Player, action: unknown, revision: unknown, cardId: unknown, categoryId: unknown)
 	if type(action) ~= "string" or now() - (requests[player] or 0) < Config.TowerActionCooldown then
 		return
@@ -243,7 +364,10 @@ local function onAction(player: Player, action: unknown, revision: unknown, card
 	if action == "Leave" then
 		close(player)
 	elseif action == "Enter" and (session.phase == "Preview" or session.phase == "Results") then
+		-- From Results this is RETRY / NEXT FLOOR: straight into the ready countdown.
 		startFloor(player, session)
+	elseif action == "Gate" and (session.phase == "Results" or session.phase == "SaveFailed") then
+		preview(player, session) -- results LEAVE: back to the gate with the floor updated
 	elseif action == "Skip" and session.phase == "Preview" then
 		local floor, skips = Progression.GetTower(player)
 		if not floor or revision ~= floor + 1 or skips == 0 or floor + 1 >= Config.TowerFloors then
@@ -271,18 +395,12 @@ local function onAction(player: Player, action: unknown, revision: unknown, card
 		end
 	elseif session.phase == "Build" and session.run and type(revision) == "number" then
 		local run = session.run
-		local changed = if action == "Reroll"
-			then Tower.Reroll(run, revision, now())
-			elseif action == "Place" and type(cardId) == "string" and type(categoryId) == "string" then Tower.Place(
-				run,
-				cardId,
-				categoryId,
-				revision,
-				now()
-			)
-			else false
-		if changed then
-			sendRoll(player, run)
+		if action == "BuyReroll" or action == "BuyReveal" or action == "BuySeeBest" then
+			buyTool(player, session, run, action, revision)
+		elseif action == "Place" and type(cardId) == "string" and type(categoryId) == "string" then
+			if Tower.Place(run, cardId, categoryId, revision, now()) then
+				sendRoll(player, run)
+			end
 		end
 	end
 end

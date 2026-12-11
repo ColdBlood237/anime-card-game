@@ -7,11 +7,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Tools = require(ReplicatedStorage.Shared.MatchTools)
 local UI = script.Parent.Parent.UI
 local BattleView = require(UI.BattleView)
 local Style = require(UI.Style)
 local TowerView = require(UI.TowerView)
+local TowerScene = require(script.Parent.Parent.TowerScene)
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -27,6 +29,28 @@ gui.Enabled = false
 local blur = Instance.new("BlurEffect")
 blur.Name = "TowerBlur"
 blur.Size = 0
+local blurTween: Tween? = nil
+local blurActive = false
+local blurGoal = 0
+
+local function refreshBlur(animate: boolean)
+	local reduced = player:GetAttribute("ReduceArenaEffects") == true
+	local target = if blurActive and not reduced then Config.TowerGateReadyBlur else 0
+	if blurGoal == target then
+		return
+	end
+	blurGoal = target
+	if blurTween then
+		blurTween:Cancel()
+		blurTween = nil
+	end
+	if animate and not reduced then
+		blurTween = TweenService:Create(blur, TweenInfo.new(Config.TowerGateTransitionSeconds), { Size = target })
+		blurTween:Play()
+	else
+		blur.Size = target
+	end
+end
 
 local noticeGui = Instance.new("ScreenGui")
 noticeGui.Name = "TowerNotices"
@@ -58,6 +82,9 @@ end
 local previewFloor: number? = nil
 
 local function skip()
+	if not previewFloor or previewFloor >= Config.TowerFloors then
+		return
+	end
 	if (player:GetAttribute("TowerSkipCredits") or 0) > 0 then
 		request:FireServer("Skip", previewFloor)
 	elseif purchasesAvailable() then
@@ -78,8 +105,15 @@ local tower = TowerView.new(gui, {
 		request:FireServer("Leave")
 	end,
 	skip = skip,
+	-- Paid tools: the server opens the Roblox prompt and decides everything on the receipt.
 	reroll = function(revision)
-		request:FireServer("Reroll", revision)
+		request:FireServer("BuyReroll", revision)
+	end,
+	revealAll = function(revision)
+		request:FireServer("BuyReveal", revision)
+	end,
+	seeBest = function(revision)
+		request:FireServer("BuySeeBest", revision)
 	end,
 	place = function(revision, card, category)
 		request:FireServer("Place", revision, card, category)
@@ -91,7 +125,9 @@ local battle = BattleView.new(gui, {
 		request:FireServer(if retrySave then "RetrySave" else "Enter")
 	end,
 	onLeave = function()
-		request:FireServer("Leave")
+		-- Results LEAVE returns to the gate (floor and rail updated); the gate's own LEAVE
+		-- exits to the Lobby.
+		request:FireServer("Gate")
 	end,
 })
 
@@ -109,57 +145,17 @@ for _, child in exitClash.button:GetChildren() do
 	end
 end
 
-local cameraHome: { camera: Camera, mode: Enum.CameraType, cframe: CFrame, zoom: number }? = nil
-local cameraTween: Tween? = nil
-
-local function focus(portal: Model?)
-	if cameraHome or not portal or not portal.PrimaryPart then
-		return
-	end
-	local camera = workspace.CurrentCamera
-	if not camera then
-		return
-	end
-	cameraHome = { camera = camera, mode = camera.CameraType, cframe = camera.CFrame, zoom = camera.FieldOfView }
-	local view = portal:FindFirstChild("View")
-	local target = if view and view:IsA("BasePart")
-		then view.CFrame
-		else CFrame.lookAt(
-			portal.PrimaryPart.Position + Vector3.new(0, 6, 22),
-			portal.PrimaryPart.Position + Vector3.new(0, 4, 0)
-		)
-	camera.CameraType = Enum.CameraType.Scriptable
-	if player:GetAttribute("ReduceArenaEffects") == true then
-		camera.CFrame = target
-		camera.FieldOfView = 53
-		return
-	end
-	cameraTween =
-		TweenService:Create(camera, TweenInfo.new(0.55, Enum.EasingStyle.Quart), { CFrame = target, FieldOfView = 53 })
-	cameraTween:Play()
-end
-
-local function restoreCamera()
-	if cameraTween then
-		cameraTween:Cancel()
-		cameraTween = nil
-	end
-	local home = cameraHome
-	cameraHome = nil
-	if home then
-		home.camera.CFrame = home.cframe
-		home.camera.FieldOfView = home.zoom
-		home.camera.CameraType = home.mode
-	end
-end
-
 local version = 0
+local arenaLoadFailed = false
 
 local function updateSkip()
-	tower.SetSkipLabel((player:GetAttribute("TowerSkipCredits") or 0) > 0, purchasesAvailable())
+	tower.SetSkipLabel(
+		(player:GetAttribute("TowerSkipCredits") or 0) > 0,
+		purchasesAvailable() or RunService:IsStudio()
+	)
 end
 
-local function onUpdate(state: { [string]: any })
+local function onUpdate(scene: TowerScene.View, state: { [string]: any })
 	if state.phase == "Notice" or state.phase == "Unavailable" or state.phase == "SaveFailed" then
 		toast(state.message)
 		return
@@ -170,29 +166,54 @@ local function onUpdate(state: { [string]: any })
 		return stamp == version and gui.Enabled
 	end
 	if state.phase == "Closed" then
+		battle.Reset()
 		gui.Enabled = false
 		note.Visible = false
 		tower.Hide()
-		blur.Size = 0
-		restoreCamera()
+		blurActive = false
+		refreshBlur(false)
+		previewFloor = nil
+		scene.Close()
+		if arenaLoadFailed then
+			arenaLoadFailed = false
+			toast("The arena did not load. Try entering the Tower again.")
+		end
 		return
+	end
+	if state.phase == "Preview" or state.phase == "Ready" then
+		scene.SetFloor(state.floor)
+	end
+	if state.phase == "Preview" and not gui.Enabled then
+		local opened = scene.Open()
+		if stamp ~= version then
+			return
+		end
+		if not opened then
+			arenaLoadFailed = true
+			request:FireServer("Leave")
+			return
+		end
 	end
 	gui.Enabled = true
 	exitClash.button.Visible = state.phase == "BattleIntro" or state.phase == "Clash"
-	blur.Size = if player:GetAttribute("ReduceArenaEffects") == true
-		then 0
-		elseif state.phase == "Preview" then 8
-		else 15
+	local faceOff = state.phase == "BattleIntro"
+	exitClash.button.AnchorPoint = if faceOff then Vector2.new(0.5, 1) else Vector2.new(1, 0)
+	exitClash.button.Position = if faceOff then UDim2.new(0.5, 0, 1, -6) else UDim2.new(1, -8, 0, 7)
+	blurActive = state.phase ~= "Preview"
+	refreshBlur(state.phase == "Ready")
 
 	if state.phase == "Preview" or state.phase == "Ready" or state.phase == "Build" then
 		tower.root.Visible = true
+		if battle.root.Visible then
+			battle.Reset()
+		end
 		battle.root.Visible = false
 		if state.phase == "Preview" then
-			focus(state.portal)
 			previewFloor = state.floor
 			tower.ShowPreview(state)
 			updateSkip()
 		elseif state.phase == "Ready" then
+			previewFloor = nil
 			tower.ShowReady(state)
 		else
 			tower.ShowBuild(state :: TowerView.Build)
@@ -202,7 +223,7 @@ local function onUpdate(state: { [string]: any })
 		tower.Hide()
 		battle.root.Visible = true
 		if state.phase == "BattleIntro" then
-			battle.ShowIntro(state.fighters)
+			battle.ShowIntro(state.fighters, state.fightAt, isCurrent)
 		elseif state.phase == "Clash" then
 			battle.ShowClash(state.index, state.clash, isCurrent)
 		elseif state.phase == "Result" then
@@ -272,7 +293,6 @@ local function startPortalEffects()
 					emitter:Clear()
 				end
 			end
-			blur.Size = 0
 		end
 	end)
 
@@ -310,12 +330,35 @@ local function startPortalEffects()
 end
 
 function controller.Start()
-	local playerGui = player:WaitForChild("PlayerGui")
+	local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
+	local scene = TowerScene.new(playerGui)
 	gui.Parent = playerGui
 	noticeGui.Parent = playerGui
 	blur.Parent = Lighting
-	remote.OnClientEvent:Connect(onUpdate)
+	remote.OnClientEvent:Connect(function(state)
+		onUpdate(scene, state)
+	end)
 	player:GetAttributeChangedSignal("TowerSkipCredits"):Connect(updateSkip)
+	-- Tower tool purchases report through the shared paid-action remotes.
+	local paidResult = remotes:WaitForChild("PaidMatchResult") :: RemoteEvent
+	paidResult.OnClientEvent:Connect(function(kind: string, _status: string, message: string?)
+		if string.sub(kind, 1, 5) ~= "tower" then
+			return
+		end
+		tower.PurchaseResult()
+		if message then
+			toast(message)
+		end
+	end)
+	local toolNotice = remotes:WaitForChild("MatchToolNotice") :: RemoteEvent
+	toolNotice.OnClientEvent:Connect(function(message: string)
+		if gui.Enabled and tower.root.Visible then
+			toast(message) -- e.g. "Reroll complete!" or the Tool Credit fallback
+		end
+	end)
+	player:GetAttributeChangedSignal("ReduceArenaEffects"):Connect(function()
+		refreshBlur(false)
+	end)
 	startPortalEffects()
 end
 
