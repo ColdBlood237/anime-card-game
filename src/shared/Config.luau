@@ -10,7 +10,7 @@ local Config = {
 	ChallengerVotingEnabled = false,
 	-- Rewards popup (FREE tile / Daily Rewards pill)
 	GroupId = 0, -- Roblox group for the GROUP tab reward; 0 = "Coming soon"
-	RewardProductsEnabled = false, -- show the Robux Skip Day / Claim All / Skip All buttons
+	RewardProductsEnabled = true, -- show the Robux Skip Day / Claim All / Skip All buttons
 
 	-- Card tables (TableService)
 	TablePromptActionText = "Sit & Play",

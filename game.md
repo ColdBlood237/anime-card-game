@@ -259,9 +259,9 @@ Only this, from start to finish:
   today's (UTC) playtime (`LobbyCatalog.Settings.playtimeTiers`: 5 min $40 … 2 h $300
   plus Glacier Bastion, or $500 if already owned), each claimed once a day; it replaces the old one-shot session gift. FREE
   opens the first tab with something to claim (Playtime → Group → Daily), else the last
-  tab used; the pill always opens Daily. Robux Skip Day / Claim All / Skip All are built
-  (granted once per purchase through CheckoutService) but hidden until
-  `Config.RewardProductsEnabled` and their product IDs are set. Community votes are
+  tab used; the pill always opens Daily. Robux Skip Day (25), Claim All (45) and Skip All
+  (49) are on sale (`Config.RewardProductsEnabled`), granted once per purchase through
+  CheckoutService. Community votes are
   counted per live server with one vote per player per week.
   At the mailbox, **Write feedback** opens Roblox’s written feedback form directly.
   Written responses go to Creator Dashboard → Audience → Feedback.

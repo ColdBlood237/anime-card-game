@@ -25,9 +25,9 @@ local MatchTools = {
 	TowerSeeBestProductId = 3743244150, -- Tower See Best, R$9
 	TowerSeeBestPrice = 9,
 	-- Rewards popup developer products (0 = not created yet; see Config.RewardProductsEnabled).
-	SkipDayProductId = 0, -- unlock the next daily reward now
-	ClaimAllProductId = 0, -- claim every remaining day of this daily week
-	SkipPlaytimeProductId = 0, -- unlock every playtime tier for today
+	SkipDayProductId = 3743269382, -- unlock the next daily reward now, R$25
+	ClaimAllProductId = 3743269387, -- claim every remaining day of this daily week, R$45
+	SkipPlaytimeProductId = 3743269393, -- unlock every playtime tier for today, R$49
 	RewardPrices = table.freeze({ SkipDay = 25, ClaimAll = 45, SkipPlaytime = 49 }), -- Robux, for the badges
 	-- Shop cash packs (LobbyCatalog.CashPacks): one developer product per pack (0 = none;
 	-- the pack then stays hidden outside Studio). Prices must match LobbyCatalog robux.
@@ -50,7 +50,7 @@ local MatchTools = {
 		doubleStreak = 3742614273,
 	} :: { [string]: number }),
 	ChairProductIds = table.freeze({ frostflame = 3742372445 } :: { [string]: number }),
-	VipBundleProductId = 0, -- Set to the VIP Bundle developer product in the main experience.
+	VipBundleProductId = 3743269397, -- VIP Bundle (VIP title + Sunforge chair), R$99
 	RobuxIcon = "rbxasset://textures/ui/common/robux.png",
 	UniverseId = 10781428212,
 }
