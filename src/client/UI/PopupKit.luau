@@ -282,7 +282,7 @@ local TAB_OFF = { Color3.fromRGB(46, 130, 60), Color3.fromRGB(20, 84, 36) }
 local BUTTON_HOVER = { scale = 1.08, tilt = -4 }
 
 -- A Robux price badge on a button's top-right corner.
-local function priceBadge(button: Chunky, robux: number)
+local function priceBadge(button: Chunky, robux: number): TextLabel
 	local badge = frame(button.hitbox, "Price", UDim2.new(1, -8, 0, -14), UDim2.fromOffset(70, 30))
 	badge.AnchorPoint = Vector2.new(1, 0)
 	badge.BackgroundColor3 = Color3.fromRGB(30, 190, 90)
@@ -293,6 +293,7 @@ local function priceBadge(button: Chunky, robux: number)
 	t.Size = UDim2.fromScale(1, 1)
 	t.Text = "R$" .. robux
 	t.ZIndex = 5
+	return t
 end
 
 PopupKit.reduced = reduced

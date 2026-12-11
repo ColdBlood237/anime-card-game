@@ -1218,9 +1218,7 @@ function Lobby.Start()
 	end
 	local matchGui = me.PlayerGui:WaitForChild("MatchUI")
 	matchGui:GetPropertyChangedSignal("Enabled"):Connect(render)
-	for _, name in
-		{ "WaitingTable", "WaitingMode", "TableOccupancy", "TableSeats", "InCardMatch", "InTower", "MatchToolCredits" }
-	do
+	for _, name in { "WaitingTable", "WaitingMode", "TableOccupancy", "TableSeats", "InCardMatch", "InTower" } do
 		me:GetAttributeChangedSignal(name):Connect(render)
 	end
 	-- Popups and notices wait for the loading screen (ReplicatedFirst) to close, so nothing

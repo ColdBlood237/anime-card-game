@@ -4,8 +4,6 @@ export type PaidBuildKind = "revealAll" | "shuffle"
 export type PaidTowerKind = "towerReroll" | "towerReveal" | "towerSeeBest"
 export type PaidMatchKind = PaidAuctionKind | PaidBuildKind | PaidTowerKind
 local MatchTools = {
-	-- Set to the repeatable Tool Credit developer product for this experience.
-	ProductId = 3741173360,
 	SwapProductId = 3742525975,
 	SwapPrice = 15,
 	StealProductId = 3742540762,

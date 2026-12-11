@@ -888,8 +888,8 @@ function MatchService.IsActive(tableModel: Model): boolean
 	return matchesByTable[tableModel] ~= nil
 end
 
-local function onBuildRequest(player: Player, kind: unknown, rivalId: unknown, useCredit: unknown)
-	if (kind ~= "revealAll" and kind ~= "shuffle") or type(useCredit) ~= "boolean" then
+local function onBuildRequest(player: Player, kind: unknown, rivalId: unknown)
+	if kind ~= "revealAll" and kind ~= "shuffle" then
 		return
 	end
 	local now = os.clock()
@@ -931,14 +931,8 @@ local function onBuildRequest(player: Player, kind: unknown, rivalId: unknown, u
 		end
 		return true
 	end
-	if useCredit then
-		Checkout.Redeem(player, function()
-			return valid() and apply()
-		end)
-		PaidMatchResult:FireClient(player, kind, "Finished")
-	else
-		Checkout.PromptPaidMatchAction(player, kind, valid, apply)
-	end
+	-- Spends a saved free retry of this action if there is one, else opens the Robux prompt.
+	Checkout.PromptPaidMatchAction(player, kind, valid, apply)
 end
 
 function MatchService.Init() end

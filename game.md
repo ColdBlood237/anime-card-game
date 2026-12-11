@@ -123,7 +123,8 @@ The match starts with a universe vote, then goes through auction, fighter buildi
   until those fighters are revealed. A card contributes only its assigned attribute.
 - **Shuffle (40 Robux)** rearranges the displayed rival's filled slots once they
   have at least two. Empty slots stay open and the rival receives a notice.
-  Each action is available once per match. A saved Tool Credit can pay for either.
+  Each action is available once per match. A saved free retry of that action pays for it
+  instead of Robux (see below).
 
 ### 3. Battle
 
@@ -303,9 +304,11 @@ Only this, from start to finish:
 - While waiting, the first seated player can change the table mode, invite friends,
   leave, or start a solo match at a two-seat table. All current Lobby tables seat two.
 - SWAP, STEAL, REVEAL ALL and SHUFFLE share one pending checkout. The server records
-  receipts in the saved Tool Credit wallet and ignores duplicates. If the action
-  becomes invalid before it can apply, the receipt grants one Tool Credit.
-  Tool Credits carry over between sessions.
+  receipts in the saved MatchToolWalletV1 wallet and ignores duplicates. If the action
+  becomes invalid before it can apply, the buyer keeps one **free retry of that same
+  action**: the next time they use it, the free retry is spent instead of opening the
+  Robux prompt, and its button shows FREE. Free retries carry over between sessions.
+  (There are no Tool Credits; the Match Tool Credit product is off sale.)
 - The Challenger Vote station (red gate, gold board, two portrait pads) shows the two
   configured candidates with this server's weekly tally. Voting is temporarily paused,
   with a Coming Soon sign in front of the pads. When enabled, players vote by using a pad's
@@ -339,7 +342,7 @@ Only this, from start to finish:
 - Build-screen tools, bought with Robux through the shared paid-action checkout (one
   prompt at a time, receipts processed once, everything re-checked by the server when the
   receipt arrives; if it no longer applies, for example the round ended during the
-  prompt, the player gets one Tool Credit instead):
+  prompt, the player keeps one free retry of that tool instead):
   - **REROLL (R$5 each)**: a new card from the floor's unused pool, with the spin again.
     Any number per round while spare cards remain (one stays reserved for each round
     still to come); the button greys out when none are left.
@@ -354,7 +357,7 @@ Only this, from start to finish:
     unused pool, the odds for the next roll or reroll. There is no luck system.
   Product ids live in `MatchTools` (`TowerRerollProductId`, `TowerRevealProductId`,
   `TowerSeeBestProductId`); 0 shows the button as UNAVAILABLE. Studio shows "Robux
-  purchases are unavailable here." The Tool Credit fallback is saved in the
+  purchases are unavailable here." The free-retry fallback is saved in the
   MatchToolWalletV1 data store, so changes here touch saving.
 - The build screen: "BATTLE TOWER / FLOOR N" with the round timer under it (pulses,
   red in the last 5 s); the rolled card big in the centre with its rarity frame; the five

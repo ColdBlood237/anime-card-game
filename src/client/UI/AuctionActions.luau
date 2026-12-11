@@ -1,7 +1,9 @@
 --!strict
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local FreeRetries = require(ReplicatedStorage.Shared.FreeRetries)
 local ToolRules = require(ReplicatedStorage.Shared.MatchTools)
 local PopupKit = require(script.Parent.PopupKit)
 local Style = require(script.Parent.Style)
@@ -217,6 +219,8 @@ function AuctionActions.new(parent: Instance, callbacks: Callbacks): View
 				button.hitbox.Selectable = true
 				button.label.Text = if mode == kind then "CANCEL" else title
 				fee.Visible = mode ~= kind
+				-- A saved free retry (from a purchase that couldn't apply) pays for the next use.
+				fee.Text = if FreeRetries.Count(Players.LocalPlayer, kind) > 0 then "FREE" else "R$" .. price
 				if tip.Visible then
 					showTip()
 				end
@@ -333,6 +337,7 @@ function AuctionActions.new(parent: Instance, callbacks: Callbacks): View
 		end
 	end
 	view.Lock()
+	FreeRetries.Changed(Players.LocalPlayer):Connect(renderPaid)
 	return view
 end
 

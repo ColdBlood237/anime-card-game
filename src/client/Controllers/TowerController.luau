@@ -353,7 +353,7 @@ function controller.Start()
 	local toolNotice = remotes:WaitForChild("MatchToolNotice") :: RemoteEvent
 	toolNotice.OnClientEvent:Connect(function(message: string)
 		if gui.Enabled and tower.root.Visible then
-			toast(message) -- e.g. "Reroll complete!" or the Tool Credit fallback
+			toast(message) -- e.g. "Reroll complete!" or the free-retry fallback
 		end
 	end)
 	player:GetAttributeChangedSignal("ReduceArenaEffects"):Connect(function()

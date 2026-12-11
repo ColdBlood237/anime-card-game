@@ -60,8 +60,8 @@ placementLimit.MaxSize = Vector2.new(1510, 820)
 placementLimit.Parent = placementPanel
 local placementView = PlacementView.new(placementPanel, function(cardId: string, categoryId: string)
 	fire("PlaceCard", cardId, categoryId)
-end, function(kind: ToolRules.PaidBuildKind, rivalId: number?, useCredit: boolean)
-	fire("PaidBuildRequest", kind, rivalId, useCredit)
+end, function(kind: ToolRules.PaidBuildKind, rivalId: number?)
+	fire("PaidBuildRequest", kind, rivalId)
 end)
 
 local cancelled = Style.Panel(gui, "Cancelled", Color3.fromRGB(255, 120, 110), Style.Colors.redDark, 20)

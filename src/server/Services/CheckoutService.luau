@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local FreeRetries = require(ReplicatedStorage.Shared.FreeRetries)
 local Tools = require(ReplicatedStorage.Shared.MatchTools)
 local store = DataStoreService:GetDataStore("MatchToolWalletV1")
 local notice = ReplicatedStorage.Remotes.MatchToolNotice :: RemoteEvent
@@ -15,11 +16,14 @@ local HOLD_SECONDS = 120
 local checkout = {}
 local Progression = require(script.Parent.ProgressionService)
 
-type SwapHold = { token: string, prompt: string?, expires: number }
+type SwapHold = { token: string, prompt: string?, expires: number, kind: string? }
+-- A free retry reserved while its action runs. An abandoned one is returned on expiry.
+type RetryHold = { kind: string, expires: number }
 type Wallet = {
-	credits: number,
+	-- Free retries per paid action kind (see FreeRetries.luau). They replace Tool Credits.
+	retries: { [string]: number },
 	receipts: { [string]: boolean },
-	holds: { [string]: number },
+	holds: { [string]: RetryHold },
 	-- Keep the saved field names so pending reservations from the Swap-only wallet still settle.
 	swapPrompt: string?,
 	swapPromptProductId: number?,
@@ -41,10 +45,6 @@ local paidWork: { [string]: PaidWork } = {}
 local processingPaid: { [string]: boolean } = {}
 local onlineOps = 0
 local closing = false
-
-local function enabled(): boolean
-	return Tools.ProductId > 0 and Tools.UniverseId == game.GameId and not RunService:IsStudio()
-end
 
 local products: { [Kind]: number } = {
 	swap = Tools.SwapProductId,
@@ -84,18 +84,27 @@ local function update(userId: number, change: (Wallet) -> Wallet?): (boolean, Wa
 	for attempt = 1, 3 do
 		local ok, result = pcall(function()
 			return store:UpdateAsync(tostring(userId), function(old)
-				local wallet: Wallet = old or { credits = 0, receipts = {}, holds = {} }
+				local wallet: Wallet = old or { retries = {}, receipts = {}, holds = {} }
+				local saved = wallet :: any
+				saved.credits = nil -- Tool Credits were removed (none had been sold).
+				wallet.retries = wallet.retries or {}
+				wallet.receipts = wallet.receipts or {}
+				wallet.holds = wallet.holds or {}
 				local now = os.time()
-				for id, expires in wallet.holds do
-					if expires <= now then
+				for id, hold in wallet.holds do
+					-- Old credit holds were plain numbers; they carry no action to return.
+					if type(hold) ~= "table" then
 						wallet.holds[id] = nil
-						wallet.credits += 1
+					elseif hold.expires <= now then
+						wallet.holds[id] = nil
+						wallet.retries[hold.kind] = (wallet.retries[hold.kind] or 0) + 1
 					end
 				end
 				for id, hold in wallet.swapHolds or {} do
 					if hold.expires <= now then
 						(wallet.swapHolds :: { [string]: SwapHold })[id] = nil
-						wallet.credits += 1
+						local kind = hold.kind or "swap"
+						wallet.retries[kind] = (wallet.retries[kind] or 0) + 1
 					end
 				end
 				return change(wallet)
@@ -113,7 +122,7 @@ end
 
 local function publishBalance(player: Player, wallet: Wallet?)
 	if player.Parent and wallet then
-		player:SetAttribute("MatchToolCredits", wallet.credits)
+		player:SetAttribute(FreeRetries.Attribute, FreeRetries.Encode(wallet.retries))
 	end
 end
 
@@ -174,6 +183,53 @@ local function dismissPaid(userId: number, pending: PaidPrompt, status: string, 
 	end
 end
 
+-- Runs an action paid for with a saved free retry, then settles the reservation: a free
+-- retry that couldn't apply goes back into the wallet.
+local function runFreeRetry(player: Player, kind: Kind, id: string, valid: () -> boolean, activate: () -> boolean)
+	local appliedOk, result = pcall(function()
+		return player.Parent == Players and not closing and valid() and activate()
+	end)
+	local used = appliedOk and result == true
+	if not appliedOk then
+		warn("[Checkout] Free retry failed:", result)
+	end
+	local settled, finalWallet = update(player.UserId, function(value)
+		local hold = value.holds[id]
+		if hold then
+			value.holds[id] = nil
+			if not used then
+				value.retries[hold.kind] = (value.retries[hold.kind] or 0) + 1
+			end
+		end
+		return value
+	end)
+	publishBalance(player, finalWallet)
+	if finalWallet then
+		publishPaidPending(player.UserId, hasSavedPaid(finalWallet))
+	end
+	local label = labels[kind]
+	if used then
+		reportPaid(player.UserId, kind, "Applied")
+		checkout.Notify(player, label .. " complete! Your free retry was used.")
+	elseif settled then
+		reportPaid(
+			player.UserId,
+			kind,
+			"Rejected",
+			"That selection is no longer available. Your free " .. label .. " is still saved."
+		)
+	else
+		reportPaid(
+			player.UserId,
+			kind,
+			"Rejected",
+			"Wallet update pending. Your free " .. label .. " will come back automatically."
+		)
+	end
+end
+
+-- Uses a saved free retry of this action if the player has one; otherwise opens the Robux
+-- prompt. Either way the action only runs if `valid()` still holds when it applies.
 function checkout.PromptPaidMatchAction(player: Player, kind: Kind, valid: () -> boolean, activate: () -> boolean)
 	local userId = player.UserId
 	local productId = products[kind]
@@ -196,6 +252,7 @@ function checkout.PromptPaidMatchAction(player: Player, kind: Kind, valid: () ->
 	paidPrompts[userId] = pending
 	publishPaidPending(userId, true)
 	onlineOps += 1
+	local retryId = HttpService:GenerateGUID(false)
 	-- Roblox supplies the PurchaseId only with the receipt. Serialize paid match prompts
 	-- across servers so a delayed receipt cannot be assigned to a later selection.
 	local ok, wallet = update(userId, function(value)
@@ -205,6 +262,11 @@ function checkout.PromptPaidMatchAction(player: Player, kind: Kind, valid: () ->
 			or next(value.holds)
 		then
 			return nil
+		end
+		if (value.retries[kind] or 0) > 0 then
+			value.retries[kind] -= 1
+			value.holds[retryId] = { kind = kind, expires = os.time() + HOLD_SECONDS }
+			return value
 		end
 		value.swapPrompt = pending.token
 		value.swapPromptProductId = productId
@@ -220,6 +282,17 @@ function checkout.PromptPaidMatchAction(player: Player, kind: Kind, valid: () ->
 		reportPaid(userId, kind, "Rejected", "A previous purchase is awaiting confirmation.")
 		return
 	end
+	if wallet.holds[retryId] then
+		-- A saved free retry pays for this one: no Robux prompt.
+		paidPrompts[userId] = nil
+		publishBalance(player, wallet)
+		redeeming[player] = true
+		onlineOps += 1
+		runFreeRetry(player, kind, retryId, valid, activate)
+		onlineOps -= 1
+		redeeming[player] = nil
+		return
+	end
 	if closing or player.Parent ~= Players or not valid() then
 		dismissPaid(userId, pending, "Rejected", "That selection is no longer available.")
 		return
@@ -228,66 +301,6 @@ function checkout.PromptPaidMatchAction(player: Player, kind: Kind, valid: () ->
 	if not prompted then
 		dismissPaid(userId, pending, "Rejected", "Roblox couldn’t open the purchase prompt.")
 	end
-end
-
--- Reserve before changing the transient match. A failed action refunds the hold.
--- An abandoned hold expires so a disconnected buyer can recover the same credit.
-function checkout.Redeem(player: Player, activate: () -> boolean)
-	if not enabled() then
-		checkout.Notify(player, "Robux tools are unavailable in this session.")
-		return
-	end
-	if closing or redeeming[player] or paidPrompts[player.UserId] then
-		return
-	end
-	redeeming[player] = true
-	onlineOps += 1
-	local id = HttpService:GenerateGUID(false)
-	local ok, wallet = update(player.UserId, function(value)
-		if value.holds[id] then
-			return value
-		end
-		if hasSavedPaid(value) or next(value.holds) or value.credits < 1 then
-			return nil
-		end
-		value.credits -= 1
-		value.holds[id] = os.time() + HOLD_SECONDS
-		return value
-	end)
-
-	if not ok then
-		checkout.Notify(player, "The wallet couldn’t be reached. Try again.")
-	elseif not wallet then
-		checkout.Notify(player, "A Tool Credit could not be reserved.")
-	else
-		publishBalance(player, wallet)
-		local appliedOk, result = pcall(function()
-			return player.Parent == Players and not closing and activate()
-		end)
-		local used = appliedOk and result == true
-		if not appliedOk then
-			warn("[Checkout] Match tool failed:", result)
-		end
-		local settled, finalWallet = update(player.UserId, function(value)
-			if value.holds[id] then
-				value.holds[id] = nil
-				if not used then
-					value.credits += 1
-				end
-			end
-			return value
-		end)
-		publishBalance(player, finalWallet)
-		if settled and used then
-			checkout.Notify(player, "Tool used.")
-		elseif settled then
-			checkout.Notify(player, "Tool unavailable. Your credit was returned.")
-		else
-			checkout.Notify(player, "Wallet update pending. Unsettled credits recover automatically.")
-		end
-	end
-	onlineOps -= 1
-	redeeming[player] = nil
 end
 
 local function notifySettledPaid(userId: number, wallet: Wallet, work: PaidWork)
@@ -308,7 +321,7 @@ local function notifySettledPaid(userId: number, wallet: Wallet, work: PaidWork)
 		local label = labels[work.kind]
 		checkout.Notify(
 			player,
-			if work.applied then label .. " complete!" else label .. " unavailable. You received one Tool Credit."
+			if work.applied then label .. " complete!" else label .. " unavailable. Your next " .. label .. " is free."
 		)
 	end
 	if matchesPrompt then
@@ -332,7 +345,7 @@ local function settlePaid(receipt: Receipt, kind: Kind): Enum.ProductPurchaseDec
 			local prompt = if (value.swapPromptProductId or Tools.SwapProductId) == receipt.ProductId
 				then value.swapPrompt
 				else nil
-			holds[id] = { token = claim, prompt = prompt, expires = os.time() + HOLD_SECONDS }
+			holds[id] = { token = claim, prompt = prompt, expires = os.time() + HOLD_SECONDS, kind = kind }
 			value.swapHolds = holds
 			value.receipts[id] = true
 			if prompt then
@@ -378,7 +391,7 @@ local function settlePaid(receipt: Receipt, kind: Kind): Enum.ProductPurchaseDec
 		if holds and holds[id] and holds[id].token == claim then
 			holds[id] = nil
 			if not applied then
-				value.credits += 1
+				value.retries[kind] = (value.retries[kind] or 0) + 1
 			end
 		end
 		return value
@@ -483,28 +496,7 @@ local function processReceipt(receipt: Receipt): Enum.ProductPurchaseDecision
 			then Enum.ProductPurchaseDecision.PurchaseGranted
 			else Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	if not enabled() or receipt.ProductId ~= Tools.ProductId then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-	onlineOps += 1
-	local ok, wallet = update(receipt.PlayerId, function(value)
-		if not value.receipts[receipt.PurchaseId] then
-			value.receipts[receipt.PurchaseId] = true
-			value.credits += 1
-		end
-		return value
-	end)
-	onlineOps -= 1
-	if not ok or not wallet then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-
-	local player = Players:GetPlayerByUserId(receipt.PlayerId)
-	if player then
-		publishBalance(player, wallet)
-		checkout.Notify(player, "Purchase confirmed. Your Tool Credit is ready.")
-	end
-	return Enum.ProductPurchaseDecision.PurchaseGranted
+	return Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
 local function loadBalance(player: Player)
@@ -521,7 +513,7 @@ end
 
 function checkout.Init()
 	MarketplaceService.ProcessReceipt = processReceipt
-	if not enabled() and not paidEnabled() then
+	if not paidEnabled() then
 		return
 	end
 	if paidEnabled() then

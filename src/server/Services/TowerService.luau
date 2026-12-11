@@ -303,8 +303,8 @@ local function startFloor(player: Player, session: Session)
 end
 
 -- Paid build tools go through the shared paid-action checkout: one prompt at a time,
--- idempotent receipts, `valid` re-checked when the receipt arrives, and a Tool Credit
--- instead if it no longer applies (e.g. the round ended during the prompt).
+-- idempotent receipts, `valid` re-checked when the receipt arrives, and a saved free
+-- retry of the same tool if it no longer applies (e.g. the round ended during the prompt).
 local function buyTool(player: Player, session: Session, run: Tower.Run, action: string, revision: number)
 	local function live(): boolean
 		return sessions[player] == session and session.run == run and session.phase == "Build"

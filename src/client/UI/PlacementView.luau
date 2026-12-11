@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local BotAvatar = require(ReplicatedStorage.Shared.BotAvatar)
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Categories = require(ReplicatedStorage.Shared.Categories)
+local FreeRetries = require(ReplicatedStorage.Shared.FreeRetries)
 local VersusBadge = require(script.Parent.VersusBadge)
 local Tools = require(ReplicatedStorage.Shared.MatchTools)
 local Art = require(script.Parent.Art)
@@ -205,7 +206,7 @@ local function statsLine(stats: Stats?): string
 	return table.concat(values, "   ")
 end
 
-function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), onBuy: (Kind, number?, boolean) -> ())
+function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), onBuy: (Kind, number?) -> ())
 	local root = frame(parent, "Build", nil, 0)
 	root.Size = UDim2.fromScale(1, 1)
 	local caption = label(root, "Mode", "", 19, C.white)
@@ -260,8 +261,9 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 	local other = makeColumn(root, false, function() end)
 	local columns = { own, other }
 
-	local function hasCredit(): boolean
-		return ((player:GetAttribute("MatchToolCredits") or 0) :: number) > 0
+	-- A saved free retry of this action (from an earlier purchase that couldn't apply).
+	local function hasFreeRetry(kind: Kind): boolean
+		return FreeRetries.Count(player, kind) > 0
 	end
 
 	local function unavailable(kind: Kind): string?
@@ -270,7 +272,7 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 			return "Used this match"
 		end
 		local product = if kind == "shuffle" then Tools.ShuffleProductId else Tools.RevealAllProductId
-		if (product <= 0 and not hasCredit()) or game.GameId ~= Tools.UniverseId or RunService:IsStudio() then
+		if product <= 0 or game.GameId ~= Tools.UniverseId or RunService:IsStudio() then
 			return "Robux purchases are unavailable here."
 		end
 		if pending or player:GetAttribute("PaidMatchPurchasePending") then
@@ -300,7 +302,7 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 			if not unavailable(kind) then
 				pending = kind
 				dim.Visible = true
-				onBuy(kind, if rival then rival.userId else nil, hasCredit())
+				onBuy(kind, if rival then rival.userId else nil)
 			end
 		end)
 		button.outline.Color = ink
@@ -541,7 +543,7 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 					and state.used
 					and state.used[action.kind]
 				then "USED"
-				elseif hasCredit() then "1 CREDIT"
+				elseif hasFreeRetry(action.kind) then "FREE"
 				else "R$" .. action.price
 			if action.tip.Visible then
 				action.tip.Text = reason or action.hint
@@ -724,7 +726,7 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 		end
 	end)
 	player:GetAttributeChangedSignal("PaidMatchPurchasePending"):Connect(updateButtons)
-	player:GetAttributeChangedSignal("MatchToolCredits"):Connect(updateButtons)
+	FreeRetries.Changed(player):Connect(updateButtons)
 	return {
 		Show = show,
 		Prepare = prepare,

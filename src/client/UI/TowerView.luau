@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 -- Slots and boss stats read Strength, Speed, Abilities, IQ, Durability (the showdown order).
 local Categories = require(ReplicatedStorage.Shared.ShowdownCategories)
+local FreeRetries = require(ReplicatedStorage.Shared.FreeRetries)
 local Rarity = require(ReplicatedStorage.Shared.Rarity)
 local Tools = require(ReplicatedStorage.Shared.MatchTools)
 
@@ -369,7 +370,7 @@ function TowerView.new(parent: Instance, callbacks: Callbacks)
 	end)
 	reveal.hitbox.AnchorPoint = Vector2.new(0, 0.5)
 	rect(reveal.hitbox, 0, 0.55, 0.29, 0.8)
-	PopupKit.priceBadge(reveal, Tools.TowerRevealPrice)
+	local revealPrice = PopupKit.priceBadge(reveal, Tools.TowerRevealPrice)
 	local reroll = PopupKit.chunky(tools, "Reroll", "REROLL", PopupKit.GREEN, 30, HOVER, function()
 		local state = latest
 		if state and landed and state.card and state.canReroll then
@@ -378,7 +379,7 @@ function TowerView.new(parent: Instance, callbacks: Callbacks)
 	end)
 	reroll.hitbox.AnchorPoint = Vector2.new(0.5, 0.5)
 	rect(reroll.hitbox, 0.5, 0.5, 0.36, 1)
-	PopupKit.priceBadge(reroll, Tools.TowerRerollPrice)
+	local rerollPrice = PopupKit.priceBadge(reroll, Tools.TowerRerollPrice)
 	local seeBest = PopupKit.chunky(tools, "SeeBest", "SEE BEST", PopupKit.YELLOW, 22, HOVER, function()
 		local state = latest
 		if state and landed and state.card and not state.best then
@@ -387,7 +388,23 @@ function TowerView.new(parent: Instance, callbacks: Callbacks)
 	end)
 	seeBest.hitbox.AnchorPoint = Vector2.new(1, 0.5)
 	rect(seeBest.hitbox, 1, 0.55, 0.29, 0.8)
-	PopupKit.priceBadge(seeBest, Tools.TowerSeeBestPrice)
+	local seeBestPrice = PopupKit.priceBadge(seeBest, Tools.TowerSeeBestPrice)
+	-- A saved free retry (from a purchase that couldn't apply) shows FREE instead of the price.
+	local function refreshPrices()
+		local me = Players.LocalPlayer
+		for _, entry in
+			{
+				{ revealPrice, "towerReveal", Tools.TowerRevealPrice },
+				{ rerollPrice, "towerReroll", Tools.TowerRerollPrice },
+				{ seeBestPrice, "towerSeeBest", Tools.TowerSeeBestPrice },
+			}
+		do
+			local badge = entry[1] :: TextLabel
+			badge.Text = if FreeRetries.Count(me, entry[2] :: string) > 0 then "FREE" else "R$" .. entry[3]
+		end
+	end
+	refreshPrices()
+	FreeRetries.Changed(Players.LocalPlayer):Connect(refreshPrices)
 	-- A product id of 0 means the tool isn't on sale yet.
 	for _, tool in
 		{
