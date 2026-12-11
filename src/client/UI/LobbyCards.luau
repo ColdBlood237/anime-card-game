@@ -75,26 +75,17 @@ function LobbyCards.Series(parent: Instance, series: string, cards: { CardView.C
 	group:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	layout()
 	for i, card in cards do
-		local color = CardView.GetTierColor(card.tier)
+		local color = CardView.GetRarityColor(card.rarity)
 		local tile = Style.Panel(group, "IndexCard", C.navy:Lerp(color, 0.42), C.navy, 8)
 		tile.LayoutOrder = i
 		local face = CardView.CreatePortrait(card)
-		face.AnchorPoint = Vector2.new(0.5, 0)
-		face.Position = UDim2.new(0.5, 0, 0, 5)
-		face.Size = UDim2.fromScale(0.66, 0.68)
+		face.AnchorPoint = Vector2.new(0.5, 0.5)
+		face.Position = UDim2.fromScale(0.5, 0.5)
+		face.Size = UDim2.fromScale(0.96, 0.96)
 		local aspect = Instance.new("UIAspectRatioConstraint")
 		aspect.AspectRatio = 1
 		aspect.Parent = face
 		face.Parent = tile
-		local tier = Style.Text(tile, "Tier", 18, color)
-		tier.Position = UDim2.new(1, -27, 0, 4)
-		tier.Size = UDim2.fromOffset(24, 22)
-		tier.Text = card.tier
-		local name = Style.Text(tile, "Name", 16, C.white, Style.LabelFont)
-		name.Position = UDim2.new(0, 4, 0.72, 0)
-		name.Size = UDim2.new(1, -8, 0.24, 0)
-		name.Text = card.name
-		name.TextWrapped = true
 	end
 end
 

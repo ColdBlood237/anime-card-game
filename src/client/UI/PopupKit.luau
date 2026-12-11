@@ -5,6 +5,7 @@
 -- hovered, and squashes on press). Reduced effects (ReduceArenaEffects) turns motion off.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Style = require(script.Parent.Style)
 
@@ -112,7 +113,7 @@ local function tiles(parent: Instance, count: number?, transparency: number?): F
 	return holder
 end
 
-export type Hover = { scale: number, tilt: number, seconds: number? }
+export type Hover = { scale: number, tilt: number, seconds: number?, preferredInput: boolean?, pressSeconds: number? }
 export type Chunky = {
 	hitbox: TextButton,
 	visual: Frame,
@@ -157,8 +158,16 @@ local function chunky(
 	caption.Size = UDim2.new(1, -14, 1, -12)
 	caption.Text = label
 
-	local enabled, hovering, base = true, false, colors
+	local enabled, hovering, focused, base = true, false, false, colors
 	local rotate: Tween?, grow: Tween?
+	local function isHovering(): boolean
+		if not hover.preferredInput then
+			return hovering
+		end
+		local input = UserInputService.PreferredInput
+		return (input == Enum.PreferredInput.KeyboardAndMouse and hovering)
+			or ((input == Enum.PreferredInput.Gamepad or input == Enum.PreferredInput.MicroGamepad) and focused)
+	end
 	local function to(s: number, r: number, seconds: number)
 		if rotate then
 			rotate:Cancel()
@@ -170,19 +179,44 @@ local function chunky(
 			visual.Rotation, scale.Scale = 0, 1
 			return
 		end
+		if seconds == 0 then
+			visual.Rotation, scale.Scale = r, s
+			return
+		end
 		rotate = tween(visual, seconds, { Rotation = r })
 		grow = tween(scale, seconds, { Scale = s })
+	end
+	local function refreshHover()
+		if enabled and isHovering() then
+			to(hover.scale, hover.tilt, hover.seconds or 0.08)
+		else
+			to(1, 0, hover.seconds or 0.08)
+		end
 	end
 	hitbox.MouseEnter:Connect(function()
 		hovering = true
 		if enabled then
-			to(hover.scale, hover.tilt, hover.seconds or 0.08)
+			refreshHover()
 		end
 	end)
 	hitbox.MouseLeave:Connect(function()
 		hovering = false
-		to(1, 0, hover.seconds or 0.08)
+		refreshHover()
 	end)
+	if hover.preferredInput then
+		hitbox.SelectionGained:Connect(function()
+			focused = true
+			refreshHover()
+		end)
+		hitbox.SelectionLost:Connect(function()
+			focused = false
+			refreshHover()
+		end)
+		local inputChanged = UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshHover)
+		hitbox.Destroying:Connect(function()
+			inputChanged:Disconnect()
+		end)
+	end
 	hitbox.Activated:Connect(function(input: InputObject)
 		if not enabled then
 			return
@@ -195,9 +229,10 @@ local function chunky(
 				grow:Cancel()
 			end
 			scale.Scale = 0.92
-			grow = tween(scale, 0.14, { Scale = if hovering then hover.scale else 1 })
-			if not hovering then
-				to(1, 0, 0.1)
+			local keepHover = input.UserInputType ~= Enum.UserInputType.Touch and isHovering()
+			grow = tween(scale, hover.pressSeconds or 0.14, { Scale = if keepHover then hover.scale else 1 })
+			if not keepHover and not hover.preferredInput then
+				to(1, 0, hover.pressSeconds or 0.1)
 			end
 		end
 		onActivate()
@@ -206,6 +241,7 @@ local function chunky(
 	item.hitbox, item.visual, item.label, item.outline = hitbox, visual, caption, outline
 	function item.Rest()
 		hovering = false
+		focused = false
 		if rotate then
 			rotate:Cancel()
 		end
@@ -223,9 +259,12 @@ local function chunky(
 	function item.SetEnabled(on: boolean)
 		enabled = on
 		hitbox.Interactable = on
+		if hover.preferredInput then
+			hitbox.Selectable = on
+		end
 		fill.Color = if on then ColorSequence.new(base[1], base[2]) else ColorSequence.new(C.grey, C.greyDark)
 		if not on then
-			to(1, 0, 0.08)
+			to(1, 0, if hover.preferredInput then 0 else 0.08)
 		end
 	end
 	function item.SetText(value: string)

@@ -1,4 +1,5 @@
 --!strict
+local Rarity = require(script.Parent.Rarity)
 local LobbyCatalog = {}
 
 LobbyCatalog.Settings = {
@@ -13,18 +14,18 @@ LobbyCatalog.Settings = {
 	-- DAILY tab: one day in each 7-day week gives a chair skin on a ray burst instead of
 	-- cash (or double cash if the player already owns it).
 	dailyChairDay = 4,
-	dailyChairSkin = "frost",
+	dailyChairSkin = "ferncraft",
 	-- PLAYTIME tab: today's (UTC) playtime unlocks each tier; each is claimed once a day.
-	-- bonus "doubleCash" = 2x cash on the next win. skin = a chair skin (or its price in
-	-- cash if already owned).
+	-- bonus "doubleCash" = 2x cash on the next win. An owned chair pays the tier's
+	-- duplicate cash bonus, independent of the chair's shop price.
 	playtimeTiers = {
 		{ minutes = 5, cash = 40 },
 		{ minutes = 10, cash = 60 },
 		{ minutes = 15, cash = 80 },
 		{ minutes = 30, cash = 120 },
 		{ minutes = 60, cash = 200, bonus = "doubleCash" },
-		{ minutes = 120, cash = 300, skin = "ruby" },
-	} :: { { minutes: number, cash: number, bonus: string?, skin: string? } },
+		{ minutes = 120, cash = 300, skin = "glacier", duplicateSkinCash = 200 },
+	} :: { { minutes: number, cash: number, bonus: string?, skin: string?, duplicateSkinCash: number? } },
 	playtimeSaveSeconds = 60,
 	actionCooldown = 0.3,
 	maxFloor = 100,
@@ -39,7 +40,7 @@ end
 function LobbyCatalog.DailyPrize(streak: number, ownedSkins: { [string]: boolean }): (number, string?)
 	local settings = LobbyCatalog.Settings
 	local dayInWeek = (streak - 1) % 7 + 1
-	if dayInWeek == settings.dailyChairDay then
+	if dayInWeek == settings.dailyChairDay and LobbyCatalog.IsCashSkin(settings.dailyChairSkin) then
 		if not ownedSkins[settings.dailyChairSkin] then
 			return 0, settings.dailyChairSkin
 		end
@@ -51,13 +52,10 @@ end
 -- A playtime tier's prize: cash, optional skin (if not owned yet) and optional bonus.
 function LobbyCatalog.PlaytimePrize(index: number, ownedSkins: { [string]: boolean }): (number, string?, string?)
 	local tier = LobbyCatalog.Settings.playtimeTiers[index]
-	local cash, skin = tier.cash, tier.skin
+	local cash = tier.cash
+	local skin = if tier.skin and LobbyCatalog.IsCashSkin(tier.skin) then tier.skin else nil
 	if skin and ownedSkins[skin] then
-		for _, item in LobbyCatalog.Skins do
-			if item.id == skin then
-				cash += item.price -- already owned: its price in cash instead
-			end
-		end
+		cash += tier.duplicateSkinCash or 0
 		skin = nil
 	end
 	return cash, skin, tier.bonus
@@ -68,43 +66,72 @@ function LobbyCatalog.UtcDay(now: number?): number
 	return math.floor((now or os.time()) / 86400)
 end
 
--- The card index: each tier's tab name, how many copies of one card complete its set,
--- and the cash paid once when it does. Tiers run lowest to highest (see game.md).
-export type CardTier = { id: string, name: string, target: number, cash: number }
-LobbyCatalog.CardTiers = {
-	{ id = "C", name = "COMMON", target = 10, cash = 500 },
-	{ id = "B", name = "RARE", target = 15, cash = 1000 },
-	{ id = "A", name = "EPIC", target = 20, cash = 5000 },
-	{ id = "S", name = "LEGENDARY", target = 20, cash = 10000 },
-} :: { CardTier }
+-- Index reward targets and cash. Index tabs run from lowest rarity to highest.
+export type CardRarity = { id: Rarity.Id, name: string, target: number, cash: number }
+local setRewards = {
+	common = { target = 10, cash = 500 },
+	rare = { target = 15, cash = 1000 },
+	epic = { target = 20, cash = 5000 },
+	legendary = { target = 20, cash = 10000 },
+}
+local cardRarities: { CardRarity } = {}
+for i = #Rarity.Order, 1, -1 do
+	local id = Rarity.Order[i]
+	local reward = setRewards[id]
+	table.insert(
+		cardRarities,
+		{ id = id, name = string.upper(Rarity.Get(id).name), target = reward.target, cash = reward.cash }
+	)
+end
+LobbyCatalog.CardRarities = cardRarities
 
-function LobbyCatalog.CardTier(tierId: string): CardTier
-	for _, tier in LobbyCatalog.CardTiers do
-		if tier.id == tierId then
-			return tier
+function LobbyCatalog.CardRarity(rarityId: string): CardRarity
+	for _, rarity in LobbyCatalog.CardRarities do
+		if rarity.id == rarityId then
+			return rarity
 		end
 	end
-	return LobbyCatalog.CardTiers[1]
+	return LobbyCatalog.CardRarities[1]
 end
 
+export type Skin = { id: string, name: string, price: number, color: Color3, robux: number? }
 LobbyCatalog.Skins = {
 	{ id = "classic", name = "Classic", price = 0, color = Color3.fromRGB(102, 71, 48) },
-	{ id = "arcade", name = "Thunder Ronin", price = 120, color = Color3.fromRGB(31, 107, 255) },
-	{ id = "lime", name = "Jade Guardian", price = 140, color = Color3.fromRGB(61, 220, 74) },
-	{ id = "sun", name = "Solar Captain", price = 160, color = Color3.fromRGB(255, 210, 31) },
-	{ id = "grape", name = "Eclipse Mage", price = 180, color = Color3.fromRGB(139, 92, 246) },
-	{ id = "ruby", name = "Ember Sentinel", price = 200, color = Color3.fromRGB(255, 59, 59) },
-	{ id = "frost", name = "Frost Shrine", price = 220, color = Color3.fromRGB(150, 252, 240) },
-	{ id = "cloudcrest", name = "Cloudcrest", price = 240, color = Color3.fromHex("7AFCFF") },
-	{ id = "cinderjet", name = "Cinder Jet", price = 300, color = Color3.fromHex("FFC16A") },
-	{ id = "glacier", name = "Glacier Bastion", price = 330, color = Color3.fromHex("A8DCFF") },
-	{ id = "sunforge", name = "Sunforge", price = 375, color = Color3.fromHex("FFCA68") },
-	{ id = "ferncraft", name = "Ferncraft", price = 180, color = Color3.fromHex("BBDC9A") },
-	{ id = "springcoil", name = "Springcoil", price = 260, color = Color3.fromHex("D4FF70") },
-	{ id = "lunar", name = "Lunar Arcade", price = 445, color = Color3.fromHex("ACC4FF") },
-	{ id = "dawncourt", name = "Dawn Court", price = 550, color = Color3.fromHex("FFF0A3") },
-	{ id = "prismrunner", name = "Prism Runner", price = 480, color = Color3.fromHex("FF99E4") },
-}
+	{ id = "arcade", name = "Thunder Ronin", price = 700, color = Color3.fromRGB(31, 107, 255) },
+	{ id = "lime", name = "Jade Guardian", price = 650, color = Color3.fromRGB(61, 220, 74) },
+	{ id = "sun", name = "Solar Captain", price = 850, color = Color3.fromRGB(255, 210, 31) },
+	{ id = "grape", name = "Eclipse Mage", price = 725, color = Color3.fromRGB(139, 92, 246) },
+	{ id = "ruby", name = "Ember Sentinel", price = 800, color = Color3.fromRGB(255, 59, 59) },
+	{ id = "frost", name = "Frost Shrine", price = 750, color = Color3.fromRGB(150, 252, 240) },
+	{ id = "cloudcrest", name = "Cloudcrest", price = 1150, color = Color3.fromHex("7AFCFF") },
+	{ id = "cinderjet", name = "Cinder Jet", price = 1350, color = Color3.fromHex("FFC16A") },
+	{ id = "glacier", name = "Glacier Bastion", price = 675, color = Color3.fromHex("A8DCFF") },
+	{ id = "sunforge", name = "Sunforge", price = 1750, color = Color3.fromHex("FFCA68") },
+	{ id = "ferncraft", name = "Ferncraft", price = 600, color = Color3.fromHex("BBDC9A") },
+	{ id = "springcoil", name = "Springcoil", price = 950, color = Color3.fromHex("D4FF70") },
+	{ id = "lunar", name = "Lunar Arcade", price = 1950, color = Color3.fromHex("ACC4FF") },
+	{ id = "dawncourt", name = "Dawn Court", price = 1000, color = Color3.fromHex("FFF0A3") },
+	{ id = "prismrunner", name = "Prism Runner", price = 2400, color = Color3.fromHex("FF99E4") },
+	{ id = "frostflame", name = "Frost & Flame", price = 0, robux = 30, color = Color3.fromHex("78C9FF") },
+} :: { Skin }
+
+local skinById: { [string]: Skin } = {}
+for _, skin in LobbyCatalog.Skins do
+	skinById[skin.id] = skin
+end
+
+function LobbyCatalog.GetSkin(id: string): Skin?
+	return skinById[id]
+end
+
+function LobbyCatalog.IsCashSkin(id: string): boolean
+	local skin = skinById[id]
+	return skin ~= nil and skin.robux == nil
+end
+
+function LobbyCatalog.SkinPriceText(skin: Skin): string
+	return if skin.robux then string.format("R$%d", skin.robux) else string.format("$%d", skin.price)
+end
 
 export type Title = {
 	id: string,
@@ -171,7 +198,7 @@ function LobbyCatalog.GetTitle(id: string): Title?
 	return titlesById[id]
 end
 
--- Shop offers, bought with cash. kind "bundle" = one-time, grants everything in contents
+-- Shop offers. Bundles grant their contents once. Robux bundles and boosts use developer products.
 -- (skin = a chair skin id, title = a title id unlocked by owning the bundle, cash = an
 -- amount); kind "boost" = a one-win boost. tag: "value" shows the parts' total crossed
 -- out, any other text is a short selling line. art: the icon for boosts (ShopView).
@@ -180,6 +207,7 @@ export type Offer = {
 	id: string,
 	name: string,
 	price: number,
+	robux: number?,
 	description: string,
 	kind: string,
 	contents: { OfferItem }?,
@@ -190,34 +218,35 @@ LobbyCatalog.Offers = {
 	{
 		id = "starter",
 		name = "Starter Kit",
-		price = 75,
-		description = "Thunder Ronin chair",
+		price = 950,
+		description = "Cloudcrest chair",
 		kind = "bundle",
-		contents = { { skin = "arcade" } },
+		contents = { { skin = "cloudcrest" } },
 		tag = "value",
 	},
 	{
 		id = "duo",
 		name = "Color Clash Bundle",
-		price = 300,
-		description = "Ember Sentinel and Eclipse Mage chairs",
+		price = 3150,
+		description = "Cinder Jet and Prism Runner chairs",
 		kind = "bundle",
-		contents = { { skin = "ruby" }, { skin = "grape" } },
+		contents = { { skin = "cinderjet" }, { skin = "prismrunner" } },
 		tag = "value",
 	},
 	{
 		id = "vip",
-		name = "VIP Pass",
-		price = 500,
-		description = "VIP title and Solar Captain chair",
+		name = "VIP Bundle",
+		price = 0,
+		robux = 99,
+		description = "VIP title and Sunforge chair",
 		kind = "bundle",
-		contents = { { title = "vip" }, { skin = "sun" } },
+		contents = { { title = "vip" }, { skin = "sunforge" } },
 		tag = "GOLDEN VIP TITLE",
 	},
 	{
 		id = "doubleCash",
 		name = "2× Cash",
-		price = 100,
+		price = 0,
 		description = "Double cash on your next win",
 		kind = "boost",
 		art = "badge2x",
@@ -225,7 +254,7 @@ LobbyCatalog.Offers = {
 	{
 		id = "doubleWins",
 		name = "2× Wins",
-		price = 160,
+		price = 0,
 		description = "One extra win on your next victory",
 		kind = "boost",
 		art = "trophy",
@@ -233,7 +262,7 @@ LobbyCatalog.Offers = {
 	{
 		id = "doubleStreak",
 		name = "2× Streak",
-		price = 140,
+		price = 0,
 		description = "One extra streak point on your next victory",
 		kind = "boost",
 		art = "flame",
@@ -281,7 +310,5 @@ LobbyCatalog.Quests = {
 }
 
 LobbyCatalog.VoteOptions = { "Storm Sentinel", "Solar Striker" }
-LobbyCatalog.AuctionActions = { "Swipe", "Trade", "Mist", "Turn", "Splash" }
-LobbyCatalog.BuildActions = { "Scan", "Hint", "Cycle", "Exchange", "Reverse", "Odds" }
 
 return LobbyCatalog

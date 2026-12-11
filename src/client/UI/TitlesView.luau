@@ -223,7 +223,7 @@ function TitlesView.new(parent: Instance, callbacks: Callbacks): View
 			end
 		end
 		local caption = Kit.text(art, "Bundle", 19, Color3.fromRGB(218, 234, 224), 2)
-		caption.Text = "From VIP Pass"
+		caption.Text = "From VIP Bundle"
 		caption.TextXAlignment = Enum.TextXAlignment.Left
 		caption.Position = UDim2.new(0, 21, 1, -24)
 		caption.Size = UDim2.new(1, -42, 0, 20)

@@ -127,7 +127,7 @@ function ProfileView.new(parent: Instance, callbacks: Callbacks): View
 	fit.Parent = holder
 	local popup = pane(holder, "Popup", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1))
 	popup.AnchorPoint = Vector2.new(0.5, 0.5)
-	popup.Active = true
+	popup.InputSink = Enum.InputSink.All
 	local pop = Instance.new("UIScale")
 	pop.Parent = popup
 	local body = pane(popup, "Body", UDim2.new(), UDim2.fromScale(1, 1), rgb(31, 39, 51))
@@ -267,24 +267,24 @@ function ProfileView.new(parent: Instance, callbacks: Callbacks): View
 		label(bestSummary.visual, "NoBuilds", UDim2.fromScale(0.05, 0.35), UDim2.fromScale(0.90, 0.52), 25, MUTED)
 	emptyFan.Text = "PLAY A MATCH!"
 	local miniCounts: { [string]: TextLabel } = {}
-	for i, tier in Catalog.CardTiers do
+	for i, rarity in Catalog.CardRarities do
 		local mini = pane(
 			collectionSummary.visual,
-			tier.id,
+			rarity.id,
 			UDim2.new((i - 1) / 4, 4, 0.35, 0),
 			UDim2.new(0.25, -8, 0.58, 0),
 			rgb(15, 24, 42)
 		)
-		miniCounts[tier.id] = label(mini, "Count", UDim2.fromScale(0.02, 0.07), UDim2.fromScale(0.96, 0.54), 22)
+		miniCounts[rarity.id] = label(mini, "Count", UDim2.fromScale(0.02, 0.07), UDim2.fromScale(0.96, 0.54), 22)
 		local tierName = label(
 			mini,
-			"Tier",
+			"Rarity",
 			UDim2.fromScale(0.02, 0.64),
 			UDim2.fromScale(0.96, 0.33),
 			14,
-			CardView.GetTierColor(tier.id)
+			CardView.GetRarityColor(rarity.id)
 		)
-		tierName.Text = tier.name
+		tierName.Text = rarity.name
 	end
 
 	local builds: { BuildRow } = {}
@@ -334,7 +334,7 @@ function ProfileView.new(parent: Instance, callbacks: Callbacks): View
 		if index == 0 then
 			icon(row, "cards", UDim2.fromScale(0.025, 0.11), UDim2.fromScale(0.08, 0.78))
 		end
-		label(row, "Tier", UDim2.fromScale(headingX, 0.1), UDim2.fromScale(0.29 - headingX, 0.8), 28, color, true).Text =
+		label(row, "Rarity", UDim2.fromScale(headingX, 0.1), UDim2.fromScale(0.29 - headingX, 0.8), 28, color, true).Text =
 			name
 		local fill, percent = bar(row, UDim2.fromScale(0.31, 0.23), UDim2.fromScale(0.47, 0.54))
 		fill.BackgroundColor3 = color
@@ -342,8 +342,8 @@ function ProfileView.new(parent: Instance, callbacks: Callbacks): View
 		progress[id] = { fill = fill, percent = percent, count = count }
 	end
 	collectionRow("ALL", "TOTAL", 0, GOLD)
-	for i, tier in Catalog.CardTiers do
-		collectionRow(tier.id, tier.name, i, CardView.GetTierColor(tier.id))
+	for i, rarity in Catalog.CardRarities do
+		collectionRow(rarity.id, rarity.name, i, CardView.GetRarityColor(rarity.id))
 	end
 
 	local state: State = {}

@@ -29,7 +29,7 @@ local UserInputService = game:GetService("UserInputService")
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Tools = require(ReplicatedStorage.Shared.MatchTools)
-local MenuTile = require(script.Parent.MenuTile)
+local ChairPreview = require(script.Parent.ChairPreview)
 local OfferSlot = require(script.Parent.OfferSlot)
 local PopupKit = require(script.Parent.PopupKit)
 local RewardArt = require(script.Parent.RewardArt)
@@ -182,13 +182,17 @@ type DayCard = {
 	stamp: TextLabel,
 	outline: UIStroke,
 	day: number,
+	artKey: string?,
 }
 type TierCard = {
 	hitbox: TextButton,
 	visual: Frame,
 	fill: UIGradient,
 	outline: UIStroke,
-	art: Frame,
+	cashArt: ImageLabel,
+	chairArt: ViewportFrame?,
+	amount: TextLabel,
+	ribbon: Frame?,
 	lock: ImageLabel,
 	bar: Frame,
 	barFill: Frame,
@@ -510,7 +514,7 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 		{ Color3.fromRGB(156, 76, 236), Color3.fromRGB(92, 34, 170) },
 		{ Color3.fromRGB(232, 136, 44), Color3.fromRGB(146, 70, 22) },
 	}
-	local TIER_ART = { "cash", "cash2", "cash2", "goldchest", "goldchest", "chair" }
+	local TIER_ART = { "cash", "cash2", "cash2", "goldchest", "goldchest", "goldchest" }
 	local hoverLift: { [number]: Tween } = {}
 	for i, tier in tiers do
 		local x = CARDS_X + (i - 1) * (CARD_W + CARD_GAP)
@@ -546,7 +550,9 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 		stroke(art, 3)
 		local bob = Instance.new("UIScale")
 		bob.Parent = art
-		local image = if TIER_ART[i] == "chair" then MenuTile.Icon(art, "chair") else RewardArt.Image(art, TIER_ART[i])
+		local skin = tier.skin and Catalog.GetSkin(tier.skin)
+		local chairArt = if skin then ChairPreview.new(art, skin.id).view else nil
+		local image = RewardArt.Image(art, TIER_ART[i])
 		image.AnchorPoint = Vector2.new(0.5, 0.5)
 		image.Position = UDim2.fromScale(0.5, 0.5)
 		image.Size = UDim2.fromScale(0.9, 0.9)
@@ -587,7 +593,8 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 		shade.BackgroundTransparency = 1
 		shade.ZIndex = 6
 		corner(shade, 8)
-		if tier.bonus or tier.skin then
+		local skinRibbon: Frame? = nil
+		if tier.bonus or skin then
 			local ribbon = frame(visual, "Ribbon", UDim2.new(1, 10, 0, -6), UDim2.fromOffset(96, 26))
 			ribbon.AnchorPoint = Vector2.new(1, 0)
 			ribbon.Rotation = 12
@@ -596,8 +603,11 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 			stroke(ribbon, 3)
 			local ribbonText = text(ribbon, "Text", 20, WHITE, 2)
 			ribbonText.Size = UDim2.fromScale(1, 1)
-			ribbonText.Text = if tier.skin then "+CHAIR!" else "+BONUS!"
+			ribbonText.Text = if skin then string.upper(skin.name) else "+BONUS!"
 			ribbonText.ZIndex = 8
+			if skin then
+				skinRibbon = ribbon
+			end
 		end
 		-- Hover: the card under the pointer grows and lifts; the hitbox stays still.
 		hitbox.MouseEnter:Connect(function()
@@ -622,7 +632,10 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 			visual = visual,
 			fill = fill,
 			outline = outline,
-			art = art,
+			cashArt = image,
+			chairArt = chairArt,
+			amount = amount,
+			ribbon = skinRibbon,
 			lock = lock,
 			bar = bar,
 			barFill = barFill,
@@ -694,30 +707,30 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 		local skins = p.skins or {}
 		for i, card in dayCards do
 			local day = base + i - 1
-			local cash, skin = Catalog.DailyPrize(day, skins)
+			local cash, skinId = Catalog.DailyPrize(day, skins)
+			local skin = skinId and Catalog.GetSkin(skinId)
 			local isClaimed = day < current or (day == current and claimed)
 			local isToday = day == current and not claimed
-			if card.day ~= day then
-				card.day = day
+			local key = if skin then skin.id elseif i == DAYS then "goldchest" elseif i >= 3 then "cash2" else "cash"
+			if card.artKey ~= key then
+				card.artKey = key
 				card.holder:ClearAllChildren()
-				local key = if skin
-					then "chair"
-					elseif (i - 1) % DAYS + 1 == DAYS then "goldchest"
-					elseif i >= 3 then "cash2"
-					else "cash"
-				local image = if key == "chair"
-					then MenuTile.Icon(card.holder, "chair")
-					else RewardArt.Image(card.holder, key)
-				image.Size = UDim2.fromScale(1, 1)
-				image.ZIndex = 2
-				card.label.Text = "DAY " .. day
+				if skin then
+					ChairPreview.new(card.holder, skin.id)
+				else
+					local image = RewardArt.Image(card.holder, key)
+					image.Size = UDim2.fromScale(1, 1)
+					image.ZIndex = 2
+				end
 			end
+			card.day = day
+			card.label.Text = "DAY " .. day
 			local image = card.holder:FindFirstChildWhichIsA("ImageLabel")
 			if image then
 				image.ImageColor3 = if isClaimed then Color3.fromRGB(10, 12, 24) else WHITE
 				image.ImageTransparency = if isClaimed then 0.15 else 0
 			end
-			card.caption.Text = if skin then "CHAIR!" else money(cash)
+			card.caption.Text = if skin then string.upper(skin.name) else money(cash)
 			card.caption.TextColor3 = if isClaimed then Color3.fromRGB(140, 150, 170) else LIME
 			card.burst.Visible = skin ~= nil and not isClaimed
 			card.frame.BackgroundColor3 = if isToday then Color3.fromRGB(214, 110, 20) else Color3.fromRGB(14, 18, 34)
@@ -748,8 +761,19 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 
 	local function renderPlaytime()
 		local played = playedToday(lastState)
+		local profile = lastState.profile
+		local skins = if profile then profile.skins or {} else {}
 		for i, tier in tiers do
 			local card = tierCards[i]
+			local cash, skin = Catalog.PlaytimePrize(i, skins)
+			card.amount.Text = money(cash)
+			if card.chairArt then
+				card.chairArt.Visible = skin ~= nil
+				card.cashArt.Visible = skin == nil
+			end
+			if card.ribbon then
+				card.ribbon.Visible = skin ~= nil
+			end
 			local need = tier.minutes * 60
 			local claimed = tierClaimed(lastState, i)
 			local ready = played >= need and not claimed
@@ -997,7 +1021,8 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 				else {}
 			for i in tiers do
 				if p.playtimeClaims[tostring(i)] and not old[tostring(i)] then
-					celebrate(tierCards[i].visual, "+" .. money((Catalog.PlaytimePrize(i, before.skins or {}))))
+					local cash, skin = Catalog.PlaytimePrize(i, before.skins or {})
+					celebrate(tierCards[i].visual, "+" .. money(cash) .. (if skin then " + CHAIR" else ""))
 				end
 			end
 		end

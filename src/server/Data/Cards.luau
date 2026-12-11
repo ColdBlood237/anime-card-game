@@ -3,31 +3,40 @@
 -- ReplicatedStorage, so players can't read card stats before the game reveals them.
 -- Send clients a PublicCard (no stats) unless the stats are meant to be visible.
 
-local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Config = require(Shared.Config)
+local Rarity = require(Shared.Rarity)
 
 export type Stats = { strength: number, speed: number, durability: number, ability: number, iq: number }
 export type ImageRect = { x: number, y: number, size: number }
 export type Card = { id: string, name: string, anime: string, image: string, imageRect: ImageRect?, stats: Stats }
 -- What a client may see about a card while its stats are hidden.
-export type PublicCard = { id: string, name: string, anime: string, image: string, imageRect: ImageRect?, tier: string }
+export type PublicCard = {
+	id: string,
+	name: string,
+	anime: string,
+	image: string,
+	imageRect: ImageRect?,
+	rarity: Rarity.Id,
+}
 
 local Characters = require(script.Parent.Characters) :: { Card }
 
 local Cards = {}
 
--- The four fighting stats set the tier. IQ stays hidden.
-function Cards.GetTier(card: Card): string
+-- The four fighting stats set the rarity. IQ stays hidden.
+function Cards.GetRarity(card: Card): Rarity.Id
 	local stats = card.stats
 	local total = stats.strength + stats.speed + stats.durability + stats.ability
-	local minTotals = Config.CardTierMinTotals
-	if total >= minTotals.S then
-		return "S"
-	elseif total >= minTotals.A then
-		return "A"
-	elseif total >= minTotals.B then
-		return "B"
+	local minTotals = Config.CardRarityMinTotals
+	if total >= minTotals.legendary then
+		return "legendary"
+	elseif total >= minTotals.epic then
+		return "epic"
+	elseif total >= minTotals.rare then
+		return "rare"
 	end
-	return "C"
+	return "common"
 end
 
 function Cards.ToPublic(card: Card): PublicCard
@@ -37,7 +46,7 @@ function Cards.ToPublic(card: Card): PublicCard
 		anime = card.anime,
 		image = card.image,
 		imageRect = card.imageRect,
-		tier = Cards.GetTier(card),
+		rarity = Cards.GetRarity(card),
 	}
 end
 

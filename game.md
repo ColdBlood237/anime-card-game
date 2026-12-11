@@ -27,7 +27,7 @@ The match starts with a universe vote, then goes through auction, fighter buildi
   Fullmetal Alchemist: Brotherhood, and Sword Art Online. The list is based on
   AniList popularity for the anime entries represented in the roster. Each of these
   series has ten characters.
-- **Multiverse** is preselected and draws from the full roster of 143 characters.
+- **Multiverse** is preselected and draws from the full roster of 193 characters.
   Its highlight is a default selection. The server counts explicit votes.
 - Universe tiles use title artwork from [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Logos_of_anime_by_name),
   [Aniplex](https://aniplexusa.com/pdf/PR_030719_DemonSlayer_Premiere.pdf),
@@ -35,13 +35,20 @@ The match starts with a universe vote, then goes through auction, fighter buildi
   [The Movie Database](https://www.themoviedb.org/tv/31911-fullmetal-alchemist-brotherhood/images/logos)
   and [SeekLogo](https://seeklogo.com/vector-logo/491187/sword-art-online). Multiverse
   uses its own badge. The client maps each universe ID to a tile on the Roblox
-  image sheet. The tiles display artwork and vote status.
+  image sheet. A wide grid of dark, series-colored tiles places each logo over a soft
+  light burst. A green outline marks your vote, and black tags show who picked each
+  tile. The heading switches from **Choose the Universe** to your pick. Below the
+  green timer, the footer names the players the match is waiting for.
 - Players have **15 seconds** to vote; the vote ends early once everyone has voted.
   Players can change their vote until then.
 - **Most votes wins. A tie is broken at random** between the tied universes. **No votes
   at all means Multiverse.**
+- The winner stays visible while the other tiles fade. A shared three-second countdown
+  starts, and the winner's logo pops into the center after 0.7 seconds. Ties and default
+  wins get a short explanation. Reduced effects shows the reveal immediately. At the end,
+  the screen cuts to the auction, whose header carries the universe name and logo.
 - During a match players can't jump (that would stand them up by accident; the phone
-  jump button disappears). To leave, they tap **Quit** (top right) twice.
+  jump button disappears). Players can leave a match through the Roblox menu.
 - **Quitting forfeits:** if a player quits or leaves the game during the match, the
   player who stayed **wins by forfeit** ("YOU WIN! <name> quit the match", with a Leave
   button; back to the Lobby after `Config.RematchSeconds`). No rewards exist yet; when wins
@@ -49,11 +56,15 @@ The match starts with a universe vote, then goes through auction, fighter buildi
 
 ### 1. Auction: bid for cards
 
-- The chosen pool is shuffled and offered one character at a time until both players have
-  **five distinct characters** or every character in the pool has been offered.
-- Players are shown cards, each with an anime character on it. While bidding, players see
-  each card's **tier (S/A/B/C) but not its stats**. The stats stay hidden through placement and are intended to be revealed
-  during battle.
+- The chosen pool is shuffled and offered one character at a time. The auction ends
+  when every player has **five distinct characters**. The lot number advances only
+  when a player receives a card.
+- Each lot shows a large centered card with its portrait, series and rarity. Above it
+  are the chosen universe and lot number. The current bid, leader and countdown sit
+  below it. The team rails show each side's won cards. A sold card flies to the winner's
+  visible slot, while an unsold or automatically assigned card fades. Reduced effects
+  swaps the card without motion. Stats become public during battle, with a private
+  Reveal All option during placement.
 - Every player starts the match with the **same budget: $250M**. (In code all money is
   counted in millions: `250` = $250M.)
 - Cards are auctioned **one at a time**. Bidding on a card lasts **10 seconds**, and the
@@ -64,50 +75,74 @@ The match starts with a universe vote, then goes through auction, fighter buildi
 - A player can **pass** on a card they don't want; passing is final for that card. You
   can't raise your own winning bid, and the highest bidder can't pass.
 - The card is sold when the timer runs out, or **right away once every other player has
-  passed** (a player who can't afford the smallest raise counts as passed). If both
-  players pass with no bid, the unsold card is set aside and the next one comes up.
+  passed** (a player who can't afford the smallest raise counts as passed). If the
+  lot closes with no bids, the unsold card is set aside and the next one comes up
+  under the same lot number.
 - The **highest bid wins the card** and that amount is taken from the winner's budget.
   A player stops bidding at five cards. Bids must leave **$1M for each slot that
   would still be empty after the purchase**.
-- After every character in the pool has been offered, any empty team slots are filled
-  from the shuffled unsold cards at **$1M each**. A character can only go to one team.
-- The auction HUD puts the current lot and timer at the top and the raise buttons
-  and Pass control at the bottom. Each raise button shows its resulting bid total.
+- Once only one player has empty slots, the next characters in the shuffled deck go
+  to that player in order, with bidding and passing disabled.
+- If the deck runs out, remaining slots are filled from the cards set aside earlier.
+  Automatic assignments cost up to **$1M each** and are free once the player's
+  balance reaches zero. A character can only go to one team.
+- The auction HUD shows lime raise buttons with their resulting bid totals. The row
+  beneath them holds **PASS**, rainbow **STEAL** (19 Robux), and blue **SWAP**
+  (15 Robux). Each purchase is available once per match during an open lot.
+- STEAL transfers a chosen rival fighter into your empty team slot. The rival keeps
+  their original bid spent, gets a notice, and can bid again to fill their vacancy.
+  STEAL is available only while the remaining deck can fill every team's vacancies.
+  SWAP exchanges a chosen fighter from each team. Practice supports both actions
+  against the bot. Party lists each rival separately.
+- Both actions use the same picker and Roblox checkout. Your bid controls pause while
+  the picker is open, and the auction keeps running. Declining returns to confirmation.
+  The participants see the transfer in their team rails unless reduced effects are on.
 - Both players can see their five team slots and the opponent's. As each card is sold
   or assigned, its portrait and name fill a slot. Wide screens show the teams on
-  opposite sides. On short screens, **Cards Won** opens both teams. The auction
-  summary shows both rosters and remaining budgets.
+  opposite sides. On short screens, **Cards Won** opens both teams.
+- The six-second handoff celebrates the auction, then showcases your team below your
+  first build rival, with spending, remaining budgets and rarity totals. The build
+  banner sweeps in as the cards fly to the attribute columns. Reduced effects shows
+  the same rosters in static rows and crossfades into the build screen. The first
+  placement reveal starts on the server's normal schedule.
 
 ### 2. Placement: build your fighter
 
 - Each player puts their 5 cards into the 5 **categories**, **exactly one card per
   category**: **strength, speed, durability, ability, IQ** (the same names as the card
   stats; the list is `src/shared/Categories.luau`).
-- Both players reveal their purchased cards in auction order, one each at a time.
-  The current portraits appear side by side, with the assigned cards in the attribute
-  slots beside them.
-- Players have **15 seconds per reveal** to tap one open attribute. This locks the
-  assignment. When both players choose, the next pair is revealed after a short pause.
+- Players reveal their purchased cards in auction order. Each round opens with a
+  four-second cosmetic portrait roll. The server then reveals the real cards and
+  starts the shared **15-second** countdown. The HUD shows both avatars, current
+  fighters and the five attribute slots on each side.
+- Tap an open attribute to assign the active card. The portrait flies into the slot,
+  and the next round starts after everyone places or the timer expires.
 - On timeout, the active card is assigned to a random open attribute.
-- Stats stay hidden during building. A card contributes only the stat for the
-  attribute it was assigned to.
+- **Reveal All (20 Robux)** privately shows the buyer the base stats of already
+  revealed fighters for the rest of the build. Future fighters' stats stay hidden
+  until those fighters are revealed. A card contributes only its assigned attribute.
+- **Shuffle (40 Robux)** rearranges the displayed rival's filled slots once they
+  have at least two. Empty slots stay open and the rival receives a notice.
+  Each action is available once per match. A saved Tool Credit can pay for either.
 
 ### 3. Battle
 
-- **Showdown:** each player has a column with their Roblox avatar and name, the five
-  attribute rows (icon, assigned card, hidden value) and an **AVG SCORE**.
-- The players clash once per attribute. Each clash reveals both values, colours the
-  winning row green and the losing row pink, and the AVG SCORE updates to the average of
-  the stats revealed so far.
-- The higher average across all five attributes wins. Equal averages result in a draw.
-  The loser's column drops out.
-- **Winner screen:** the winner's avatar with a crown, a **grade** for the build (S/A/B/C
-  from the average, thresholds in `Config.GradeMinAverages`; display only), the five
-  cards and stats, and a radar chart of the build. On a draw it shows your own build.
-- **Rematch / Leave:** for `Config.RematchSeconds` (30 s) players can press **Rematch**;
-  when both do, a new match starts at the same table. **Leave**, or the timer running
-  out, stands the player up and returns them to the Lobby. If one player leaves, the other
-  keeps the result screen with Rematch disabled.
+- After both builds lock, the filled lineup holds over the blurred table.
+  Reveal All and Shuffle close when the builds lock.
+- **Showdown** opens with a five-second server countdown. The avatar columns collide on
+  **FIGHT!**, then Strength, Speed, Ability, IQ and Durability clash in order, one pair
+  every 0.93 seconds. At each impact the cards meet at the center seam, a gold burst
+  flashes, and the defeated row spins up and out. Each side adds the revealed value
+  divided by five to its **AVG SCORE**. Gold marks the leader. Ties and reduced effects
+  keep both rows visible.
+- The server's higher five-stat average wins. Equal totals produce a draw.
+  The losing column drops and the winner moves to the center.
+- **Results** show each assigned fighter and stat, the avatar, the existing S/A/B/C
+  grade and a five-axis radar. **Flip** switches between winner and runner-up,
+  or between the two builds on a draw. Only the winner wears the crown.
+- **Rematch** shows votes and the remaining time. Practice needs one vote and PvP
+  needs every participant. **Leave** or the 30-second timeout frees the seat and
+  returns the player to the Lobby. Tower retains its floor-specific result actions.
 
 ## Screen orientation
 
@@ -123,7 +158,10 @@ Studio): the match screens don't fit an upright phone.
   Model tagged **`GameTable`** containing one invisible **`Seat`** part per chair (`Seat1`,
   `Seat2`), placed on the chair and facing the table. `TableService` finds tables by the
   tag, puts a "Sit & Play" prompt on each free seat and knows who is seated where. A new
-  table only needs the tag and its Seats: no code change.
+  table only needs the tag and its Seats: no code change. At an occupied seat the
+  player's equipped chair skin replaces the full wooden chair. Animated decorations
+  keep moving while the seat stays in place. The wooden chair
+  returns when they stand up or equip Classic.
 
 ## First release (scope)
 
@@ -137,20 +175,33 @@ Only this, from start to finish:
 
 - The HUD opens the card index, player profile, reward claims, quests, title locker,
   chair locker and the Shop. Rankings, the community vote and feedback have no HUD buttons:
-  players use their stands on the map. There is no spectate page and no lobby confetti
-  button (dropped 2026-12-09); people walking by a table see its progress on the table's
-  sign. The index exposes portraits, names, series and tiers. Base stats remain on the server.
+  players read the leaderboard monuments and use the vote and feedback stands on the map. There is no spectate page and no lobby confetti
+  button (dropped 2026-12-09). Each table has a floating board for nearby spectators.
+  During Solo and PvP builds, it shows the players, the current turn and the cards
+  already assigned to each attribute. Unplaced cards and base stats stay private.
+  During the fight, the board keeps both completed builds above a brawl cloud with
+  comic impacts and quiet punches heard only nearby. Results show the winner or draw.
+  Solo and PvP auctions show the floating lot card, current bid, flame countdown,
+  and each seat's remaining budget and cards won. Vote and Party use the match
+  status line. Idle tables show seats and the
+  win reward where applicable. Players in the match use their own match screen.
+  The index exposes portraits, names, series and rarities. Base stats remain on the server.
 - Players earn **cash** from completed matches and quests. Cash is separate from the
   auction budget. Friends in the same server increase match cash rewards.
-- The **Shop** is one popup (pink header, one scrolling list) with five sections:
-  **Bundles** (Starter Kit, Color Clash, VIP Pass: rows of their real contents from
-  `LobbyCatalog.Offers`), **Chair Skins** (2-column cards with a turning 3D chair;
-  cash-priced chairs are always available, and owned chairs show EQUIP / EQUIPPED), **Boosts** (one-win 2×
-  cash / wins / streak), **Match Tools** (the Robux Match Tool Credit) and **Cash Packs**
+- The **Shop** is one popup (pink header, one scrolling list) with four sections:
+  **Bundles** (Starter Kit: Cloudcrest for $950; Color Clash: Cinder Jet and
+  Prism Runner for $3,150; VIP Bundle: Sunforge and the VIP title for 99 Robux).
+  Existing bundle owners receive the new chairs and keep their original items.
+  **Chair Skins** shows turning 3D previews for the showroom lineup. Ferncraft
+  costs $600, attainable after four $100 wins from the $250 starting wallet before
+  bonuses. Visual complexity and animation raise cash prices up to $2,400 for
+  Prism Runner. Frost & Flame costs 30 Robux. Owned chairs show EQUIP / EQUIPPED.
+  Other sections include **Boosts** (one-win 2×
+  cash / wins / streak, sold for **6 Robux each**), and **Cash Packs**
   (Robux packs from `LobbyCatalog.CashPacks`, each shown once its developer product ID is
   set in `MatchTools.CashPackProductIds`, granted once per purchase by CheckoutService).
   Cash items go through the server's `Buy` action. The Shop tile and the wallet + open it
-  at the top, and a rail offer opens it on that offer. Equipped chair colors are temporary art.
+  at the top, and a rail offer opens it on that offer.
 - The **Skins** tile opens **CHAIR SKINS**, the player's chair locker: only the chairs
   they own (the free classic chair included), each turning in 3D, equipped one first, in
   a 3-column grid with "Unlocked: X/Y" under it. The only action is EQUIP, through the
@@ -165,23 +216,27 @@ Only this, from start to finish:
   The ladder is Rookie (0), Contender (3), Spark Duelist (6), Champion (10), Prism Ace (16),
   Arena Legend (25), Bannerbreaker (40), Crestkeeper (60), Rift Tactician (85), Storm Marshal
   (115), Astra Vanguard (150), Eclipse Captain (200), Dawn Sovereign (275), and Arena
-  Ascendant (400). The bundle-only VIP title follows the ladder and unlocks through VIP Pass.
+  Ascendant (400). The bundle-only VIP title follows the ladder and unlocks through VIP Bundle.
   Prism Ace (19 Robux), Rift Tactician (39), and Eclipse Captain (79) can also unlock early
   through the developer products in `MatchTools.TitleProductIds`. CheckoutService saves
   ownership and equips the title in the same profile write that records its purchase ID.
   Older saves default to empty title purchases and retain their equipped title.
 - The right rail's **Index** opens the card collection: a blue INDEX popup with the
-  collected total, tier tabs (ALL, then COMMON → LEGENDARY), a portrait grid (5 columns,
-  4 on phones) and a detail panel with the selected card's tier frame (animated for EPIC
-  and LEGENDARY), set reward and progress. Uncollected cards are dark with a padlock;
+  collected total, rarity tabs (ALL, then COMMON → LEGENDARY), a card grid (5 columns,
+  4 on phones) and a detail panel with the selected rarity card, set reward and progress.
+  Uncollected cards are dark with a padlock;
   collected ones show their portrait and N/T, and complete ones get a check and a glow.
   The detail hint cycles between the card's universe, "win it in an auction", "N more to
   go" and "SET COMPLETE". Winning a card in an auction collects one copy after a
-  completed match. Practice and forfeits award no copies. Counts are saved in `p.cards`, capped at the
-  tier target, and reaching the target pays that card's set reward once, recorded in
-  `p.cardRewards`, with a "Set complete" toast. Targets and cash per tier live in
-  `LobbyCatalog.CardTiers` (C 10 → $500, B 15 → $1,000, A 20 → $5,000, S 20 → $10,000).
-  ALL sorts highest tier first, then by series and card name. Each tier tab sorts by series
+  completed match. Practice and forfeits award no copies. Earned counts in `p.cards`
+  survive rarity changes, including copies above a card’s new target. New copies
+  accumulate up to the current target. The set reward pays once per card ID, with a
+  "Set complete" toast. An already paid set stays complete in the Index through
+  `p.cardRewards`. An unpaid set that already meets its new target pays on the next
+  eligible acquisition. Targets and cash per rarity live in
+  `LobbyCatalog.CardRarities` (Common 10 → $500, Rare 15 → $1,000, Epic 20 → $5,000,
+  Legendary 20 → $10,000). ALL sorts highest rarity first, then by series and card name.
+  Each rarity tab sorts by series
   and card name. The popup reopens on ALL. The Index tile badge counts sets completed
   since the player last opened it this session.
   Stats are never sent to the client.
@@ -192,17 +247,17 @@ Only this, from start to finish:
   New saves use their first successful load. Best 3 keeps distinct completed PvP
   builds ranked by average, using only the five values revealed for that player's
   fighter. Rating shows the grade of the best build using the winner screen thresholds.
-  Practice, Tower, and forfeits do not add builds. Collection shares its per-tier
+  Practice, Tower, and forfeits do not add builds. Collection shares its per-rarity
   counts with Index. The quest total counts saved claims from the update onward and
   includes claims still present in an older save when it is migrated. The lobby's
   friends boost and the waiting-table Invite control remain available.
 - The FREE tile and the Daily Rewards pill open a rewards popup with three tabs, all
-  granted by the server. **DAILY**: a 7-day streak track (one chair-skin day, or double
-  cash if owned), resetting at midnight UTC. **GROUP**: $250 once per account for
+  granted by the server. **DAILY**: a 7-day streak track that awards Ferncraft on
+  day four, or double that day's cash if already owned. It resets at midnight UTC. **GROUP**: $250 once per account for
   members of `Config.GroupId` (Roblox can't tell a game who liked it, so LIKE is only a
   reminder); "Coming soon" while no group is set. **PLAYTIME**: six tiers unlocked by
-  today's (UTC) playtime (`LobbyCatalog.Settings.playtimeTiers`: 5 min $40 … 2 h $300 +
-  a chair), each claimed once a day; it replaces the old one-shot session gift. FREE
+  today's (UTC) playtime (`LobbyCatalog.Settings.playtimeTiers`: 5 min $40 … 2 h $300
+  plus Glacier Bastion, or $500 if already owned), each claimed once a day; it replaces the old one-shot session gift. FREE
   opens the first tab with something to claim (Playtime → Group → Daily), else the last
   tab used; the pill always opens Daily. Robux Skip Day / Claim All / Skip All are built
   (granted once per purchase through CheckoutService) but hidden until
@@ -222,38 +277,38 @@ Only this, from start to finish:
   - **Rewards & challenges (east):** the Free Gift stand and the Battle Tower portal.
   - **Community (rear wall):** the Challenger Vote station (built 1.4× size,
     `Config.VoteStationScale`), the leaderboard monuments
-    with their #1 podiums, the Ranks prompt in front of them and the feedback mailbox.
+    with their #1 podiums (look-only: no prompt to open them) and the feedback mailbox.
   - Walkways are at least 10 studs wide, with at least 6 studs of clear floor in front of
     every stand, board and prompt.
-- Runtime lobby signs mark the shops, rewards, vote, feedback and leaderboard stands.
+- Runtime lobby signs mark the shops, rewards, vote and feedback stands.
   Everything built by code takes its position from a Studio part, so the layout is
   changed in Studio without code (the code's numbers are only a fallback):
   - `Lobby Art/Concourse Stations/<Shop|Free>/PromptAnchor` (with their Studio models),
     `Concourse Stations/Vote` (the model's pivot) for the vote station;
   - `Lobby Art/Stand Anchors/Feedback` for the mailbox (stands with no Studio model);
   - `Lobby Art/Showroom/ShowroomAnchor` for the chair gallery (its facing sets the row);
-  - `Lobby Art/Rankings/RowAnchor` (first board; the row runs toward +X) and
-    `Rankings/PromptAnchor` (the Ranks prompt).
+  - `Lobby Art/Rankings/RowAnchor` (first board; the row runs toward +X).
   An optional `ArenaLobbyAnchor` part still shifts the fallback positions together.
   Nearby spectators see public match progress and acquired or assigned portraits only.
-- **Duel** is 1v1. **Practice** adds an auction bot and pays no progression rewards.
+- **Duel** is 1v1. **Practice** seats the Practice Bot across from the player and pays no
+  progression rewards. The bot is a glossy blue and navy robot with cyan visor eyes,
+  a yellow antenna and a lightning-bolt chest badge. Its portrait focuses during the
+  auction and build, and reacts to the result. The opponent's chair stays reserved
+  until the match ends. Reduced effects keeps the seated bot still.
+  The Blender source and portrait generator live in `assets/ui/`, with atlas
+  crops defined by `src/shared/BotAvatar.luau`.
   **Party** is four-player
   free-for-all scored by final average; the showdown compares each viewer with their
   strongest rival. Four-player tables offer only pools with at least 20 cards.
 - While waiting, the first seated player can change the table mode, invite friends,
-  leave, or start a solo match at a two-seat table. Table 02 gets temporary extra seats for four-player Party. The other default tables are two-seat tables.
-- One Robux Tool Credit buys one use of a match advantage. Swipe exchanges your latest
-  acquired card for the other side's highest-tier eligible card. Trade exchanges the
-  latest eligible lots. Build tools reveal the active card's stats or best free slot,
-  cycle or reverse your remaining order, or exchange two unassigned active cards.
-  Each advantage can be used once per match. Cosmetic effects and tier-count odds
-  are free. Paid order controls have predictable outcomes.
-- Tool Credits carry over between sessions. Roblox receipts grant credits on the server
-  and duplicate receipts are ignored. If a round moves on before a paid tool can
-  apply, the wallet gives the credit back. Checkout uses the repeatable developer
-  product configured in MatchTools.luau. A zero ID disables checkout.
+  leave, or start a solo match at a two-seat table. All current Lobby tables seat two.
+- SWAP, STEAL, REVEAL ALL and SHUFFLE share one pending checkout. The server records
+  receipts in the saved Tool Credit wallet and ignores duplicates. If the action
+  becomes invalid before it can apply, the receipt grants one Tool Credit.
+  Tool Credits carry over between sessions.
 - The Challenger Vote station (red gate, gold board, two portrait pads) shows the two
-  configured candidates with this server's weekly tally. Players vote by using a pad's
+  configured candidates with this server's weekly tally. Voting is temporarily paused,
+  with a Coming Soon sign in front of the pads. When enabled, players vote by using a pad's
   prompt; the first pick each session shows a small Like & Vote reminder (Cast Vote /
   Back). Only the voter sees their YOUR VOTE marker, after the server confirms. A side
   sign suggests giving the experience a thumbs-up on its Roblox page; the vote does not
@@ -262,24 +317,77 @@ Only this, from start to finish:
 ## Battle Tower
 
 - Use the **Battle Tower** portal in the Lobby. The portal model in Team Create is tagged
-  `TowerPortal`. Its PrimaryPart holds the prompt and the optional `View` part sets the
-  preview camera. Tower is a separate solo challenge.
-- The portal shows the next floor, its boss and a progress rail with milestones at
-  10, 25, 50, 75 and 100. The boss uses one roster card for all five stats. Bosses are
-  distinct and ordered by increasing total stats. The boss's values and average are
-  public in Tower.
+  `TowerPortal`. Its PrimaryPart holds the entry prompt. The Tower gate, build, showdown
+  and results share a sky-island shrine 5,000 studs above the Lobby. The island has
+  violet cobblestone, a magenta portal, shrine banners and white-blue braziers.
+  The server streams the arena around `Workspace.TowerArena.TowerArenaAnchor` before
+  showing the gate. The camera and daylight change locally. A local avatar stands
+  on the floor seal while the real character stays frozen and hidden at the lobby portal.
+  Leaving releases the character and restores the lobby camera and lighting.
+  The shrine source is `assets/ui/tower-arena.blend`.
+- The gate shows the next floor, its boss, and the player's headshot on a milestone
+  rail at 10, 25, 50, 75 and 100. The shrine plate shows that player's floor.
+  ENTER starts a shared-clock 3–2–1–GO countdown while the arena blurs and the
+  gate controls fade. Reduced effects skips the blur and pops. The boss uses one
+  roster card for all five stats. Bosses are distinct and ordered by increasing
+  total stats. The boss's values and average are public in Tower.
 - After the ready countdown, the server rolls five distinct cards. Assign each to a
-  free stat within 20 seconds. A timeout uses a random free stat. Each floor has
-  three rerolls from the unused pool. Rerolling keeps the current timer running. The
-  player's numbers stay hidden until the showdown.
+  free stat within 20 seconds. A timeout uses a random free stat. There are no free
+  rerolls: each floor draws 15 spare cards for paid rerolls, and rerolling keeps the
+  current timer running. The player's numbers stay hidden until the showdown, unless
+  they buy REVEAL ALL (below).
+- Build-screen tools, bought with Robux through the shared paid-action checkout (one
+  prompt at a time, receipts processed once, everything re-checked by the server when the
+  receipt arrives; if it no longer applies, for example the round ended during the
+  prompt, the player gets one Tool Credit instead):
+  - **REROLL (R$5 each)**: a new card from the floor's unused pool, with the spin again.
+    Any number per round while spare cards remain (one stays reserved for each round
+    still to come); the button greys out when none are left.
+  - **REVEAL ALL (R$15, once per floor)**: the paid exception to hidden numbers. The
+    server sends the stats of the cards already rolled (the current one and the placed
+    ones), then each new roll's, to that player only, for the rest of the floor. Never
+    the unused pool. They show as small numbers next to the slots and under the card.
+  - **SEE BEST (R$9, per card)**: the server picks the free slot where the current card's
+    stat is highest; that slot gets a gold outline and a pulsing "BEST!" until the card is
+    placed. The number itself stays hidden.
+  - **ROLL ODDS (free)**: the ROLL CHANCES panel lists each rarity's share of the floor's
+    unused pool, the odds for the next roll or reroll. There is no luck system.
+  Product ids live in `MatchTools` (`TowerRerollProductId`, `TowerRevealProductId`,
+  `TowerSeeBestProductId`); 0 shows the button as UNAVAILABLE. Studio shows "Robux
+  purchases are unavailable here." The Tool Credit fallback is saved in the
+  MatchToolWalletV1 data store, so changes here touch saving.
+- The build screen: "BATTLE TOWER / FLOOR N" with the round timer under it (pulses,
+  red in the last 5 s); the rolled card big in the centre with its rarity frame; the five
+  stat slots in one row (Strength, Speed, Abilities, IQ, Durability), each "+" until
+  filled, then the card's mini portrait and name; the boss on the right (card, five
+  stats, AVG); a status line ("GET READY!", "ROLLING…", "YOU ROLLED <NAME>"); and REVEAL
+  ALL (R$15), REROLL (R$5) and SEE BEST (R$9) with a ROLL ODDS pill. Each roll plays the
+  duel build's cosmetic spin and lands on the server's card; a placed card flies into its
+  slot. Both build screens share this motion (`BuildMotion`). Reduced effects shows cards
+  without spins or flights.
 - Beat the boss's average to clear the floor. A tie or loss stays on the same floor
   with a free retry. Clears pay $100 on floor one and $10 more per floor. Floor 100
   ends with **Tower Complete**. Leaving retains saved progress.
-- A 9-Robux developer product grants one saved skip. Redeem it at the portal to move
-  up one floor and collect that floor's full cash reward. The final boss must be
-  defeated. The server saves the skip redemption, advancement and reward together
-  and deduplicates purchase receipts. Checkout and persistent saves require a private
-  published test before release.
+- The showdown and results are the match screens (`BattleView`) with the boss as the
+  opponent: its card portrait is the avatar, its name is red, and all five of its stats
+  come from the one boss card. The face-off reads SHOWDOWN with the countdown and FIGHT!,
+  the clashes run as in a match, and the loser's column drops out. The results show the
+  player's side first under **DEFEATED** (red, for a loss or tie), **FLOOR N CLEARED!**
+  or **TOWER COMPLETE!**; FLIP shows the boss under **BOSS**, with the crown when the boss
+  won. Grades are the usual S/A/B/C (C is the lowest). A clear shows the cash reward under
+  the radar, counting up, with the next floor's reward. Buttons: RETRY + LEAVE after a
+  loss or tie, NEXT FLOOR + LEAVE after a clear, RETRY SAVE if the save failed, and LEAVE
+  only for Tower Complete; there is no rematch vote.
+- RETRY and NEXT FLOOR go straight into the ready countdown (3-2-1-GO over the blurred
+  arena) and a new build. Results LEAVE returns to the gate with the floor and rail
+  updated; the gate's LEAVE (or LEAVE during the fight) exits to the Lobby. The arena
+  stays behind every tower screen.
+- The 39-Robux Skip Tower Floor product grants one saved skip. Redeem it at the gate
+  to move up one floor and collect that floor's full cash reward. Floor 100 hides
+  SKIP FLOOR and must be cleared in battle. Receipts for the legacy 9-Robux product
+  still grant the same saved credit. The server deduplicates receipts and saves skip
+  redemption, advancement and reward together. Verify checkout and persistence in a
+  private published test before offering the new product.
 
 ## Rules for building it
 
@@ -294,17 +402,25 @@ Only this, from start to finish:
 - **Hidden stats stay on the server.** Anything in `ReplicatedStorage` can be read by
   every client (and exploiters), so the card data lives server-side and the server sends
   clients a public version of a card (`Cards.ToPublic`: id, name, anime, image,
-  imageRect when present, and tier) until the game reveals its stats.
+  imageRect when present, and rarity) until the game reveals its stats.
 - **Timers live on the server.** The client may show a countdown, but the server decides
   when a phase ends.
 - Each table runs its own match independently; a server will host several tables at once.
 - If a player leaves mid-match, the server must end or resolve the match cleanly (see
   open questions).
-- Match tuning (budget, timers, team size, bid increments, auto-fill price and tier
+- Match tuning (budget, timers, team size, bid increments, auto-fill price and rarity
   thresholds) lives in `src/shared/Config.luau`. Character stats live in
   `src/server/Data/Characters.json`.
 
 ## Look & feel
+
+- **Loading screen** (ReplicatedFirst, replaces Roblox's default): a deep-navy screen with
+  the title (`Config.GameTitle`, "BID & BUILD THE STRONGEST!"), one character card from the
+  public card list changing every ~0.2 s with its rarity border, and a thin blue progress bar:
+  "Loading assets X/Y" (UI sheets and portraits preloading), "Preparing the table…" (game,
+  character, lobby HUD, first profile), "Ready!", then a 0.4 s fade into the lobby. SKIP
+  appears after ~2.3 s; a 25 s timeout always closes it. Roblox's chat, player list and
+  backpack are hidden while it shows, and lobby popups wait until it has closed.
 
 Target: the bright, loud, chunky look of popular Roblox simulator games: thick outlines,
 big bold text, glossy 3D icons, lots of pop-in animation. **Our own version of it:**
@@ -316,13 +432,16 @@ screens + a basic HUD); shop, skins, leaderboards etc. are later features, built
 directly in this style.
 
 The expanded lobby in Team Create has a dedicated ranking promenade, a chair
-showroom, and a separate alcove for the Prism Gate. The showroom shares six
-original anime-inspired chairs with the Skins shop. Their source is
-`assets/ui/lobby-chairs.blend`, and `src/shared/ChairBlueprints.json` holds
+showroom, and a separate alcove for the Prism Gate. The Shop lists the same
+chair skins as the showroom. `src/shared/ChairBlueprints.json` holds
 the Roblox preview and equipped-chair geometry. The chair names are cosmetic,
 so existing ownership and prices still use the same IDs.
-The chair showcase adds nine original skins with animated accents on select models from `assets/ui/showcase-chairs.blend`.
-The static **SKINS** sign marks the showcase. The chairs float with their cushions
+The chair showcase has cash-priced skins from `assets/ui/showcase-chairs.blend`
+and **Frost & Flame**, the first Robux-priced chair. Its original ice mesh and fire
+sit on opposite sides, and the Shop and showcase offer the same 30 Robux purchase.
+The server saves ownership and equips it when it confirms the developer-product
+receipt. The chair appears in the Skins locker once owned.
+The chairs float with their cushions
 about 4.5 studs above the lobby floor. Walk up to a chair to buy it at
 its catalog price or equip it if owned. Cash-priced chairs can be bought at any
 time from the showcase or Shop. Bundle and reward unlocks keep their existing rules.
@@ -331,13 +450,12 @@ Each is a slate monument (built by `LeaderboardService`, replacing the Studio
 kiosks at runtime) with medal rows for the top three, headshots, and a list that
 scrolls past the visible rows. A podium to the right of each board shows the #1
 player's Roblox avatar with their @username, or a placeholder if it can't load.
-The concourse has displays for the Bundle Boutique, Playtime Gift
-and Challenger Vote, each using its existing interaction prompt.
+The concourse has displays for the Bundle Boutique, Playtime Gift and Challenger Vote.
 
 The lobby uses color-coded panels, illustrated offer and reward cards, and an
-Index with tier tabs and portraits sorted by anime series. On compact screens the auction puts Quit and
-Lot Tools above the lot header, and the build keeps its tool entry above the
-attribute rows. Opening match tools briefly dims the match behind the tray.
+Index with rarity tabs and cards sorted by anime series. The build places the two
+purchase buttons below the
+fighters and dims the screen during checkout.
 
 ### Colours
 
@@ -351,7 +469,7 @@ attribute rows. Opening match tools briefly dims the match behind the tray.
 | Secondary / rare | purple | `#8B5CF6` |
 | Text | white (always with a navy outline) | `#FFFFFF` |
 
-Tier colours stay: S gold, A purple, B blue, C grey.
+Card rarity colours are Legendary gold to orange, Epic purple, Rare sky blue, and Common white and grey.
 
 ### Text
 - Titles and numbers: `Enum.Font.FredokaOne`, white, thick navy outline (`UIStroke`
@@ -372,19 +490,25 @@ Tier colours stay: S gold, A purple, B blue, C grey.
 ### Match screens
 - No panel behind the screen: the 3D world stays visible, blurred (`BlurEffect` in
   Lighting while a match screen is open) and slightly darkened.
-- Layout: title + timer at the top, the cards / VS in the middle, action buttons in a
-  row along the bottom.
+- The auction centers the card, with the universe and lot above and the bid and timer below.
+  Battle keeps its title and timer at the top and the VS in the middle. Actions sit along
+  the bottom. Verse selection puts the timer and
+  instruction below its title-art grid.
 - Each player has a side colour: **you = blue, opponent = red**.
 
 ### Icons and art
 - Glossy, chunky 3D icons rendered in Blender (`assets/ui/`), saturated colours, strong
   highlights, navy outline. Packed into image sheets (`Art.luau`).
-- Card portraits keep their tier-coloured frame; S cards may get an animated glow.
+- The auction, Index, placement, team rails, battle and Tower share the square rarity
+  card. Common has a static outline, Rare has orbiting sparks, Epic has purple energy,
+  and Legendary has fire. Reduced effects uses static frames. The frame atlases come
+  from `assets/ui/rarity_frames.py` and are packed in `assets/ui/index-frames.blend`.
 
 ### Motion
 - Things pop in (Back/Bounce easing), numbers count up, wins get confetti and a crown.
 - Keep animations short (≤ 0.5 s) so they never slow the game down.
-- The match has original cues for accepted bids, sales, assignments, clashes and wins.
+- The match has original cues for accepted bids, sales, assignments, the build sweep,
+  clashes and wins.
   The speaker button next to Roblox's top-bar controls toggles game audio in the
   lobby and during matches. Sound starts On each session. The source audio is in
   `assets/ui/audio`.
@@ -395,7 +519,7 @@ The cards use characters from **existing anime series**.
 
 All cards live in **`src/server/Data/Characters.json`**: server only, so players can't read
 the stats (Rojo turns it into the ModuleScript `ServerScriptService.Server.Data.Characters`,
-which returns the list as a table). Use it through `src/server/Data/Cards.luau` (tiers,
+which returns the list as a table). Use it through `src/server/Data/Cards.luau` (rarities,
 random draws, public card info). Each entry:
 
 ```jsonc
@@ -411,11 +535,13 @@ random draws, public card info). Each entry:
 
 Balance rules for stats (keep them when adding or editing characters):
 
-- Each stat is **20–100**. Every character has one or two standout stats and at least
-  one clear weakness (50 or below), so where a card is placed matters.
-- The total of strength, speed, durability, and ability sets the tier: **S ≥ 285, A ≥ 258, B ≥ 233, otherwise C**.
-  IQ stays hidden and does not count toward the tier. The thresholds live in
-  `Config.CardTierMinTotals`.
+- Each stat is an integer from **20–100**, assessed on a shared scale across all
+  universes. Score the specific form represented by the card and assess each attribute
+  separately so specialists can excel in the slots that suit them.
+- The total of strength, speed, durability, and ability sets rarity. **Legendary** starts
+  at 340, **Epic** at 260, and **Rare** at 200. Lower totals are **Common**.
+  IQ stays hidden and does not count toward rarity. The thresholds live in
+  `Config.CardRarityMinTotals`.
 - No character is the best at everything, and some cheaper cards top a category
   (e.g. Levi and Killua for speed), so the auction stays a real choice.
 
@@ -423,9 +549,9 @@ The [Figma portrait gallery](https://www.figma.com/design/6HInjqKNp2KWavmNgjeGJw
 holds the individually exportable 224 × 224 character portraits. Roblox packs portraits
 into image sheets. The `imageRect` field identifies the square to display on a sheet,
 with `x` and `y` measured in pixels from its top-left corner. For an individual Roblox
-image, omit `imageRect`. Use `CardView.CreatePortrait` to render either format.
+image, omit `imageRect`. `RarityCard` renders either format.
 
-**UI art** (VS badge, stat icons, crown, trophy, S/A/B/C tier badges) is rendered in
+**UI art** (VS badge, stat icons, crown, trophy, S/A/B/C build-grade badges) is rendered in
 Blender in a bright, chunky, toy-like style: source `assets/ui/ui-art.blend`, packed into
 `assets/ui/ui-sheet.png` and uploaded to Roblox as one image. `src/client/UI/Art.luau`
 cuts the icons out of it; to change one, edit the .blend, re-render, re-pack, re-upload
@@ -445,9 +571,9 @@ and art without permission, after a complaint from the rights holder. Keep card 
 Not decided yet. Do not invent answers in code: ask, then record the decision here.
 
 - **Game name.**
-- **Random draw:** purely random, or a fixed mix of tiers (e.g. at least one S card) so
+- **Random draw:** purely random, or a fixed mix of rarities (e.g. at least one Legendary card) so
   matches are not lopsided?
 - **Auction:** does money left over matter after the auction?
-- **Cards:** should the tier set a starting price in the auction?
+- **Cards:** should rarity set a starting price in the auction?
 - **Lobby:** how many tables? Can people watch a match at a table?
 - **Rewards:** does winning give anything (coins, stats) that is saved between sessions?

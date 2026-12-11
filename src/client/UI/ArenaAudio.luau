@@ -8,7 +8,9 @@ local IDS = {
 	bid = "rbxassetid://127846722463284",
 	sold = "rbxassetid://102402140410222",
 	assign = "rbxassetid://83639527964034",
+	whoosh = "rbxassetid://108031378149826",
 	clash = "rbxassetid://79259940190850",
+	punch = "rbxassetid://125203126955674",
 	win = "rbxassetid://139007839652305",
 }
 
@@ -68,16 +70,35 @@ end)
 
 local ArenaAudio = { Changed = changed.Event }
 
-function ArenaAudio.Play(cue: string)
+function ArenaAudio.Play(cue: string, gain: number?): boolean
 	local sound = sounds[cue]
 	if enabled and sound and sound.IsLoaded then
 		sound:Stop()
+		sound.Volume = 0.5 * (gain or 1)
 		sound:Play()
+		return true
 	end
+	return false
 end
 
 function ArenaAudio.IsOn(): boolean
 	return enabled
+end
+
+function ArenaAudio.CreateSpatial(cue: string, parent: BasePart, distance: number, volume: number): Sound?
+	local id = IDS[cue]
+	if not id then
+		return nil
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = cue
+	sound.SoundId = id
+	sound.SoundGroup = mix
+	sound.RollOffMinDistance = 5
+	sound.RollOffMaxDistance = distance
+	sound.Volume = volume
+	sound.Parent = parent
+	return sound
 end
 
 function ArenaAudio.SetOn(on: boolean)

@@ -2,7 +2,7 @@
 -- Resolve one clash per assigned attribute using server-owned stats.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Categories = require(ReplicatedStorage.Shared.Categories)
+local Categories = require(ReplicatedStorage.Shared.ShowdownCategories)
 local Cards = require(script.Parent.Parent.Data.Cards)
 local Placement = require(script.Parent.Placement)
 

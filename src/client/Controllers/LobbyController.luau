@@ -29,7 +29,6 @@ local SoundButton = require(script.Parent.Parent.UI.SoundButton)
 local TableWaitView = require(script.Parent.Parent.UI.TableWaitView)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MatchTools = require(ReplicatedStorage.Shared.MatchTools)
-local ToolCheckout = require(script.Parent.Parent.UI.ToolCheckout)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local C = Style.Colors
 local me = Players.LocalPlayer
@@ -38,8 +37,6 @@ local request = remotes.LobbyRequest :: RemoteEvent
 local tableRequest = remotes.TableAction :: RemoteEvent
 local Lobby = {}
 
-local BOARD_NAMES =
-	{ cash = "Cash", wins = "Wins", bestStreak = "Streaks", floor = "Tower floors", playtime = "Playtime" }
 local OFFER_ART: { [string]: { art: string, glow: Color3 } } = {
 	starter = { art = "starter", glow = C.green },
 	duo = { art = "starter", glow = C.purple },
@@ -56,7 +53,6 @@ local PAGE_TINT = {
 	Quests = C.green,
 	Free = C.purple,
 	Vote = C.yellow,
-	Ranks = C.green,
 }
 local gui = Instance.new("ScreenGui")
 gui.Name = "ArenaLobby"
@@ -143,7 +139,6 @@ notice.Size = UDim2.new(0.60, 0, 0, 48)
 notice.TextWrapped = true
 local state: { [string]: any } = {}
 local opened: string? = nil
-local ranking = "wins"
 local hideArenaSigns: boolean? = nil
 local noticeSeq = 0
 -- Seated-and-waiting controls (TableWaitView); created once invite() exists.
@@ -177,8 +172,7 @@ local function frameTableNow(tableName: string)
 	local folder = workspace:FindFirstChild("Lobby")
 	local tables = folder and folder:FindFirstChild("Card Tables")
 	local model = tables and tables:FindFirstChild(tableName)
-	local board = model and model:FindFirstChild("TableStatus")
-	local anchor = board and board:IsA("BillboardGui") and board.Adornee
+	local anchor = model and model:FindFirstChild("HudCenter", true)
 	local character = me.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -485,9 +479,16 @@ profileView = ProfileView.new(gui, {
 })
 
 local titlePrompt: number? = nil
+local boostPrompt: number? = nil
 MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number, productId: number)
-	if userId == me.UserId and productId == titlePrompt then
+	if userId ~= me.UserId then
+		return
+	end
+	if productId == titlePrompt then
 		titlePrompt = nil
+	end
+	if productId == boostPrompt then
+		boostPrompt = nil
 	end
 end)
 titlesView = TitlesView.new(gui, {
@@ -518,19 +519,41 @@ titlesView = TitlesView.new(gui, {
 	end,
 })
 
+local function tryBoostCheckout(id: string): boolean
+	local productId = MatchTools.BoostProductIds[id]
+	if not productId then
+		return false
+	end
+
+	local profile = state.profile
+	if profile and profile.boosts[id] then
+		toast("This boost is already active.")
+	elseif RunService:IsStudio() then
+		toast("Robux purchases aren't available in Studio.")
+	elseif game.GameId ~= MatchTools.UniverseId or productId <= 0 then
+		toast("Boost checkout is unavailable here.")
+	elseif not boostPrompt then
+		boostPrompt = productId
+		local ok = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, me, productId)
+		if not ok then
+			boostPrompt = nil
+			toast("Couldn't open boost checkout. Try again.")
+		end
+	end
+	return true
+end
+
 shopView = ShopView.new(gui, {
 	onBuy = function(id: string)
-		request:FireServer("Buy", id) -- cash offers and chairs: the server decides
-	end,
-	onBuyTool = function()
-		if RunService:IsStudio() then
-			toast("Robux purchases aren't available in Studio.")
+		if tryBoostCheckout(id) then
 			return
 		end
-		local issue = ToolCheckout.Prompt()
-		if issue then
-			toast(issue)
+		if id == "vip" then
+			request:FireServer("VipBundle")
+			return
 		end
+		local skin = Catalog.GetSkin(id)
+		request:FireServer(if skin and skin.robux then "ChairProduct" else "Buy", id)
 	end,
 	onBuyPack = function(id: string)
 		local productId = MatchTools.CashPackProductIds[id] or 0
@@ -736,7 +759,9 @@ end
 function render()
 	local p = state.profile
 	boostLabel.Text = string.format("FRIENDS BOOST: +%d%%", state.friendBoost or 0)
-	if p then
+	if state.unlimitedCash then
+		balanceLabel.Text = "$∞"
+	elseif p then
 		showBalance(p.cash)
 	else
 		balanceLabel.Text = "…"
@@ -765,7 +790,7 @@ function render()
 		lobbyPillRow.Visible = not profileOpen
 	end
 	if shopView and shopOpen then
-		shopView.Update(state) -- e.g. the Match Tool Credit count changed
+		shopView.Update(state)
 	end
 	local seatedWaiting = me:GetAttribute("WaitingTable") ~= nil
 	local framing = seatedWaiting and gui.Enabled
@@ -817,10 +842,7 @@ function render()
 	layout.Parent = list
 	local tint = PAGE_TINT[opened or ""] or C.blueLight
 	headerGradient.Color = ColorSequence.new(tint:Lerp(C.navySoft, 0.24), tint:Lerp(C.navy, 0.72))
-	heading.Text = if opened == "Daily"
-		then "DAILY REWARDS"
-		elseif opened == "Ranks" then "LEADERBOARDS"
-		else string.upper(opened or "")
+	heading.Text = if opened == "Daily" then "DAILY REWARDS" else string.upper(opened or "")
 	heading.Size = UDim2.new(1, if opened == "Shop" then -208 else -102, 1, -8)
 	if not p then
 		addRow("Your profile is still loading.")
@@ -846,45 +868,8 @@ function render()
 				fill.Size = UDim2.fromScale(count / quest.target, 1)
 			end
 		end
-	elseif opened == "Ranks" then
-		local filters = Theme.MakeFrame(list, "RankingFilters", nil, 0)
-		filters.LayoutOrder = #list:GetChildren()
-		filters.Size = UDim2.new(1, -8, 0, 46)
-		local keys = { "cash", "wins", "bestStreak", "playtime", "floor" }
-		for i, key in keys do
-			local filter = Style.Button(
-				filters,
-				key,
-				BOARD_NAMES[key],
-				if key == ranking then "yellow" else "blue",
-				function()
-					ranking = key
-					list.CanvasPosition = Vector2.zero
-					render()
-				end
-			)
-			filter.button.Position = UDim2.new((i - 1) / #keys, 3, 0, 1)
-			filter.button.Size = UDim2.new(1 / #keys, -6, 0, 44)
-			filter.label.TextWrapped = true
-		end
-		LobbyCards.Section(list, "TOP " .. string.upper(BOARD_NAMES[ranking]), C.green)
-		local ranks = state.rankings and state.rankings[ranking] or {}
-		if #ranks == 0 then
-			addRow("Leaderboard is warming up.")
-		end
-		for i, entry in ranks do
-			if i > 10 then
-				break
-			end
-			addRow(
-				string.format(
-					"#%d   %s   ·   %s",
-					i,
-					entry.name,
-					if ranking == "playtime" then math.floor(entry.score / 60) .. "m" else tostring(entry.score)
-				)
-			)
-		end
+	elseif opened == "Vote" and not Config.ChallengerVotingEnabled then
+		addRow("Coming soon.")
 	elseif opened == "Vote" then
 		local votes = state.votes or {}
 		local total = (votes[1] or 0) + (votes[2] or 0)
@@ -960,8 +945,8 @@ local function pickIndexCard(window: Frame)
 			return
 		end
 		local best: StringValue? = nil
-		for _, item in folder:GetChildren() do -- a fixed S-tier face for the Index tile
-			if item:IsA("StringValue") and item:GetAttribute("Tier") == "S" then
+		for _, item in folder:GetChildren() do -- a fixed Legendary face for the Index tile
+			if item:IsA("StringValue") and item:GetAttribute("Rarity") == "legendary" then
 				if not best or item.Value < best.Value then
 					best = item
 				end
@@ -979,7 +964,7 @@ local function pickIndexCard(window: Frame)
 			imageRect = if type(size) == "number"
 				then { x = best:GetAttribute("RectX") :: number, y = best:GetAttribute("RectY") :: number, size = size }
 				else nil,
-			tier = "S",
+			rarity = "legendary",
 		})
 		portrait.Size = UDim2.fromScale(1, 1)
 		portrait.ZIndex = 3
@@ -1032,7 +1017,11 @@ local function offerEntry(id: string): OfferSlot.Entry?
 			return {
 				id = id,
 				label = offer.name,
-				price = if owned then "OWNED" else "$" .. offer.price,
+				price = if offer.kind == "boost"
+					then (if owned then "ACTIVE" else "R$" .. MatchTools.BoostPrice)
+					elseif owned then "OWNED"
+					elseif offer.robux then "R$" .. offer.robux
+					else "$" .. offer.price,
 				art = look.art,
 				glow = look.glow,
 			}
@@ -1041,7 +1030,9 @@ local function offerEntry(id: string): OfferSlot.Entry?
 	return nil
 end
 local function openOffer(id: string)
-	openPage("Shop", { offer = id })
+	if not tryBoostCheckout(id) then
+		openPage("Shop", { offer = id })
+	end
 end
 local starterSlot = OfferSlot.new(rail, "StarterPack", openOffer)
 local featuredSlot = OfferSlot.new(rail, "FeaturedOffer", openOffer)
@@ -1232,6 +1223,22 @@ function Lobby.Start()
 	do
 		me:GetAttributeChangedSignal(name):Connect(render)
 	end
+	-- Popups and notices wait for the loading screen (ReplicatedFirst) to close, so nothing
+	-- opens underneath it. 30 s fallback in case the loading screen never ran.
+	local function afterLoadingScreen(fn: () -> ())
+		if me:GetAttribute("LoadingDone") then
+			fn()
+			return
+		end
+		task.spawn(function()
+			local deadline = os.clock() + 30
+			while not me:GetAttribute("LoadingDone") and os.clock() < deadline do
+				task.wait(0.1)
+			end
+			fn()
+		end)
+	end
+
 	(remotes.LobbyUpdated :: RemoteEvent).OnClientEvent:Connect(function(update)
 		if update.writeFeedback then
 			writeFeedback()
@@ -1241,15 +1248,22 @@ function Lobby.Start()
 			state = update
 			ChairShowcase.UpdateProfile(update.profile)
 			state.receivedAt = os.time() -- the popup ticks today's playtime on from here
+			me:SetAttribute("LobbyReady", true) -- the loading screen's last milestone
 		end
 		if update.joinGroup and dailyView then
 			dailyView.PulseJoin()
 		end
 		if update.openPage and not feedbackOpen then
-			openPage(update.openPage)
+			afterLoadingScreen(function()
+				if not feedbackOpen then
+					openPage(update.openPage)
+				end
+			end)
 		end
 		if update.notice then
-			toast(update.notice)
+			afterLoadingScreen(function()
+				toast(update.notice)
+			end)
 		end
 		render()
 		refreshOffers(false)
@@ -1295,7 +1309,12 @@ function Lobby.Start()
 			menuTiles.Free.SetBadge((if daily then 1 else 0) + (if group then 1 else 0) + playtime)
 			local affordable = 0
 			for _, offer in Catalog.Offers do
-				if not (p.offers[offer.id] or p.boosts[offer.id]) and (p.cash or 0) >= offer.price then
+				if
+					offer.kind == "bundle"
+					and not offer.robux
+					and not p.offers[offer.id]
+					and (state.unlimitedCash or (p.cash or 0) >= offer.price)
+				then
 					affordable += 1
 				end
 			end

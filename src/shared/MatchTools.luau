@@ -1,8 +1,29 @@
 --!strict
+export type PaidAuctionKind = "swap" | "steal"
+export type PaidBuildKind = "revealAll" | "shuffle"
+export type PaidTowerKind = "towerReroll" | "towerReveal" | "towerSeeBest"
+export type PaidMatchKind = PaidAuctionKind | PaidBuildKind | PaidTowerKind
 local MatchTools = {
 	-- Set to the repeatable Tool Credit developer product for this experience.
 	ProductId = 3741173360,
-	TowerSkipProductId = 3741184329,
+	SwapProductId = 3742525975,
+	SwapPrice = 15,
+	StealProductId = 3742540762,
+	StealPrice = 19,
+	RevealAllProductId = 3742590130,
+	RevealAllPrice = 20,
+	ShuffleProductId = 3742590108,
+	ShufflePrice = 40,
+	TowerSkipProductId = 3743235216,
+	TowerSkipLegacyProductId = 3741184329,
+	TowerSkipPrice = 39,
+	-- Battle Tower build tools (0 = not on sale: the button shows "Unavailable").
+	TowerRerollProductId = 3743244137, -- Tower Reroll, R$5
+	TowerRerollPrice = 5,
+	TowerRevealProductId = 3743244141, -- Tower Reveal All, R$15
+	TowerRevealPrice = 15,
+	TowerSeeBestProductId = 3743244150, -- Tower See Best, R$9
+	TowerSeeBestPrice = 9,
 	-- Rewards popup developer products (0 = not created yet; see Config.RewardProductsEnabled).
 	SkipDayProductId = 0, -- unlock the next daily reward now
 	ClaimAllProductId = 0, -- claim every remaining day of this daily week
@@ -22,15 +43,15 @@ local MatchTools = {
 		rift_tactician = 3742108953, -- R$39
 		eclipse_captain = 3742108971, -- R$79
 	} :: { [string]: number }),
+	BoostPrice = 6,
+	BoostProductIds = table.freeze({
+		doubleCash = 3742614211,
+		doubleWins = 3742614244,
+		doubleStreak = 3742614273,
+	} :: { [string]: number }),
+	ChairProductIds = table.freeze({ frostflame = 3742372445 } :: { [string]: number }),
+	VipBundleProductId = 0, -- Set to the VIP Bundle developer product in the main experience.
+	RobuxIcon = "rbxasset://textures/ui/common/robux.png",
 	UniverseId = 10781428212,
-	Paid = table.freeze({
-		Swipe = true,
-		Trade = true,
-		Scan = true,
-		Hint = true,
-		Cycle = true,
-		Exchange = true,
-		Reverse = true,
-	} :: { [string]: boolean }),
 }
 return table.freeze(MatchTools)

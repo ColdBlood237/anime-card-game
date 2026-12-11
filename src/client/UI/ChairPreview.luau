@@ -41,7 +41,7 @@ function ChairPreview.new(parent: Instance, skinId: string, offset: number?): Pr
 	camera.CFrame = CFrame.lookAt(Vector3.new(3.8, 2.8, -5.8), Vector3.new(0, 0.55, 0.25))
 	camera.Parent = view
 	view.CurrentCamera = camera
-	local model = ChairModels.Create(skinId, CFrame.identity)
+	local model = ChairModels.Create(skinId, CFrame.identity, false, true)
 	if ChairModels.ShowcaseMotion(skinId) ~= nil then
 		local bounds, size = model:GetBoundingBox()
 		local target = Vector3.new(0, bounds.Position.Y, 0)

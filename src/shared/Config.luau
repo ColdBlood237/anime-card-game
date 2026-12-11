@@ -3,9 +3,11 @@
 -- Put numbers here instead of hard-coding them in scripts.
 
 local Config = {
+	GameTitle = "BID & BUILD THE STRONGEST!", -- shown on the loading screen
 	-- Lobby
 	LobbyOfferRotateSeconds = 4, -- how long each featured offer stays in the right rail's bottom slot
 	FeedbackPromptRetrySeconds = 1, -- ignore repeated activation just after a native prompt finishes
+	ChallengerVotingEnabled = false,
 	-- Rewards popup (FREE tile / Daily Rewards pill)
 	GroupId = 0, -- Roblox group for the GROUP tab reward; 0 = "Coming soon"
 	RewardProductsEnabled = false, -- show the Robux Skip Day / Claim All / Skip All buttons
@@ -14,15 +16,21 @@ local Config = {
 	TablePromptActionText = "Sit & Play",
 	TablePromptDistance = 8, -- studs from the seat at which the prompt appears
 	TablePromptCooldown = 0.5, -- seconds a player must wait between two prompt uses
+	PracticeBotIdleRange = 70, -- studs from the viewing camera
+	PracticeBotIdlePeriod = 3.2,
+	PracticeBotHeadBob = 0.045, -- studs
+	PracticeBotHeadTilt = 0.025, -- radians
+	PracticeBotAntennaPulse = 0.09, -- fraction of normal size
 
 	-- Match: universe vote (MatchService)
 	UniverseVoteSeconds = 15, -- time players have to vote
-	MatchMessageSeconds = 4, -- how long the vote result or a "cancelled" message stays on screen
+	UniverseRevealSeconds = 3, -- how long the winning universe is revealed before the auction
+	MatchMessageSeconds = 4, -- how long a "cancelled" message stays on screen
 	VoteCooldown = 0.25, -- seconds a player must wait between two votes
 	VoteStationScale = 1.4, -- size of the lobby Challenger Vote station (1 = as authored)
 
 	-- Cards
-	CardTierMinTotals = { S = 285, A = 258, B = 233 }, -- stat total needed per tier; below B is C
+	CardRarityMinTotals = { legendary = 340, epic = 260, rare = 200 }, -- lower totals are Common
 
 	-- Auction (all money in millions of dollars: 250 = $250M)
 	CardsPerPlayer = 5, -- every player ends the auction with exactly this many cards
@@ -33,9 +41,12 @@ local Config = {
 	AuctionBidExtraSeconds = 1, -- added to the timer on every bid
 	AuctionSoldSeconds = 2.5, -- pause on "Sold!" before the next card
 	AuctionSummarySeconds = 6, -- how long the end-of-auction summary shows before placement
+	SpectatorAuctionPublishInterval = 0.2,
 	BidCooldown = 0.2, -- seconds a player must wait between two bids or passes
+	PaidMatchRequestCooldown = 1, -- seconds between paid match requests
 
 	-- Placement
+	PlacementRollSeconds = 4, -- cosmetic roll before each choosing window
 	PlacementSeconds = 15, -- time to assign each revealed card
 	PlacementRevealSeconds = 0.65, -- pause on the assigned cards before the next reveal
 	PlacementResultSeconds = 2, -- how long the final lineup stays on screen
@@ -49,16 +60,24 @@ local Config = {
 	TowerGoSeconds = 0.35,
 	TowerRollRevealSeconds = 0.5,
 	TowerAssignPauseSeconds = 0.45,
-	TowerRerolls = 3,
+	TowerRerollPool = 15, -- spare cards per floor for paid rerolls (there are no free rerolls)
 	TowerBaseReward = 100,
 	TowerRewardStep = 10,
 	TowerActionCooldown = 0.18,
 	TowerPortalDistance = 10,
+	TowerArenaStreamTimeout = 5,
+	TowerArenaFadeOut = 0.20,
+	TowerArenaFadeIn = 0.25,
+	TowerArenaFieldOfView = 43,
+	TowerGateReadyBlur = 18,
+	TowerGateTransitionSeconds = 0.20,
+	TowerCountdownPopSeconds = 0.25,
 
 	-- Battle
-	BattleIntroSeconds = 2.5, -- showdown screen before the first clash
-	BattleClashSeconds = 2.4, -- time per clash
-	BattleEliminationSeconds = 1.6, -- loser drops out before the winner screen
+	BattleIntroSeconds = 5, -- showdown screen before the first clash
+	BattleOpeningSeconds = 1.13, -- time from FIGHT! to the first attribute's wind-up
+	BattleClashSeconds = 0.93, -- time per attribute clash
+	BattleEliminationSeconds = 2.5, -- loser drops out before the winner screen
 	GradeMinAverages = { S = 85, A = 75, B = 65 }, -- average needed per build grade; below B is C
 
 	-- Result screen

@@ -1,4 +1,6 @@
 --!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MatchTools = require(ReplicatedStorage.Shared.MatchTools)
 -- Shop art: a front 3/4 render of each original chair plus icons the other sheets lack
 -- (2x cash badge, match-tool credit, $ coin). Rendered by assets/ui/shop_icons.py from
 -- assets/ui/lobby-chairs.blend, packed into assets/ui/shop-icons.png (4 x 3 cells of
@@ -13,7 +15,7 @@ for i, name in ORDER do
 end
 
 -- Roblox's own Robux icon, shipped with the client (used only on Robux prices).
-local ROBUX = "rbxasset://textures/ui/common/robux.png"
+local ROBUX = MatchTools.RobuxIcon
 
 local ShopArt = {}
 

@@ -21,7 +21,8 @@ export type Auction = {
 	cards: { Cards.Card },
 	budgets: { [Entry]: number },
 	won: { [Entry]: { Cards.Card } },
-	index: number, -- current card
+	index: number, -- current position in the deck, used to identify an open offer
+	lot: number, -- displayed lot, advances only when a player receives a card
 	highestBid: number,
 	highestBidder: Entry?,
 	used: { [Entry]: { [string]: boolean } },
@@ -66,6 +67,19 @@ local function complete(auction: Auction): boolean
 	return true
 end
 
+local function soleRemainingPlayer(auction: Auction): Entry?
+	local remaining: Entry? = nil
+	for _, player in auction.players do
+		if slotsLeft(auction, player) > 0 then
+			if remaining then
+				return nil
+			end
+			remaining = player
+		end
+	end
+	return remaining
+end
+
 local function canStillBid(auction: Auction, player: Entry): boolean
 	return not auction.passed[player]
 		and player ~= auction.highestBidder
@@ -107,18 +121,29 @@ local function getPlayerStates(auction: Auction): { { [string]: any } }
 	return states
 end
 
-local function sendCardState(auction: Auction)
+function Auction.StealTooLate(auction: Auction): boolean
+	local needed = 0
+	for _, player in auction.players do
+		needed += slotsLeft(auction, player)
+	end
+	-- The open lot still counts, and the transfer preserves the total number of vacancies.
+	return #auction.cards - auction.index + 1 < needed
+end
+
+local function sendCardState(auction: Auction, paidAction: { [string]: any }?)
 	local bidder = auction.highestBidder
 	auction.send({
 		phase = "Auction",
-		cardIndex = auction.index,
-		cardCount = #auction.cards,
+		cardIndex = auction.lot,
+		cardCount = #auction.players * Config.CardsPerPlayer,
 		card = Cards.ToPublic(auction.cards[auction.index]),
 		highestBid = auction.highestBid,
 		highestBidderUserId = if bidder then bidder.UserId else nil,
 		highestBidderName = if bidder then bidder.DisplayName else nil,
 		endsAt = auction.endsAt,
 		players = getPlayerStates(auction),
+		stealTooLate = Auction.StealTooLate(auction),
+		paidAction = paidAction,
 	})
 end
 
@@ -164,48 +189,100 @@ function Auction.Pass(auction: Auction, player: Entry)
 	sendCardState(auction)
 end
 
-function Auction.CanExchange(auction: Auction, player: Entry, action: string): boolean
-	if not auction.open or auction.stopped or now() >= auction.endsAt or not isPlayer(auction, player) then
-		return false
-	end
-	local used = auction.used[player]
-	if (used and used[action]) or #auction.won[player] == 0 then
-		return false
-	end
-	for _, other in auction.players do
-		if other ~= player and #auction.won[other] > 0 then
-			return true
+local function findCard(team: { Cards.Card }, id: string): number?
+	for index, card in team do
+		if card.id == id then
+			return index
 		end
 	end
-	return false
+	return nil
 end
 
-function Auction.Exchange(auction: Auction, player: Entry, action: string): boolean
-	if not Auction.CanExchange(auction, player, action) then
+local function swapSlots(auction: Auction, player: Entry, rival: Entry, give: string, get: string): (number?, number?)
+	if
+		not auction.open
+		or auction.stopped
+		or now() >= auction.endsAt
+		or player == rival
+		or give == get
+		or not isPlayer(auction, player)
+		or not isPlayer(auction, rival)
+		or (auction.used[player] and auction.used[player].Swap)
+	then
+		return nil, nil
+	end
+	return findCard(auction.won[player], give), findCard(auction.won[rival], get)
+end
+
+function Auction.CanSwap(auction: Auction, player: Entry, rival: Entry, give: string, get: string): boolean
+	local from, to = swapSlots(auction, player, rival, give, get)
+	return from ~= nil and to ~= nil
+end
+
+function Auction.SwapCards(auction: Auction, player: Entry, rival: Entry, give: string, get: string): boolean
+	local from, to = swapSlots(auction, player, rival, give, get)
+	if not from or not to then
 		return false
 	end
+	local yours, theirs = auction.won[player], auction.won[rival]
+	local given, received = yours[from], theirs[to]
+	yours[from], theirs[to] = received, given
 	local used = auction.used[player] or {}
-	local yours = auction.won[player]
-	for _, other in auction.players do
-		local theirs = auction.won[other]
-		if other ~= player and #theirs > 0 then
-			local index = #theirs
-			if action == "Swipe" then
-				local rank = { S = 4, A = 3, B = 2, C = 1 }
-				for i, card in theirs do
-					if rank[Cards.GetTier(card)] > rank[Cards.GetTier(theirs[index])] then
-						index = i
-					end
-				end
-			end
-			yours[#yours], theirs[index] = theirs[index], yours[#yours]
-			used[action] = true
-			auction.used[player] = used
-			sendCardState(auction)
-			return true
-		end
+	used.Swap = true
+	auction.used[player] = used
+	sendCardState(auction, {
+		kind = "swap",
+		buyer = player.UserId,
+		rival = rival.UserId,
+		buyerName = player.DisplayName,
+		give = Cards.ToPublic(given),
+		get = Cards.ToPublic(received),
+	})
+	return true
+end
+
+local function stealSlot(auction: Auction, player: Entry, rival: Entry, get: string): number?
+	if
+		not auction.open
+		or auction.stopped
+		or now() >= auction.endsAt
+		or player == rival
+		or not isPlayer(auction, player)
+		or not isPlayer(auction, rival)
+		or slotsLeft(auction, player) <= 0
+		or (auction.used[player] and auction.used[player].Steal)
+		or Auction.StealTooLate(auction)
+	then
+		return nil
 	end
-	return false
+	return findCard(auction.won[rival], get)
+end
+
+function Auction.CanSteal(auction: Auction, player: Entry, rival: Entry, get: string): boolean
+	return stealSlot(auction, player, rival, get) ~= nil
+end
+
+function Auction.Steal(auction: Auction, player: Entry, rival: Entry, get: string): boolean
+	local slot = stealSlot(auction, player, rival, get)
+	if not slot then
+		return false
+	end
+	local card = auction.won[rival][slot]
+	table.remove(auction.won[rival], slot)
+	table.insert(auction.won[player], card)
+	local used = auction.used[player] or {}
+	used.Steal = true
+	auction.used[player] = used
+	if auction.highestBidder == player and slotsLeft(auction, player) == 0 then
+		auction.highestBidder, auction.highestBid = nil, 0
+	end
+	sendCardState(auction, {
+		kind = "steal",
+		buyer = player.UserId,
+		rival = rival.UserId,
+		get = Cards.ToPublic(card),
+	})
+	return true
 end
 
 function Auction.new(players: { Entry }, cards: { Cards.Card }, send: SendFn): Auction
@@ -221,6 +298,7 @@ function Auction.new(players: { Entry }, cards: { Cards.Card }, send: SendFn): A
 		budgets = budgets,
 		won = won,
 		index = 0,
+		lot = 1,
 		highestBid = 0,
 		highestBidder = nil,
 		passed = {},
@@ -235,13 +313,15 @@ end
 -- Award once, then broadcast the ownership change to both players.
 local function closeLot(auction: Auction, card: Cards.Card, buyer: Entry?, price: number, automatic: boolean)
 	if buyer then
-		auction.budgets[buyer] -= price
+		local budget = math.max(0, auction.budgets[buyer])
+		price = math.clamp(price, 0, budget)
+		auction.budgets[buyer] = budget - price
 		table.insert(auction.won[buyer], card)
 	end
 	auction.send({
 		phase = "AuctionSold",
-		cardIndex = auction.index,
-		cardCount = #auction.cards,
+		cardIndex = auction.lot,
+		cardCount = #auction.players * Config.CardsPerPlayer,
 		card = Cards.ToPublic(card),
 		price = price,
 		winnerUserId = if buyer then buyer.UserId else nil,
@@ -250,11 +330,14 @@ local function closeLot(auction: Auction, card: Cards.Card, buyer: Entry?, price
 		complete = complete(auction),
 		players = getPlayerStates(auction),
 	})
+	if buyer then
+		auction.lot += 1
+	end
 	task.wait(Config.AuctionSoldSeconds)
 end
 
--- Returns false when the match is cancelled. Open bidding ends when both teams are full
--- or the pool has been offered once. Unsold cards then fill any remaining slots.
+-- With only one team left to fill, award the next cards in deck order. If the deck runs
+-- out first, use set-aside cards so every team still reaches its full size.
 function Auction.Run(auction: Auction, botLimit: number?): boolean
 	local unsold: { Cards.Card } = {}
 	for index, card in auction.cards do
@@ -265,6 +348,12 @@ function Auction.Run(auction: Auction, botLimit: number?): boolean
 			return true
 		end
 		auction.index = index
+		local remaining = soleRemainingPlayer(auction)
+		if remaining then
+			closeLot(auction, card, remaining, Config.AuctionFillPrice, true)
+			continue
+		end
+
 		auction.highestBid = 0
 		auction.highestBidder = nil
 		auction.passed = {}

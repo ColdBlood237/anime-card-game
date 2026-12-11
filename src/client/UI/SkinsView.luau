@@ -222,7 +222,7 @@ function SkinsView.new(parent: Instance, callbacks: Callbacks): View
 	local function ownedSkins(p: { [string]: any }): { { id: string, name: string } }
 		local owned = {}
 		for _, skin in Catalog.Skins do
-			if (p.skins and p.skins[skin.id]) or skin.price == 0 then
+			if (p.skins and p.skins[skin.id]) or (skin.price == 0 and not skin.robux) then
 				table.insert(owned, skin)
 			end
 		end

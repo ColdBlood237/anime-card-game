@@ -5,11 +5,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Categories = require(ReplicatedStorage.Shared.Categories)
+local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
+local Tools = require(ReplicatedStorage.Shared.MatchTools)
 local Cards = require(script.Parent.Parent.Data.Cards)
 
 local Contestant = require(script.Parent.Contestant)
 type Entry = Contestant.Contestant
+type Kind = Tools.PaidBuildKind
 
+type SendToSpectators = (state: { [string]: any }) -> ()
 type SendToPlayer = (player: Player, state: { [string]: any }) -> ()
 
 export type Placement = {
@@ -17,13 +21,16 @@ export type Placement = {
 	hands: { [Entry]: { Cards.Card } },
 	placements: { [Entry]: { [string]: string } },
 	round: number,
+	rollEndsAt: number,
 	endsAt: number,
+	mode: string,
+	rollPool: { Cards.PublicCard },
 	open: boolean,
 	used: { [Entry]: { [string]: boolean } },
-	notes: { [Entry]: string },
 	stopped: boolean,
 	rng: Random,
 	sendToPlayer: SendToPlayer,
+	sendToSpectators: SendToSpectators,
 }
 
 local Placement = {}
@@ -57,22 +64,42 @@ local function getState(placement: Placement, phase: string): { [string]: any }
 		sides[side] = {
 			userId = player.UserId,
 			name = player.DisplayName,
-			card = Cards.ToPublic(current),
+			card = if phase == "PlacementRolling" then nil else Cards.ToPublic(current),
 			slots = slots,
 			ready = assignments[current.id] ~= nil,
 		}
 	end
-	return { phase = phase, round = placement.round, endsAt = placement.endsAt, sides = sides }
+	return {
+		phase = phase,
+		round = placement.round,
+		mode = placement.mode,
+		rollEndsAt = placement.rollEndsAt,
+		endsAt = placement.endsAt,
+		sides = sides,
+		rollPool = if phase == "PlacementRolling" and placement.round == 1 then placement.rollPool else nil,
+	}
 end
 
 local function broadcast(placement: Placement, phase: string)
 	local state = getState(placement, phase)
+	placement.sendToSpectators(state)
 	for _, player in placement.players do
 		local human = Contestant.AsPlayer(player)
 		if human then
 			local snapshot = table.clone(state)
-			snapshot.toolNote = placement.notes[player]
-			snapshot.used = placement.used[player]
+			local used = placement.used[player]
+			snapshot.used = used
+			if used and used.revealAll then
+				local stats = {}
+				local revealed = placement.round - (if phase == "PlacementRolling" then 1 else 0)
+				for _, hand in placement.hands do
+					for i = 1, revealed do
+						local card = hand[i]
+						stats[card.id] = card.stats
+					end
+				end
+				snapshot.revealedStats = stats
+			end
 			placement.sendToPlayer(human, snapshot)
 		end
 	end
@@ -98,76 +125,61 @@ function Placement.Place(placement: Placement, player: Entry, cardId: unknown, c
 	broadcast(placement, "Placement")
 end
 
-function Placement.Use(placement: Placement, player: Entry, action: string): boolean
-	if not placement.open or placement.stopped or workspace:GetServerTimeNow() >= placement.endsAt then
+function Placement.GetRival(placement: Placement, player: Entry): Entry?
+	local index = table.find(placement.players, player)
+	return if index
+		then placement.players[BuildRules.OpponentIndex(index, #placement.players, placement.round)]
+		else nil
+end
+
+function Placement.CanUse(placement: Placement, player: Entry, kind: Kind, rival: Entry?): boolean
+	local used = placement.used[player]
+	if
+		not placement.open
+		or placement.stopped
+		or workspace:GetServerTimeNow() >= placement.endsAt
+		or not placement.hands[player]
+		or (used and used[kind])
+	then
 		return false
 	end
-	local hand = placement.hands[player]
-	local used = placement.used[player] or {}
-	if not hand or used[action] or placement.placements[player][hand[placement.round].id] then
-		return false
-	end
-	local index = placement.round
-	local card = hand[index]
-	local options = available(placement, player)
-	if action == "Scan" then
-		local values = {}
-		for _, category in Categories do
-			table.insert(values, category.short .. " " .. tostring((card.stats :: any)[category.id]))
-		end
-		placement.notes[player] = table.concat(values, "  /  ")
-	elseif action == "Hint" then
-		table.sort(options, function(a, b)
-			return (card.stats :: any)[a] > (card.stats :: any)[b]
-		end)
-		placement.notes[player] = "Best open attribute: " .. options[1]
-	elseif action == "Odds" then
-		local counts = {}
-		for i = index, #hand do
-			local tier = Cards.GetTier(hand[i])
-			counts[tier] = (counts[tier] or 0) + 1
-		end
-		placement.notes[player] = string.format(
-			"Unassigned tier mix: S %d / A %d / B %d / C %d",
-			counts.S or 0,
-			counts.A or 0,
-			counts.B or 0,
-			counts.C or 0
+	return kind == "revealAll"
+		or (
+			rival ~= nil
+			and Placement.GetRival(placement, player) == rival
+			and #available(placement, rival) <= #Categories - 2
 		)
-	elseif action == "Cycle" or action == "Reverse" then
-		if index == #hand then
-			return false
-		end
-		if action == "Cycle" then
-			table.insert(hand, table.remove(hand, index) :: Cards.Card)
-		else
-			for i = index, math.floor((index + #hand - 1) / 2) do
-				local j = #hand - (i - index)
-				hand[i], hand[j] = hand[j], hand[i]
-			end
-		end
-		placement.notes[player] = "Your remaining cards changed order."
-	elseif action == "Exchange" then
-		local target: Entry? = nil
-		for _, candidate in placement.players do
-			if candidate ~= player and not placement.placements[candidate][placement.hands[candidate][index].id] then
-				target = candidate
-				break
-			end
-		end
-		if not target then
-			return false
-		end
-		hand[index], placement.hands[target][index] = placement.hands[target][index], card
-		placement.notes[player] = "Current cards exchanged."
-		placement.notes[target] = "Your current card was exchanged."
-	else
+end
+
+function Placement.Use(placement: Placement, player: Entry, kind: Kind, rival: Entry?): boolean
+	if not Placement.CanUse(placement, player, kind, rival) then
 		return false
 	end
-	if action ~= "Odds" then
-		used[action] = true
-		placement.used[player] = used
+	if kind == "shuffle" and rival then
+		local slots = placement.placements[rival]
+		local ids, categories = {}, {}
+		for _, card in placement.hands[rival] do
+			local category = slots[card.id]
+			if category then
+				table.insert(ids, card.id)
+				table.insert(categories, category)
+			end
+		end
+		local before = table.clone(categories)
+		for i = #categories, 2, -1 do
+			local j = placement.rng:NextInteger(1, i)
+			categories[i], categories[j] = categories[j], categories[i]
+		end
+		if table.concat(before, "|") == table.concat(categories, "|") then
+			categories[1], categories[2] = categories[2], categories[1]
+		end
+		for i, id in ids do
+			slots[id] = categories[i]
+		end
 	end
+	local used = placement.used[player] or {}
+	used[kind] = true
+	placement.used[player] = used
 	broadcast(placement, "Placement")
 	return true
 end
@@ -186,7 +198,10 @@ function Placement.new(
 	players: { Entry },
 	hands: { [Entry]: { Cards.Card } },
 	rng: Random,
-	sendToPlayer: SendToPlayer
+	mode: string,
+	rollPool: { Cards.PublicCard },
+	sendToPlayer: SendToPlayer,
+	sendToSpectators: SendToSpectators
 ): Placement
 	local placements = {}
 	for _, player in players do
@@ -197,20 +212,31 @@ function Placement.new(
 		hands = hands,
 		placements = placements,
 		round = 0,
+		rollEndsAt = 0,
 		endsAt = 0,
+		mode = mode,
+		rollPool = rollPool,
 		open = false,
 		used = {},
-		notes = {},
 		stopped = false,
 		rng = rng,
 		sendToPlayer = sendToPlayer,
+		sendToSpectators = sendToSpectators,
 	}
 end
 
 function Placement.Run(placement: Placement): boolean
 	for round = 1, #Categories do
 		placement.round = round
-		table.clear(placement.notes)
+		placement.rollEndsAt = workspace:GetServerTimeNow() + Config.PlacementRollSeconds
+		placement.endsAt = placement.rollEndsAt + Config.PlacementSeconds
+		broadcast(placement, "PlacementRolling")
+		while not placement.stopped and workspace:GetServerTimeNow() < placement.rollEndsAt do
+			task.wait(0.05)
+		end
+		if placement.stopped then
+			return false
+		end
 		placement.endsAt = workspace:GetServerTimeNow() + Config.PlacementSeconds
 		placement.open = true
 		broadcast(placement, "Placement")

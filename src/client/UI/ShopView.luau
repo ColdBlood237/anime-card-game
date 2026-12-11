@@ -4,7 +4,6 @@
 --                    (LobbyCatalog.Offers of kind "bundle", contents from the catalogue);
 --   - CHAIR SKINS -  2-column cards with a slowly turning 3D chair;
 --   - BOOSTS -       2-column cards for the one-win boosts;
---   - MATCH TOOLS -  the Robux Match Tool Credit;
 --   - CASH PACKS -   Robux cash packs (LobbyCatalog.CashPacks; a pack shows once its
 --                    developer product is set, or always in Studio).
 -- Everything is bought through the server ("Buy" for cash items, Roblox's purchase prompt
@@ -23,6 +22,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local Tools = require(ReplicatedStorage.Shared.MatchTools)
 local ChairPreview = require(script.Parent.ChairPreview)
@@ -64,7 +64,6 @@ local EQUIP_COLORS = { Color3.fromRGB(90, 170, 255), Color3.fromRGB(30, 95, 230)
 export type Focus = { offer: string?, section: string? }
 export type Callbacks = {
 	onBuy: (id: string) -> (), -- cash offers and chair skins (server "Buy")
-	onBuyTool: () -> (), -- Robux Match Tool Credit
 	onBuyPack: (id: string) -> (), -- Robux cash pack
 	onClose: () -> (),
 }
@@ -403,13 +402,13 @@ function ShopView.new(parent: Instance, callbacks: Callbacks): View
 			local caption = text(row, "Caption" .. i, 24, WHITE, 3)
 			caption.Position = UDim2.fromOffset(x - 10, 180)
 			caption.Size = UDim2.fromOffset(154, 30)
-			local image
+			local image: ImageLabel?
 			if item.skin then
 				local skin = skinById(item.skin)
 				value += if skin then skin.price else 0
-				image = if ShopArt.Has(item.skin)
-					then ShopArt.Image(holder, item.skin)
-					else MenuTile.Icon(holder, "chair")
+				if skin then
+					chairs.Add(ChairPreview.new(holder, skin.id))
+				end
 				caption.Text = if skin then string.upper(skin.name) else "CHAIR"
 			elseif item.title then
 				image = MenuTile.Icon(holder, "book")
@@ -421,8 +420,10 @@ function ShopView.new(parent: Instance, callbacks: Callbacks): View
 				caption.Text = "$" .. withCommas(item.cash or 0)
 				caption.TextColor3 = LIME
 			end
-			image.Size = UDim2.fromScale(1, 1)
-			image.ZIndex = 2
+			if image then
+				image.Size = UDim2.fromScale(1, 1)
+				image.ZIndex = 2
+			end
 		end
 		-- Tag + price on the right.
 		local tag = text(row, "Tag", 32, Color3.fromRGB(255, 226, 60), 3)
@@ -446,15 +447,21 @@ function ShopView.new(parent: Instance, callbacks: Callbacks): View
 
 	-- ============================================================ CHAIR SKINS
 	sections.skins = section(list, 200, "CHAIR SKINS")
+	local showcaseSkins: { Catalog.Skin } = {}
 	local skinList: { Card } = {}
 	for _, skin in Catalog.Skins do
-		local benefit = if skin.price == 0
-			then "THE CLASSIC SEAT"
-			elseif skin.price >= 180 then "EPIC CHAIR SKIN"
-			else "RARE CHAIR SKIN"
+		local motion = ChairModels.ShowcaseMotion(skin.id)
+		if motion == nil then
+			continue
+		end
+		table.insert(showcaseSkins, skin)
+		local benefit = if skin.robux
+			then "ROBUX CHAIR SKIN"
+			elseif motion ~= "" then "ANIMATED CHAIR SKIN"
+			else "CHAIR SKIN"
 		local item = card(
 			list,
-			skin.name .. " Chair",
+			if skin.robux then skin.name else skin.name .. " Chair",
 			{ Color3.fromRGB(96, 100, 232), Color3.fromRGB(64, 36, 170) },
 			benefit,
 			function()
@@ -493,21 +500,6 @@ function ShopView.new(parent: Instance, callbacks: Callbacks): View
 		offerCards[offer.id] = { frame = item.frame, outline = item.outline, price = item.price, owned = false }
 	end
 	cardRows(list, 300, boostList)
-
-	-- ============================================================ MATCH TOOLS
-	sections.tools = section(list, 400, "MATCH TOOLS")
-	local toolCard = card(
-		list,
-		"Match Tool Credit",
-		{ Color3.fromRGB(150, 80, 240), Color3.fromRGB(84, 30, 170) },
-		"Use paid match actions",
-		callbacks.onBuyTool
-	)
-	local toolArt = ShopArt.Image(toolCard.art, "toolcredit")
-	toolArt.Size = UDim2.fromScale(1, 1)
-	toolArt.ZIndex = 2
-	table.insert(bursts, toolCard.burst)
-	cardRows(list, 400, { toolCard })
 
 	-- ============================================================ CASH PACKS
 	local packSection = section(list, 500, "CASH PACKS")
@@ -562,23 +554,36 @@ function ShopView.new(parent: Instance, callbacks: Callbacks): View
 			return
 		end
 		local cash = p.cash or 0
+		local unlimitedCash = lastState.unlimitedCash == true
 		for _, offer in Catalog.Offers do
 			local entry = offerCards[offer.id]
 			if not entry then
 				continue
 			end
 			local owned = (p.offers and p.offers[offer.id]) or (p.boosts and p.boosts[offer.id]) or false
-			if owned then
-				entry.price.SetState(if offer.kind == "boost" then "ACTIVE" else "OWNED", GREY, false)
+			if offer.kind == "boost" then
+				if owned then
+					entry.price.SetState("ACTIVE", GREY, false)
+				else
+					entry.price.SetPrice(
+						tostring(Tools.BoostPrice),
+						"robux",
+						(Tools.BoostProductIds[offer.id] or 0) > 0
+					)
+				end
+			elseif owned then
+				entry.price.SetState("OWNED", GREY, false)
+			elseif offer.robux then
+				entry.price.SetPrice(tostring(offer.robux), "robux", Tools.VipBundleProductId > 0)
 			else
-				entry.price.SetPrice("$" .. withCommas(offer.price), "coin", cash >= offer.price)
+				entry.price.SetPrice("$" .. withCommas(offer.price), "coin", unlimitedCash or cash >= offer.price)
 			end
 			if animate and owned and not entry.owned then
 				entry.price.Pop()
 			end
 			entry.owned = owned
 		end
-		for _, skin in Catalog.Skins do
+		for _, skin in showcaseSkins do
 			local entry = skinCards[skin.id]
 			local owned = p.skins and p.skins[skin.id] == true
 			local equipped = p.skin == skin.id
@@ -587,17 +592,16 @@ function ShopView.new(parent: Instance, callbacks: Callbacks): View
 				price.SetState("EQUIPPED", GREY, false)
 			elseif owned then
 				price.SetState("EQUIP", EQUIP_COLORS, true)
+			elseif skin.robux then
+				price.SetPrice(tostring(skin.robux), "robux", true)
 			else
-				price.SetPrice("$" .. withCommas(skin.price), "coin", cash >= skin.price)
+				price.SetPrice("$" .. withCommas(skin.price), "coin", unlimitedCash or cash >= skin.price)
 			end
 			if animate and ((owned and not entry.owned) or (equipped and not entry.equipped)) then
 				price.Pop()
 			end
 			entry.owned, entry.equipped = owned, equipped
 		end
-		local credits = (game:GetService("Players").LocalPlayer:GetAttribute("MatchToolCredits") or 0) :: number
-		toolCard.benefit.Text = string.format("USE PAID MATCH ACTIONS\n%d OWNED", credits)
-		toolCard.price.SetPrice("BUY", "robux", true)
 	end
 
 	-- Slow turns: ray bursts and chair previews (off with reduced effects).

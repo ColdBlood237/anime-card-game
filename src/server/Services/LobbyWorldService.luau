@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
+local MatchTools = require(ReplicatedStorage.Shared.MatchTools)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Progression = require(script.Parent.ProgressionService)
 local Cards = require(script.Parent.Parent.Data.Cards)
@@ -17,7 +18,6 @@ local PANELS = {
 	{ "Free", "FREE GIFT", 28, 12 },
 	{ "Vote", "SUPPORT & VOTE", -17, -23 },
 	{ "Feedback", "MAILBOX", 0, -23 },
-	{ "Ranks", "LEADERBOARDS", 0, 15 },
 }
 
 local function makeSign(parent: Instance, name: string, position: Vector3, width: number, height: number, text: string)
@@ -446,12 +446,42 @@ local function buildVoteStation(folder: Instance, marker: CFrame, ignore: { Inst
 		mount.Parent = pad
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "ChallengerPrompt"
+		prompt.Enabled = Config.ChallengerVotingEnabled
 		prompt.ActionText = "Vote"
 		prompt.ObjectText = string.upper(name)
 		prompt.MaxActivationDistance = 3.5
 		prompt.RequiresLineOfSight = false
 		prompt:SetAttribute("VoteOption", i)
 		prompt.Parent = mount
+	end
+
+	if not Config.ChallengerVotingEnabled then
+		local signHeight = 1.8
+		piece("ComingSoonPost", Vector3.new(0.35, signHeight, 0.35), CFrame.new(0, signHeight / 2, -6.5), GATE_DARK)
+		piece("ComingSoonFrame", Vector3.new(7.5, 1.4, 0.28), CFrame.new(0, signHeight, -6.5), BOARD_GOLD)
+		local plaque = piece(
+			"ComingSoonSign",
+			Vector3.new(7.22, 1.13, 0.08),
+			CFrame.new(0, signHeight, -6.64),
+			Color3.fromRGB(11, 22, 64)
+		)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 60
+		gui.LightInfluence = 0
+		gui.Parent = plaque
+
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, 0.5)
+		label.Size = UDim2.fromScale(0.94, 0.86)
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.Text = "COMING SOON"
+		label.TextColor3 = Color3.fromRGB(255, 226, 60)
+		label.Parent = gui
 	end
 
 	-- Small side sign: an optional reminder to like the game (no goals or promises).
@@ -575,7 +605,7 @@ function LobbyWorld.Init()
 		item.Value = card.name
 		item:SetAttribute("Series", card.anime)
 		item:SetAttribute("Portrait", card.image)
-		item:SetAttribute("Tier", Cards.GetTier(card))
+		item:SetAttribute("Rarity", Cards.GetRarity(card))
 		if card.imageRect then
 			item:SetAttribute("RectX", card.imageRect.x)
 			item:SetAttribute("RectY", card.imageRect.y)
@@ -592,25 +622,30 @@ local function buildChairShowcase(parent: Instance, anchor: CFrame)
 	showcase.Parent = parent
 
 	local skins = {}
+	local cashCount = 0
 	for _, skin in Catalog.Skins do
 		if ChairModels.ShowcaseMotion(skin.id) ~= nil then
 			table.insert(skins, skin)
+			if not skin.robux then
+				cashCount += 1
+			end
 		end
 	end
 
 	local floor = anchor * CFrame.new(0, -0.75, 5)
 	local spacing = 6.4
+	local extension = (#skins - cashCount) * spacing / 2
 	local runway = mailPart(
 		showcase,
 		"ShowcaseWalkway",
 		Vector3.new(#skins * spacing, 0.16, 8),
-		floor * CFrame.new(0, 0.08, -1.5),
+		floor * CFrame.new(extension, 0.08, -1.5),
 		Color3.fromRGB(105, 117, 153),
 		Enum.Material.Slate
 	)
 	runway.CastShadow = false
 	for i, skin in skins do
-		local x = (i - (#skins + 1) / 2) * spacing
+		local x = (i - (cashCount + 1) / 2) * spacing
 		local pedestal = floor * CFrame.new(x, 0, 0)
 		mailPart(
 			showcase,
@@ -645,14 +680,41 @@ local function buildChairShowcase(parent: Instance, anchor: CFrame)
 		board.StudsOffset = Vector3.zero
 		board.MaxDistance = 21
 		board.AlwaysOnTop = false
-		label.RichText = true
-		label.Text = string.format('%s\n<font color="#FFD21F">$%d</font>', skin.name, skin.price)
+		if skin.robux then
+			label.Text = ""
+			local function line(name: string, value: string, pos: UDim2, labelSize: UDim2, color: Color3)
+				local text = Instance.new("TextLabel")
+				text.Name, text.Text = name, value
+				text.BackgroundTransparency = 1
+				text.Position, text.Size = pos, labelSize
+				text.TextColor3, text.Font, text.TextScaled = color, label.Font, true
+				text.Parent = label
+			end
+			line("Name", skin.name, UDim2.fromScale(0.04, 0.02), UDim2.fromScale(0.92, 0.52), Color3.new(1, 1, 1))
+			line(
+				"Price",
+				tostring(skin.robux),
+				UDim2.fromScale(0.45, 0.55),
+				UDim2.fromScale(0.25, 0.39),
+				Color3.fromHex("FFD21F")
+			)
+			local icon = Instance.new("ImageLabel")
+			icon.Name = "Robux"
+			icon.BackgroundTransparency = 1
+			icon.Image = MatchTools.RobuxIcon
+			icon.Position, icon.Size = UDim2.fromScale(0.37, 0.55), UDim2.fromScale(0.12, 0.39)
+			icon.ScaleType = Enum.ScaleType.Fit
+			icon.Parent = label
+		else
+			label.RichText = true
+			label.Text = string.format('%s\n<font color="#FFD21F">$%d</font>', skin.name, skin.price)
+		end
 
 		local host = mailPart(model, "ChairPromptAnchor", Vector3.one, pedestal * CFrame.new(0, 1.65, -1.8), skin.color)
 		host.Transparency = 1
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "ShowcaseChairPrompt"
-		prompt.ActionText = string.format("Buy for $%d", skin.price)
+		prompt.ActionText = "Buy for " .. Catalog.SkinPriceText(skin)
 		prompt.ObjectText = skin.name
 		prompt.MaxActivationDistance = 8
 		prompt.RequiresLineOfSight = false
@@ -688,8 +750,6 @@ function LobbyWorld.Start()
 	local art = lobby and lobby:FindFirstChild("Lobby Art")
 	local gallery = art and art:FindFirstChild("Showroom")
 	local showroomAnchor = gallery and (gallery:FindFirstChild("ShowroomAnchor") or gallery:FindFirstChild("Counter"))
-	local kiosks = art and art:FindFirstChild("Rankings")
-	local rankingPrompt = kiosks and kiosks:FindFirstChild("PromptAnchor")
 	local stations = art and art:FindFirstChild("Concourse Stations")
 	-- Designers place stands that have no Studio model (e.g. Feedback) with an
 	-- invisible part named after the page in Lobby Art/Stand Anchors. PANELS is the fallback.
@@ -703,10 +763,6 @@ function LobbyWorld.Start()
 		if page == "Skins" and showroomAnchor and showroomAnchor:IsA("BasePart") then
 			pos = showroomAnchor.Position + Vector3.new(0, 0.45, 0)
 			rotation = showroomAnchor.CFrame.Rotation
-		elseif page == "Ranks" and kiosks then
-			pos = if rankingPrompt and rankingPrompt:IsA("BasePart")
-				then rankingPrompt.Position
-				else Vector3.new(-9, 1.5, -33)
 		elseif stationAnchor and stationAnchor:IsA("BasePart") then
 			pos = stationAnchor.Position
 		else
@@ -724,10 +780,7 @@ function LobbyWorld.Start()
 			buildVoteStation(folder, marker, { folder })
 			continue
 		end
-		local part, label = makeSign(folder, page, pos, 160, 42, title)
 		if page == "Skins" then
-			part.Transparency = 1
-			part.CanQuery = false
 			if gallery then
 				for _, item in gallery:GetChildren() do
 					if item:IsA("Model") then
@@ -736,18 +789,12 @@ function LobbyWorld.Start()
 				end
 			end
 			buildChairShowcase(folder, CFrame.new(pos) * rotation)
-			local board = label.Parent :: BillboardGui
-			board.StudsOffset = Vector3.new(0, 8, 0)
-			board.Size = UDim2.fromOffset(240, 62)
-			continue -- The showroom sign is static. Each chair supplies its own prompt.
+			continue -- Each chair supplies its own prompt.
 		end
+		local part, label = makeSign(folder, page, pos, 160, 42, title)
 		if stationAnchor then
 			part.Transparency = 1
 			label.Visible = false
-		end
-		if rankingPrompt and page == "Ranks" then
-			part.Transparency = 1
-			part.CanQuery = false
 		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = if page == "Feedback" then "Write feedback" else "Open"

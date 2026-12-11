@@ -2,8 +2,8 @@
 -- The Index popup: the player's card collection (opened by the right-rail Index tile).
 --
 -- Layout follows the reference (index_vid.mp4): a blue INDEX header with the collected
--- total, a detail panel on the left (tier frame, portrait, name, set reward and progress)
--- and tier tabs over a 5-column portrait grid on the right. Cards are collected by
+-- total, a detail panel on the left (rarity frame, portrait, name, set reward and progress)
+-- and rarity tabs over a 5-column portrait grid on the right. Cards are collected by
 -- winning them in auctions; the server owns the counts and pays each completed set once.
 -- The Index never shows stats.
 --
@@ -13,7 +13,7 @@
 --   X / tabs   hover grows ~8 % and tilts ~-4° in ~0.1 s (tabs don't tilt); squash 0.92.
 --   tiles      hover only adds a yellow outline; click selects and pops the detail panel
 --              (0.95 → 1, ~0.12 s).
---   frames     the A and S frames ping-pong six rendered frames at ~12 fps.
+--   frames     use the same animated rarity frames as the auction.
 --   hint       the line under the bar cycles every ~2.5 s.
 -- Reduced effects (ReduceArenaEffects) turns the frames and all hover/pop motion off.
 local Players = game:GetService("Players")
@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
+local Rarity = require(ReplicatedStorage.Shared.Rarity)
 local CardView = require(script.Parent.CardView)
 local IndexArt = require(script.Parent.IndexArt)
 local PopupKit = require(script.Parent.PopupKit)
@@ -43,7 +44,6 @@ local C = Style.Colors
 local WHITE = Color3.new(1, 1, 1)
 local GOLD = Color3.fromRGB(255, 214, 60)
 local LIME = Color3.fromRGB(140, 255, 120)
-local MUTED = Color3.fromRGB(178, 188, 210)
 local LOCKED_TINT = Color3.fromRGB(112, 112, 112)
 local BODY_BLUE = Color3.fromRGB(34, 40, 54)
 local PANEL_BLUE = Color3.fromRGB(42, 50, 68)
@@ -62,21 +62,10 @@ local TAB_H = 74 -- 44 px tall at the smallest phone scale
 local TAB_GAP = 8
 local GRID_GAP = 8
 local GRID_PAD = 18 -- scroll bar + right padding
-local NAME_H = 34
-local CARD_ASPECT = 0.714 -- width / height of a playing card
 local DETAIL_ART = 224 -- width of the detail text column
--- The frame cell is square but the frame itself is portrait-shaped; its opening is
--- centred. Zoom the cell slightly so the frame fills the panel (its glow can bleed
--- into the 14 px column gap). Text sits over the bottom of the card, as in the reference.
-local FRAME_BOX = 336
-local ART_W = FRAME_BOX * 0.345
-local ART_H = FRAME_BOX * 0.49
-local ART_X = (FRAME_BOX - ART_W) / 2
-local ART_Y = (FRAME_BOX - ART_H) / 2
 local DETAIL_CONTENT_H = 420
 local HOVER = { scale = 1.08, tilt = -4, seconds = 0.1 }
 local TAB_HOVER = { scale = 1.08, tilt = 0, seconds = 0.1 }
-local FLIP_SECONDS = 1 / 12
 local HINT_SECONDS = 2.5
 
 type CardItem = PublicCards.Card
@@ -113,14 +102,8 @@ export type View = {
 local IndexView = {}
 
 local TABS: { TabDef } = { { id = "ALL", name = "ALL", color = WHITE } }
-for _, tier in Catalog.CardTiers do
-	table.insert(TABS, { id = tier.id, name = tier.name, color = CardView.GetTierColor(tier.id) })
-end
-
--- Highest tier first for the ALL tab (S → C).
-local TIER_RANK: { [string]: number } = {}
-for i, tier in Catalog.CardTiers do
-	TIER_RANK[tier.id] = #Catalog.CardTiers - i + 1
+for _, rarity in Catalog.CardRarities do
+	table.insert(TABS, { id = rarity.id, name = rarity.name, color = CardView.GetRarityColor(rarity.id) })
 end
 
 local function withCommas(n: number): string
@@ -139,11 +122,9 @@ end
 -- Uncollected portraits are darkened and desaturated; collected ones get their colour back.
 local function tintPortrait(art: Frame, locked: boolean)
 	for _, child in art:GetDescendants() do
-		if child:IsA("ImageLabel") then
+		if child:IsA("ImageLabel") and child.Name == "Character" then
 			child.ImageColor3 = if locked then LOCKED_TINT else WHITE
 			child.ImageTransparency = if locked then 0.32 else 0
-		elseif child:IsA("TextLabel") then
-			child.TextTransparency = if locked then 0.6 else 0.25
 		end
 	end
 end
@@ -226,43 +207,9 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 	local popScale = Instance.new("UIScale")
 	popScale.Parent = content
 
-	-- The portrait covers the backing in the centre of the frame sprite.
-	local square = frame(content, "PortraitFrame", UDim2.new(0.5, 0, 0, -31), UDim2.fromOffset(FRAME_BOX, FRAME_BOX))
-	square.AnchorPoint = Vector2.new(0.5, 0)
-	square.BackgroundTransparency = 1
-	local detailPortrait = frame(square, "Portrait", UDim2.fromOffset(ART_X, ART_Y), UDim2.fromOffset(ART_W, ART_H))
-	detailPortrait.BackgroundColor3 = Color3.fromRGB(20, 18, 28)
-	detailPortrait.ClipsDescendants = true
-	detailPortrait.ZIndex = 2
-	corner(detailPortrait, 2)
-	-- Darken the bottom of the card so the overlaid name stays readable.
-	local fade = frame(detailPortrait, "Fade", UDim2.fromScale(0, 0.38), UDim2.fromScale(1, 0.62))
-	fade.BackgroundColor3 = Color3.fromRGB(8, 8, 12)
-	fade.ZIndex = 3
-	local fadeGradient = Instance.new("UIGradient")
-	fadeGradient.Rotation = 90
-	fadeGradient.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(1, 0.12),
-	})
-	fadeGradient.Parent = fade
-	local frameImage = IndexArt.Image(square, "frame_c")
-	frameImage.Size = UDim2.fromScale(1, 1)
-
-	-- The card name sits over the bottom of the portrait, series and tier under it.
-	local detailName = text(square, "Name", 20, WHITE, 2)
-	detailName.Position = UDim2.new(0.5, -DETAIL_ART / 2, 0, ART_Y + ART_H - 38)
-	detailName.Size = UDim2.fromOffset(DETAIL_ART, 36)
-	detailName.TextWrapped = true
-	detailName.ZIndex = 4
-	local detailSeries = text(square, "Series", 12, MUTED, 1)
-	detailSeries.Position = UDim2.new(0.5, -DETAIL_ART / 2, 0, ART_Y + ART_H + 4)
-	detailSeries.Size = UDim2.fromOffset(DETAIL_ART, 15)
-	detailSeries.ZIndex = 4
-	local detailTier = text(square, "Tier", 12, WHITE, 1)
-	detailTier.Position = UDim2.new(0.5, -DETAIL_ART / 2, 0, ART_Y + ART_H + 19)
-	detailTier.Size = UDim2.fromOffset(DETAIL_ART, 15)
-	detailTier.ZIndex = 4
+	local detailPortrait = frame(content, "Portrait", UDim2.new(0.5, 0, 0, 17), UDim2.fromOffset(214, 214))
+	detailPortrait.AnchorPoint = Vector2.new(0.5, 0)
+	detailPortrait.BackgroundTransparency = 1
 
 	local rewardTitle = text(content, "RewardTitle", 14, WHITE, 1)
 	rewardTitle.Position = UDim2.fromOffset(0, 266)
@@ -361,9 +308,6 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 	local currentTab = "ALL"
 	local hoveredId: string? = nil
 	local hintIndex = 1
-	local frameTier = ""
-	local frameCells = { "frame_c" }
-	local frameIndex = 1
 	local currentColumns = 0
 	local openVersion = 0
 	local popMotion: Tween? = nil
@@ -380,11 +324,11 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 			return false
 		end
 		cards = table.clone(data.cards)
-		-- ALL: highest tier first, then series and name. Tier tabs keep series + name.
+		-- ALL: highest rarity first, then series and name. Rarity tabs keep series + name.
 		table.sort(cards, function(a, b)
-			local rankA, rankB = TIER_RANK[a.tier] or 99, TIER_RANK[b.tier] or 99
+			local rankA, rankB = Rarity.Rank(a.rarity), Rarity.Rank(b.rarity)
 			if rankA ~= rankB then
-				return rankA < rankB
+				return rankA > rankB
 			end
 			if a.series ~= b.series then
 				return a.series < b.series
@@ -396,14 +340,14 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		end)
 		table.clear(tabCards)
 		tabCards.ALL = table.clone(cards)
-		for _, tier in Catalog.CardTiers do
+		for _, rarity in Catalog.CardRarities do
 			local list = {}
 			for _, item in cards do
-				if item.tier == tier.id then
+				if item.rarity == rarity.id then
 					table.insert(list, item)
 				end
 			end
-			tabCards[tier.id] = list
+			tabCards[rarity.id] = list
 		end
 		return true
 	end
@@ -420,6 +364,11 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		return countsFrom(lastState)[item.id] or 0
 	end
 
+	local function rewardClaimed(id: string): boolean
+		local profile = lastState.profile
+		return profile ~= nil and type(profile.cardRewards) == "table" and profile.cardRewards[id] == true
+	end
+
 	local selectCard: (CardItem, boolean) -> ()
 
 	local function makeTile(item: CardItem): Tile
@@ -427,9 +376,9 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		holder.BackgroundTransparency = 1
 		holder.Visible = false
 
-		-- Soft tier-coloured glow behind a complete card.
+		-- Soft rarity-coloured glow behind a complete card.
 		local glow = frame(holder, "Glow", UDim2.fromOffset(-4, -4), UDim2.new(1, 8, 1, 8))
-		glow.BackgroundColor3 = item.tierColor
+		glow.BackgroundColor3 = item.rarityColor
 		glow.BackgroundTransparency = 0.68
 		glow.Visible = false
 		corner(glow, 9)
@@ -445,7 +394,7 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		button.ZIndex = 1
 		corner(button, 6)
 		button.Parent = holder
-		local outline = stroke(button, 3, item.tierColor)
+		local outline = stroke(button, 3, item.rarityColor)
 
 		local portrait = CardView.CreatePortrait({
 			id = item.id,
@@ -453,7 +402,7 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 			anime = item.series,
 			image = item.image,
 			imageRect = item.imageRect,
-			tier = item.tier,
+			rarity = item.rarity,
 		})
 		portrait.Size = UDim2.fromScale(1, 1)
 		portrait.ZIndex = 1
@@ -463,7 +412,7 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		local lock = IndexArt.Image(button, "lock")
 		lock.AnchorPoint = Vector2.new(0.5, 0.5)
 		lock.Position = UDim2.fromScale(0.5, 0.46)
-		lock.Size = UDim2.fromOffset(96, 96)
+		lock.Size = UDim2.fromScale(0.55, 0.55)
 		lock.Visible = false
 		lock.ZIndex = 4
 
@@ -501,20 +450,9 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		badgeLabel.Size = UDim2.fromScale(1, 1)
 		badgeLabel.ZIndex = 5
 
-		local strip = frame(button, "NameStrip", UDim2.new(0, 0, 1, -NAME_H), UDim2.new(1, 0, 0, NAME_H))
-		strip.BackgroundColor3 = Color3.fromRGB(10, 12, 20)
-		strip.BackgroundTransparency = 0.25
-		strip.ZIndex = 3
-		local name = text(strip, "Name", 16, WHITE, 2)
-		name.Position = UDim2.fromOffset(3, 0)
-		name.Size = UDim2.new(1, -6, 1, 0)
-		name.TextWrapped = true
-		name.Text = item.name
-		name.ZIndex = 4
-
 		local check = IndexArt.Image(button, "check")
 		check.AnchorPoint = Vector2.new(1, 1)
-		check.Position = UDim2.new(1, -5, 1, -(NAME_H + 4))
+		check.Position = UDim2.new(1, -5, 1, -5)
 		check.Size = UDim2.fromOffset(26, 26)
 		check.Visible = false
 		check.ZIndex = 5
@@ -532,7 +470,7 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 			if hoveredId == item.id then
 				hoveredId = nil
 			end
-			outline.Color = if selectedId == item.id then C.yellow else item.tierColor
+			outline.Color = if selectedId == item.id then C.yellow else item.rarityColor
 		end)
 		button.Activated:Connect(function()
 			selectCard(item, true)
@@ -571,12 +509,12 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 			return
 		end
 		local n = countOf(item)
-		if tile.count == n and tile.locked ~= nil then
+		local target = Catalog.CardRarity(item.rarity).target
+		local complete = n >= target or rewardClaimed(item.id)
+		if tile.count == n and tile.locked ~= nil and tile.check.Visible == complete then
 			return
 		end
-		local target = Catalog.CardTier(item.tier).target
 		local locked = n == 0
-		local complete = n >= target
 		if tile.locked ~= locked then
 			tintPortrait(tile.portrait, locked)
 			tile.locked = locked
@@ -589,22 +527,15 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		tile.lock.Visible = locked
 	end
 
-	local function setFrameTier(tier: string)
-		local frames = IndexArt.TierFrames(tier)
-		frameCells = frames
-		frameIndex = 1
-		IndexArt.SetCell(frameImage, frames[1])
-	end
-
 	local function updateHint()
 		local item = selected
 		if not item then
 			return
 		end
 		local n = countOf(item)
-		local target = Catalog.CardTier(item.tier).target
+		local target = Catalog.CardRarity(item.rarity).target
 		local lines = {}
-		if n >= target then
+		if n >= target or rewardClaimed(item.id) then
 			lines = { "SET COMPLETE!" }
 		else
 			table.insert(lines, "FOUND IN " .. string.upper(item.series) .. " UNIVERSE!")
@@ -622,10 +553,13 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 			return
 		end
 		local n = countOf(item)
-		local target = Catalog.CardTier(item.tier).target
-		local complete = n >= target
-		local fraction = if target > 0 then math.clamp(n / target, 0, 1) else 0
+		local rarity = Catalog.CardRarity(item.rarity)
+		local target = rarity.target
+		local paid = rewardClaimed(item.id)
+		local complete = n >= target or paid
+		local fraction = if complete then 1 else math.clamp(n / target, 0, 1)
 		barFill.Size = UDim2.fromScale(fraction, 1)
+		detailReward.Text = if paid then "CLAIMED" else "$" .. withCommas(rarity.cash)
 		barText.Text = if complete then "COMPLETE!" else string.format("%d/%d COLLECTED", n, target)
 		barText.TextColor3 = if complete then C.green else WHITE
 	end
@@ -635,11 +569,6 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		if not item then
 			return
 		end
-		local tier = Catalog.CardTier(item.tier)
-		detailName.Text = item.name
-		detailSeries.Text = string.upper(item.series)
-		detailTier.Text = string.upper(tier.name)
-		detailTier.TextColor3 = item.tierColor
 		if detailArt then
 			detailArt:Destroy()
 		end
@@ -649,16 +578,11 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 			anime = item.series,
 			image = item.image,
 			imageRect = item.imageRect,
-			tier = item.tier,
+			rarity = item.rarity,
 		})
 		detailArt = portrait
 		portrait.Size = UDim2.fromScale(1, 1)
 		portrait.Parent = detailPortrait
-		if frameTier ~= item.tier then
-			frameTier = item.tier
-			setFrameTier(item.tier)
-		end
-		detailReward.Text = "$" .. withCommas(tier.cash)
 		updateProgress()
 		updateHint()
 		if detailMotion then
@@ -678,7 +602,7 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		for _, tile in tiles do
 			tile.outline.Color = if tile.item.id == item.id or tile.item.id == hoveredId
 				then C.yellow
-				else tile.item.tierColor
+				else tile.item.rarityColor
 		end
 		hintIndex = 1
 		updateDetail(animate)
@@ -736,18 +660,25 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 	end
 
 	local function applyState(state: { [string]: any }, celebrate: boolean)
-		local hadProfile = lastState.profile ~= nil
+		local previousProfile = lastState.profile
 		lastState = state
 		if not open then
 			return
 		end
 		local counts = countsFrom(state)
 		local popped = {}
-		if celebrate and hadProfile and not reduced() then
+		if celebrate and previousProfile and not reduced() then
 			for _, item in cards do
 				local count, old = counts[item.id] or 0, lastCounts[item.id] or 0
-				local target = Catalog.CardTier(item.tier).target
-				if (old == 0 and count > 0) or (old < target and count >= target) then
+				local target = Catalog.CardRarity(item.rarity).target
+				if
+					(old == 0 and count > 0)
+					or (
+						old < target
+						and count >= target
+						and not (previousProfile.cardRewards and previousProfile.cardRewards[item.id])
+					)
+				then
 					table.insert(popped, item)
 				end
 			end
@@ -757,7 +688,7 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		for _, item in popped do
 			local tile = tiles[item.id]
 			if tile then
-				popTile(tile, (counts[item.id] or 0) >= Catalog.CardTier(item.tier).target)
+				popTile(tile, (counts[item.id] or 0) >= Catalog.CardRarity(item.rarity).target)
 			end
 		end
 		refreshCounts()
@@ -786,7 +717,13 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 			tab.button.SetColors(if on then TAB_ON else TAB_OFF)
 			tab.button.label.TextColor3 = if on then C.navy else tab.def.color
 			tab.count.TextColor3 = if on then C.navy else Color3.fromRGB(214, 220, 236)
-			tab.count.TextTransparency = if on then 0.15 else 0.25
+			tab.count.TextTransparency = if on then 0 else 0.25
+			for _, label in { tab.button.label, tab.count } do
+				local outline = label:FindFirstChildOfClass("UIStroke")
+				if outline then
+					outline.Enabled = not on
+				end
+			end
 		end
 		scroll.CanvasPosition = Vector2.zero
 		local first = list[1]
@@ -833,7 +770,7 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 			local area = RIGHT_W - GRID_PAD
 			local cell = math.floor((area - (columns - 1) * GRID_GAP) / columns)
 			gridLayout.FillDirectionMaxCells = columns
-			gridLayout.CellSize = UDim2.fromOffset(cell, math.floor(cell / CARD_ASPECT))
+			gridLayout.CellSize = UDim2.fromOffset(cell, cell)
 		end
 	end
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitToScreen)
@@ -860,8 +797,6 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		for _, tile in tiles do
 			stopTileMotion(tile)
 		end
-		frameIndex = 1
-		IndexArt.SetCell(frameImage, frameCells[1])
 		fitToScreen()
 	end
 
@@ -949,21 +884,6 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 	function view.IsOpen()
 		return open
 	end
-
-	-- Flipbooks: run only on the detail panel, only while the popup is up.
-	task.spawn(function()
-		while true do
-			if not open or #frameCells < 2 or reduced() then
-				task.wait(0.25)
-				continue
-			end
-			task.wait(FLIP_SECONDS)
-			if open and not reduced() then
-				frameIndex = frameIndex % #frameCells + 1
-				IndexArt.SetCell(frameImage, frameCells[frameIndex])
-			end
-		end
-	end)
 
 	Players.LocalPlayer:GetAttributeChangedSignal("ReduceArenaEffects"):Connect(function()
 		if open and reduced() then

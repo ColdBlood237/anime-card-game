@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Art = require(script.Parent.Parent.UI.Art)
 local Style = require(script.Parent.Parent.UI.Style)
 
@@ -311,7 +312,10 @@ function VoteStation.Start()
 				tween(pop, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 			end
 		end
-		if vote ~= 0 then
+		if not Config.ChallengerVotingEnabled then
+			footer.Text = "COMING SOON"
+			footer.TextColor3 = C.yellow
+		elseif vote ~= 0 then
 			footer.Text = "✓ YOUR VOTE: " .. string.upper(Catalog.VoteOptions[vote])
 			footer.TextColor3 = C.green
 		else
@@ -340,6 +344,10 @@ function VoteStation.Start()
 	end
 	me:GetAttributeChangedSignal("ReduceArenaEffects"):Connect(applyEffects)
 	applyEffects()
+
+	if not Config.ChallengerVotingEnabled then
+		return
+	end
 
 	-- Like & Vote dialog (first pick of the session) ---------------------------------------
 	local dialogGui = Instance.new("ScreenGui")

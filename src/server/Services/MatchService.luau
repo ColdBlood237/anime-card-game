@@ -4,7 +4,7 @@
 --   0. Universe vote: players vote, the server picks the universe.
 --   1. Auction: the universe's cards are shuffled and auctioned one at a time until every
 --      player has Config.CardsPerPlayer cards (Match/Auction.luau). Players see each
---      card's tier, not its stats.
+--      card's rarity, not its stats.
 --   2. Placement: each player puts their cards into the five categories, one per
 --      category (Match/Placement.luau). Unplaced cards go into empty ones at random.
 --   3. Battle: the assigned stats resolve five animated clashes.
@@ -22,6 +22,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local TableSpectate = require(ReplicatedStorage.Shared.TableSpectate)
 local Data = script.Parent.Parent.Data
 local Cards = require(Data.Cards)
 local Universes = require(Data.Universes)
@@ -29,9 +30,9 @@ local Auction = require(script.Parent.Parent.Match.Auction)
 local Placement = require(script.Parent.Parent.Match.Placement)
 local Battle = require(script.Parent.Parent.Match.Battle)
 local Contestant = require(script.Parent.Parent.Match.Contestant)
+local PracticeBot = require(script.Parent.Parent.Match.PracticeBot)
 local Progression = require(script.Parent.ProgressionService)
 local Checkout = require(script.Parent.CheckoutService)
-local Tools = require(ReplicatedStorage.Shared.MatchTools)
 type Entry = Contestant.Contestant
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -41,21 +42,22 @@ local PassCard = Remotes:WaitForChild("PassCard") :: RemoteEvent
 local PlaceCard = Remotes:WaitForChild("PlaceCard") :: RemoteEvent
 local RequestRematch = Remotes:WaitForChild("RequestRematch") :: RemoteEvent
 local LeaveTable = Remotes:WaitForChild("LeaveTable") :: RemoteEvent
-local MatchAction = Remotes:WaitForChild("MatchAction") :: RemoteEvent
-local MatchEffect = Remotes:WaitForChild("MatchEffect") :: RemoteEvent
+local PaidBuildRequest = Remotes:WaitForChild("PaidBuildRequest") :: RemoteEvent
 local MatchUpdated = Remotes:WaitForChild("MatchUpdated") :: RemoteEvent
+local PaidAuctionRequest = Remotes:WaitForChild("PaidAuctionRequest") :: RemoteEvent
+local PaidMatchResult = Remotes:WaitForChild("PaidMatchResult") :: RemoteEvent
 
 type Match = {
 	tableModel: Model,
 	players: { Player },
 	contestants: { Entry },
 	mode: string,
-	effectsUsed: { [Player]: { [string]: boolean } },
 	phase: string,
 	votes: { [Player]: string }, -- universe id per player
 	endsAt: number, -- workspace:GetServerTimeNow() when the vote ends
 	auction: Auction.Auction?,
 	placement: Placement.Placement?,
+	botSeat: Seat?,
 	rematchVotes: { [Player]: boolean },
 	resultEndsAt: number, -- workspace:GetServerTimeNow() when the result screen closes
 	opponentLeft: boolean, -- someone left during the result: no rematch possible
@@ -70,28 +72,18 @@ local matchByPlayer: { [Player]: Match } = {}
 local lastRequest: { [Player]: number } = {}
 local rng = Random.new()
 
-local function setSpectatorCards(tableModel: Model, sides: { any })
-	local public = {}
-	for _, side in sides do
-		local cards = {}
-		for _, card in side.cards or side.slots do
-			table.insert(cards, card)
-		end
-		table.insert(public, { name = side.name, cards = cards })
-	end
-	tableModel:SetAttribute("SpectatorCards", HttpService:JSONEncode(public))
+local function setSpectate(match: Match, phase: string, board: TableSpectate.Board?)
+	local public = board or { phase = phase, mode = TableSpectate.Mode(match.mode) }
+	local raw = HttpService:JSONEncode(public)
+	match.tableModel:SetAttribute("Spectate", if #raw <= TableSpectate.MaxBytes then raw else nil)
 end
 
 local function sendToMatch(match: Match, state: { [string]: any })
-	if state.phase == "Auction" then
-		match.tableModel:SetAttribute(
-			"PublicMatch",
-			string.format("%s  ·  Lot %d  ·  $%dM", match.mode, state.cardIndex, state.highestBid)
-		)
-	elseif state.phase == "AuctionSold" then
-		setSpectatorCards(match.tableModel, state.players)
-	elseif state.phase == "UniverseVote" then
+	if state.phase == "UniverseVote" then
+		setSpectate(match, "UniverseVote")
 		match.tableModel:SetAttribute("PublicMatch", match.mode .. " · Universe voting")
+	elseif state.phase == "UniverseResult" then
+		setSpectate(match, "UniverseResult")
 	end
 	for _, player in match.players do
 		if player.Parent then -- skip players who already left the game
@@ -137,7 +129,7 @@ end
 local function finish(match: Match)
 	match.ended = true
 	match.tableModel:SetAttribute("PublicMatch", nil)
-	match.tableModel:SetAttribute("SpectatorCards", nil)
+	match.tableModel:SetAttribute("Spectate", nil)
 	if match.auction then
 		match.auction.stopped = true
 	end
@@ -146,6 +138,10 @@ local function finish(match: Match)
 	end
 	if matchesByTable[match.tableModel] == match then
 		matchesByTable[match.tableModel] = nil
+	end
+	if match.botSeat then
+		PracticeBot.Release(match.botSeat)
+		match.botSeat = nil
 	end
 	for _, player in match.players do
 		if matchByPlayer[player] == match then
@@ -282,8 +278,8 @@ local function pickUniverse(match: Match): (string, boolean)
 end
 
 -- Everything after the vote: show the result, then run the auction.
-local function runMatch(match: Match, universe: Universes.Universe?)
-	task.wait(Config.MatchMessageSeconds)
+local function runMatch(match: Match, universe: Universes.Universe?, auctionStartsAt: number)
+	task.wait(math.max(0, auctionStartsAt - workspace:GetServerTimeNow()))
 	if match.ended then
 		return
 	end
@@ -295,10 +291,79 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 		return
 	end
 	local deck = Cards.DrawRandom(pool, if #match.contestants > 2 then math.min(#pool, 26) else #pool, rng)
-	local auction = Auction.new(match.contestants, deck, function(state)
+	local auctionSpectateOpen = true
+	local lastPublish = -math.huge
+	local publishQueued = false
+	local pendingBoard: TableSpectate.Auction? = nil
+	local pendingLine: string? = nil
+	local spectatorMode = TableSpectate.Mode(match.mode)
+	local function publishAuction()
+		publishQueued = false
+		if not auctionSpectateOpen or match.ended or not pendingLine then
+			return
+		end
+		lastPublish = os.clock()
+		setSpectate(match, "Auction", pendingBoard)
+		match.tableModel:SetAttribute("PublicMatch", pendingLine)
+		pendingBoard, pendingLine = nil, nil
+	end
+
+	local function sendAuctionState(state: { [string]: any })
+		state.universeId = if universe then universe.id else Universes.MultiverseId
+		state.universeName = if universe then universe.name else "Multiverse"
+		if state.phase == "Auction" or state.phase == "AuctionSold" then
+			local sold = state.phase == "AuctionSold"
+			local at = workspace:GetServerTimeNow()
+			local bid = if sold then state.price else state.highestBid
+			local seats = {}
+			for index, seat in state.players do
+				seats[index] = { userId = seat.userId, name = seat.name, budget = seat.budget, won = seat.cardCount }
+			end
+			if match.botSeat then
+				if sold and state.winnerUserId == 0 then
+					PracticeBot.SetFace(match.botSeat, "happy")
+				elseif not sold then
+					PracticeBot.SetFace(match.botSeat, "focused")
+				end
+			end
+			pendingBoard = TableSpectate.Auction(spectatorMode, {
+				lot = state.cardIndex,
+				lots = state.cardCount,
+				card = state.card,
+				bid = bid,
+				leader = if sold
+					then nil
+					else if state.highestBidderUserId == 0 then "BOT" else state.highestBidderName,
+				endsAt = if sold then at + Config.AuctionSoldSeconds else state.endsAt,
+				seats = seats,
+				sale = if sold then { at = at, buyerId = state.winnerUserId, automatic = state.automatic } else nil,
+			})
+			pendingLine = string.format("%s  ·  Lot %d  ·  $%dM", match.mode, state.cardIndex, bid)
+			if not publishQueued then
+				local remaining = Config.SpectatorAuctionPublishInterval - (os.clock() - lastPublish)
+				if remaining <= 0 then
+					publishAuction()
+				else
+					publishQueued = true
+					task.delay(remaining, publishAuction)
+				end
+			end
+		elseif state.phase == "AuctionDone" then
+			PracticeBot.SetFace(match.botSeat, "focused")
+			auctionSpectateOpen = false
+			pendingBoard, pendingLine = nil, nil
+			local sides = {}
+			for index, seat in state.players do
+				sides[index] = { userId = seat.userId, name = seat.name, slots = {} }
+			end
+			match.tableModel:SetAttribute("PublicMatch", match.mode .. " · Building fighters")
+			setSpectate(match, "Build", TableSpectate.Build(spectatorMode, 1, false, sides))
+		end
 		sendToMatch(match, state)
-	end)
+	end
+	local auction = Auction.new(match.contestants, deck, sendAuctionState)
 	match.phase = "Auction"
+	PracticeBot.SetFace(match.botSeat, "focused")
 	match.auction = auction
 	print(`[MatchService] {match.tableModel.Name}: auction started, deck of {#deck} cards`)
 
@@ -311,17 +376,28 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 	for _, entry in summary do
 		print(`[MatchService] {match.tableModel.Name}: {entry.name} has {#entry.cards} cards, ${entry.budget}M left`)
 	end
-	sendToMatch(match, { phase = "AuctionDone", players = summary })
+	sendAuctionState({
+		phase = "AuctionDone",
+		players = summary,
+		mode = match.mode,
+		buildStartsAt = workspace:GetServerTimeNow() + Config.AuctionSummarySeconds,
+	})
 
 	task.wait(Config.AuctionSummarySeconds)
 	if match.ended then
 		return
 	end
-	local placement = Placement.new(match.contestants, auction.won, rng, function(player, state)
-		if state.phase ~= "Placement" then
-			setSpectatorCards(match.tableModel, state.sides)
-		end
+	local rollPool = {}
+	for i, card in Cards.DrawRandom(pool, 24, Random.new()) do
+		rollPool[i] = Cards.ToPublic(card)
+	end
+	local publicBuild: TableSpectate.Build? = nil
+	local placement = Placement.new(match.contestants, auction.won, rng, match.mode, rollPool, function(player, state)
 		sendToPlayer(player, state)
+	end, function(state)
+		local mode = TableSpectate.Mode(match.mode)
+		publicBuild = TableSpectate.Build(mode, state.round, state.phase == "PlacementRolling", state.sides)
+		setSpectate(match, "Build", publicBuild)
 	end)
 	match.phase = "Placement"
 	match.tableModel:SetAttribute("PublicMatch", match.mode .. " · Building fighters")
@@ -337,8 +413,25 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 	end
 
 	match.phase = "Battle"
+	PracticeBot.SetFace(match.botSeat, "neutral")
 	match.tableModel:SetAttribute("PublicMatch", match.mode .. " · Showdown")
 	local presentation = {}
+	local fightAt = workspace:GetServerTimeNow() + Config.BattleIntroSeconds
+	local build = publicBuild
+	local firstClashAt = fightAt + Config.BattleOpeningSeconds
+	setSpectate(
+		match,
+		"Fight",
+		if build
+			then {
+				phase = "Fight",
+				mode = build.mode,
+				sides = build.sides,
+				fightAt = fightAt,
+				endsAt = firstClashAt + Config.CardsPerPlayer * Config.BattleClashSeconds,
+			}
+			else nil
+	)
 	for _, player in match.players do
 		local facing: { Entry }
 		if match.mode == "Party" then
@@ -370,9 +463,9 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 			fighters[side] = { userId = fighter.UserId, name = fighter.DisplayName, cards = cards }
 		end
 		presentation[player] = { clashes = clashes, result = result, mySide = mySide }
-		sendToPlayer(player, { phase = "BattleIntro", fighters = fighters })
+		sendToPlayer(player, { phase = "BattleIntro", fighters = fighters, fightAt = fightAt })
 	end
-	task.wait(Config.BattleIntroSeconds)
+	task.wait(math.max(0, firstClashAt - workspace:GetServerTimeNow()))
 	for index = 1, Config.CardsPerPlayer do
 		if match.ended then
 			return
@@ -388,7 +481,25 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 
 	match.phase = "Result"
 	match.tableModel:SetAttribute("PublicMatch", match.mode .. " · Results")
-	match.resultEndsAt = workspace:GetServerTimeNow() + Config.RematchSeconds
+	match.resultEndsAt = workspace:GetServerTimeNow() + Config.BattleEliminationSeconds + Config.RematchSeconds
+	local tableResult = presentation[match.players[1]].result
+	if match.botSeat and tableResult.winner then
+		PracticeBot.SetFace(match.botSeat, if tableResult.winner == 2 then "victory" else "sad")
+	end
+	setSpectate(
+		match,
+		"Result",
+		if build
+			then {
+				phase = "Result",
+				mode = build.mode,
+				sides = build.sides,
+				winner = if tableResult.winner then build.sides[tableResult.winner].name else nil,
+				winnerSide = tableResult.winner,
+				endsAt = match.resultEndsAt,
+			}
+			else nil
+	)
 	for player, view in presentation do
 		local won = if view.result.winner then view.result.winner == view.mySide else nil
 		local collected = {}
@@ -403,7 +514,7 @@ local function runMatch(match: Match, universe: Universes.Universe?)
 		Progression.RecordMatch(player, won, collected, match.mode, true, revealed)
 		sendToPlayer(player, { phase = "BattleResult", result = view.result, rematch = getRematchState(match) })
 	end
-	task.delay(Config.RematchSeconds, closeResult, match)
+	task.delay(math.max(0, match.resultEndsAt - workspace:GetServerTimeNow()), closeResult, match)
 end
 
 local function endVote(match: Match)
@@ -415,18 +526,20 @@ local function endVote(match: Match)
 	local universeId, wasTie = pickUniverse(match)
 	local universe = Universes.Get(universeId)
 	local universeName = if universe then universe.name else universeId
+	local auctionStartsAt = workspace:GetServerTimeNow() + Config.UniverseRevealSeconds
 	print(`[MatchService] {match.tableModel.Name}: universe is {universeName}{if wasTie then " (tie)" else ""}`)
 
 	sendToMatch(match, {
 		phase = "UniverseResult",
 		universeId = universeId,
 		universeName = universeName,
+		auctionStartsAt = auctionStartsAt,
 		wasTie = wasTie,
 		noVotes = next(match.votes) == nil,
 		players = getPlayerVotes(match),
 	})
 
-	task.spawn(runMatch, match, universe)
+	task.spawn(runMatch, match, universe, auctionStartsAt)
 end
 
 function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: string?)
@@ -453,7 +566,6 @@ function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: s
 		players = table.clone(players),
 		contestants = contestants,
 		mode = mode,
-		effectsUsed = {},
 		phase = "UniverseVote",
 		votes = {},
 		endsAt = workspace:GetServerTimeNow() + Config.UniverseVoteSeconds,
@@ -470,6 +582,16 @@ function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: s
 		matchByPlayer[player] = match
 		setJumpLocked(player, true)
 		player:SetAttribute("InCardMatch", true)
+	end
+	if mode == "Practice" then
+		local seat = PracticeBot.Reserve(tableModel)
+		if seat then
+			match.botSeat = seat
+			PracticeBot.SetFace(seat, "neutral")
+			task.spawn(PracticeBot.Spawn, seat, function()
+				return matchesByTable[tableModel] == match and not match.ended
+			end)
+		end
 	end
 
 	print(`[MatchService] {tableModel.Name}: match started, universe vote open`)
@@ -587,6 +709,106 @@ local function getAuction(player: Player): Auction.Auction?
 	return match.auction
 end
 
+local paidRequestedAt: { [Player]: number } = {}
+local function onPaidAuctionRequest(player: Player, request: unknown)
+	if type(request) ~= "table" then
+		return
+	end
+	local kind = request.kind
+	if kind ~= "swap" and kind ~= "steal" then
+		return
+	end
+	local function reject(message: string)
+		PaidMatchResult:FireClient(player, kind, "Rejected", message)
+	end
+	local now = os.clock()
+	if now - (paidRequestedAt[player] or -math.huge) < Config.PaidMatchRequestCooldown then
+		reject("Wait a moment before trying again.")
+		return
+	end
+	paidRequestedAt[player] = now
+	local give, get, rivalId = request.give, request.get, request.rival
+	if
+		(kind == "swap" and (type(give) ~= "string" or #give == 0 or #give > 100))
+		or type(get) ~= "string"
+		or #get == 0
+		or #get > 100
+		or type(rivalId) ~= "number"
+		or rivalId % 1 ~= 0
+		or rivalId == player.UserId
+	then
+		reject("That selection is unavailable.")
+		return
+	end
+	local auction = getAuction(player)
+	local opponent: Entry? = nil
+	if auction then
+		for _, contestant in auction.players do
+			if contestant.UserId == rivalId then
+				opponent = contestant
+				break
+			end
+		end
+	end
+	if not auction or not opponent then
+		reject("That opponent is no longer available.")
+		return
+	end
+	local rival = opponent
+	local lot = auction.index
+	local function valid(): boolean
+		local otherPlayer = Contestant.AsPlayer(rival)
+		return player.Parent == Players
+			and getAuction(player) == auction
+			and (not otherPlayer or (otherPlayer.Parent == Players and getAuction(otherPlayer) == auction))
+			and auction.index == lot
+			and (
+				if kind == "swap"
+					then Auction.CanSwap(auction, player, rival, give, get)
+					else Auction.CanSteal(auction, player, rival, get)
+			)
+	end
+	if not valid() then
+		reject(
+			if kind == "steal" and Auction.StealTooLate(auction)
+				then "Too late to steal this round."
+				else "That selection is no longer available."
+		)
+		return
+	end
+	Checkout.PromptPaidMatchAction(player, kind, valid, function()
+		local givenName, receivedName = give, get
+		if kind == "swap" then
+			for _, card in auction.won[player] do
+				if card.id == give then
+					givenName = card.name
+				end
+			end
+		end
+		for _, card in auction.won[rival] do
+			if card.id == get then
+				receivedName = card.name
+			end
+		end
+		local applied = if kind == "swap"
+			then Auction.SwapCards(auction, player, rival, give, get)
+			else Auction.Steal(auction, player, rival, get)
+		if not applied then
+			return false
+		end
+		local recipient = Contestant.AsPlayer(rival)
+		if recipient then
+			Checkout.Notify(
+				recipient,
+				if kind == "swap"
+					then string.format("%s swapped %s for %s!", player.DisplayName, givenName, receivedName)
+					else string.format("%s stole %s!", player.DisplayName, receivedName)
+			)
+		end
+		return true
+	end)
+end
+
 local function onPlaceBid(player: Player, increment: unknown)
 	if isTooSoon(player, Config.BidCooldown) then
 		return
@@ -666,74 +888,74 @@ function MatchService.IsActive(tableModel: Model): boolean
 	return matchesByTable[tableModel] ~= nil
 end
 
-local function onAction(player: Player, action: unknown, activeCardId: unknown)
-	if type(action) ~= "string" or isTooSoon(player, Config.ResultCooldown) then
+local function onBuildRequest(player: Player, kind: unknown, rivalId: unknown, useCredit: unknown)
+	if (kind ~= "revealAll" and kind ~= "shuffle") or type(useCredit) ~= "boolean" then
 		return
 	end
-	local match = matchByPlayer[player]
-	if not match or match.ended then
+	local now = os.clock()
+	if now - (paidRequestedAt[player] or -math.huge) < Config.PaidMatchRequestCooldown then
+		PaidMatchResult:FireClient(player, kind, "Rejected", "Wait a moment before trying again.")
 		return
 	end
-	local auction = getAuction(player)
-	if Tools.Paid[action] then
-		local placement = getPlacement(player)
-		local lot = auction and auction.cards[auction.index]
-		local hand = placement and placement.hands[player]
-		local current = if placement and hand then hand[placement.round] else nil
-		if type(activeCardId) ~= "string" then
-			return
+	paidRequestedAt[player] = now
+	local placement = getPlacement(player)
+	if not placement then
+		PaidMatchResult:FireClient(player, kind, "Rejected", "The build is no longer available.")
+		return
+	end
+	local rival = if kind == "shuffle" then Placement.GetRival(placement, player) else nil
+	if kind == "shuffle" and (not rival or rival.UserId ~= rivalId) then
+		PaidMatchResult:FireClient(player, kind, "Rejected", "The displayed rival has changed.")
+		return
+	end
+	local round = placement.round
+	local function valid(): boolean
+		local opponent = if rival then Contestant.AsPlayer(rival) else nil
+		return player.Parent == Players
+			and getPlacement(player) == placement
+			and (not opponent or getPlacement(opponent) == placement)
+			and (kind == "revealAll" or placement.round == round)
+			and Placement.CanUse(placement, player, kind, rival)
+	end
+	if not valid() then
+		PaidMatchResult:FireClient(player, kind, "Rejected", "This build action is unavailable.")
+		return
+	end
+	local function apply(): boolean
+		if not Placement.Use(placement, player, kind, rival) then
+			return false
 		end
-		if auction and lot and lot.id == activeCardId and (action == "Swipe" or action == "Trade") then
-			if not Auction.CanExchange(auction, player, action) then
-				Checkout.Notify(player, "Both sides need an acquired card to exchange.")
-				return
-			end
-			local index = auction.index
-			Checkout.Redeem(player, function()
-				return getAuction(player) == auction
-					and auction.index == index
-					and Auction.Exchange(auction, player, action)
-			end)
-		elseif placement and current and current.id == activeCardId and action ~= "Swipe" and action ~= "Trade" then
-			local round = placement.round
-			Checkout.Redeem(player, function()
-				return getPlacement(player) == placement
-					and placement.round == round
-					and placement.hands[player][round].id == activeCardId
-					and Placement.Use(placement, player, action)
-			end)
+		local victim = if rival then Contestant.AsPlayer(rival) else nil
+		if victim then
+			Checkout.Notify(victim, player.DisplayName .. " shuffled your build!")
 		end
-	elseif auction and auction.open and table.find({ "Mist", "Turn", "Splash" }, action) then
-		local used = match.effectsUsed[player] or {}
-		if not used[action] then
-			used[action] = true
-			match.effectsUsed[player] = used
-			for _, other in match.players do
-				if other ~= player then
-					MatchEffect:FireClient(other, action)
-				end
-			end
-		end
-	elseif action == "Odds" then
-		local placement = getPlacement(player)
-		if placement then
-			Placement.Use(placement, player, action)
-		end
+		return true
+	end
+	if useCredit then
+		Checkout.Redeem(player, function()
+			return valid() and apply()
+		end)
+		PaidMatchResult:FireClient(player, kind, "Finished")
+	else
+		Checkout.PromptPaidMatchAction(player, kind, valid, apply)
 	end
 end
 
 function MatchService.Init() end
 
 function MatchService.Start()
+	task.defer(PracticeBot.Preload)
 	CastUniverseVote.OnServerEvent:Connect(onCastVote)
 	PlaceBid.OnServerEvent:Connect(onPlaceBid)
-	MatchAction.OnServerEvent:Connect(onAction)
+	PaidBuildRequest.OnServerEvent:Connect(onBuildRequest)
+	PaidAuctionRequest.OnServerEvent:Connect(onPaidAuctionRequest)
 	PassCard.OnServerEvent:Connect(onPassCard)
 	PlaceCard.OnServerEvent:Connect(onPlaceCard)
 	RequestRematch.OnServerEvent:Connect(onRequestRematch)
 	LeaveTable.OnServerEvent:Connect(onLeaveTable)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastRequest[player] = nil
+		paidRequestedAt[player] = nil
 	end)
 end
 
