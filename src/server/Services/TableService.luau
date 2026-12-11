@@ -8,7 +8,6 @@
 -- into a seat, and leave by jumping.
 
 local CollectionService = game:GetService("CollectionService")
-local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
@@ -19,21 +18,11 @@ local LobbyCatalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local request = ReplicatedStorage.Remotes.TableAction :: RemoteEvent
 
 local TABLE_TAG = "GameTable"
--- Mostly world-sized (studs) so a near table's HUD is big and a far one small, like the
--- reference, plus a pixel part so far tables stay readable on small screens.
-local HUD_SIZE = UDim2.new(4.4, 70, 2.3, 36)
-local HUD_HEIGHT = 2.6 -- studs above the tabletop surface to the middle of the stack
-local LIVE_HEIGHT = 40
 -- Extra studs allowed on top of the prompt distance, for movement during network lag.
 local DISTANCE_TOLERANCE = 4
 
 local TableService = {}
 
-local chairAccents: { [Seat]: Model } = {}
--- The floating HUD over each table: an idle stack (mode, seats, win reward) while the
--- table waits for players, and the live match line while a match runs.
-type Board = { idle: Frame, mode: TextLabel, seats: TextLabel, reward: TextLabel, live: TextLabel }
-local boards: { [Model]: Board } = {}
 local waitingAt: { [Player]: Model } = {}
 local lastAction: { [Player]: number } = {}
 
@@ -79,26 +68,22 @@ end
 local function refresh(tableModel: Model)
 	local seated = TableService.GetSeatedPlayers(tableModel)
 	local mode = tableModel:GetAttribute("Mode") or "Duel"
-	local count = #getSeats(tableModel)
-	local board = boards[tableModel]
-	local event = tableModel:GetAttribute("PublicMatch") -- set by MatchService while a match runs
-	if board then
-		local inMatch = type(event) == "string"
-		board.idle.Visible = not inMatch
-		board.live.Visible = inMatch
-		board.live.Text = if inMatch then event :: string else ""
-		board.mode.Text = (mode :: string) .. " Mode"
-		board.seats.Text = string.format("%d/%d", #seated, count)
-		-- Practice pays nothing (ProgressionService.RecordMatch); the others pay the win cash.
-		board.reward.Visible = mode ~= "Practice"
-		board.reward.Text = "WIN +$" .. LobbyCatalog.Settings.winCash
+	local seats = getSeats(tableModel)
+	local count = #seats
+	local occupancy = #seated
+	for _, seat in seats do
+		if seat:GetAttribute("PracticeBotReserved") == true then
+			occupancy += 1
+		end
 	end
+	tableModel:SetAttribute("TableSeats", count)
+	tableModel:SetAttribute("TableOccupancy", occupancy)
 	for _, player in seated do
 		waitingAt[player] = tableModel
 		player:SetAttribute("WaitingTable", tableModel.Name)
 		player:SetAttribute("WaitingMode", mode)
 		player:SetAttribute("TableSeats", count)
-		player:SetAttribute("TableOccupancy", #seated)
+		player:SetAttribute("TableOccupancy", occupancy)
 	end
 end
 
@@ -125,20 +110,35 @@ local function onTableChanged(tableModel: Model)
 	end
 end
 
-local function updateAccent(seat: Seat)
-	local existing = chairAccents[seat]
-	if existing then
-		existing:Destroy()
+local CHAIR_PART_NAMES = {
+	["Wood chair seat"] = true,
+	["Chair leg"] = true,
+	["Chair back rail"] = true,
+	["Back post"] = true,
+}
+
+-- Studio tables have individual wooden chair parts next to each invisible Seat.
+local function getChairParts(tableModel: Model, seats: { Seat }): { [Seat]: { [BasePart]: number } }
+	local parts: { [Seat]: { [BasePart]: number } } = {}
+	for _, seat in seats do
+		parts[seat] = { [seat] = seat.Transparency }
 	end
-	chairAccents[seat] = nil
-	local player = getSeatedPlayer(seat)
-	local id = player and player:GetAttribute("ChairSkin")
-	if type(id) == "string" and id ~= "classic" then
-		local accent = ChairModels.Create(id, seat.CFrame, true)
-		accent.Name = "EquippedChairSkin"
-		accent.Parent = seat
-		chairAccents[seat] = accent
+	for _, child in tableModel:GetChildren() do
+		if child:IsA("BasePart") and CHAIR_PART_NAMES[child.Name] then
+			local nearest: Seat? = nil
+			local distance = 3
+			for _, seat in seats do
+				local candidate = (seat.Position - child.Position).Magnitude
+				if candidate < distance then
+					nearest, distance = seat, candidate
+				end
+			end
+			if nearest then
+				parts[nearest][child] = child.Transparency
+			end
+		end
 	end
+	return parts
 end
 
 local function onAction(player: Player, action: unknown)
@@ -176,7 +176,11 @@ local function trySit(player: Player, seat: Seat)
 	end
 	lastPromptUse[player] = now
 
-	if seat.Occupant or (seat.Parent and seat.Parent:IsA("Model") and MatchService.IsActive(seat.Parent)) then
+	if
+		seat.Occupant
+		or seat:GetAttribute("PracticeBotReserved") == true
+		or (seat.Parent and seat.Parent:IsA("Model") and MatchService.IsActive(seat.Parent))
+	then
 		return
 	end
 
@@ -207,7 +211,7 @@ local function trySit(player: Player, seat: Seat)
 	seat:Sit(humanoid)
 end
 
-local function setupSeat(seat: Seat, tableModel: Model)
+local function setupSeat(seat: Seat, tableModel: Model, chairParts: { [BasePart]: number })
 	-- Only the prompt seats players; walking into the seat does nothing.
 	seat.CanTouch = false
 
@@ -217,80 +221,88 @@ local function setupSeat(seat: Seat, tableModel: Model)
 	prompt.MaxActivationDistance = Config.TablePromptDistance
 	prompt.RequiresLineOfSight = false
 	prompt.HoldDuration = 0
-	prompt.Enabled = seat.Occupant == nil
+	local function updatePrompt()
+		prompt.Enabled = seat.Occupant == nil and seat:GetAttribute("PracticeBotReserved") ~= true
+	end
+	updatePrompt()
 	prompt.Parent = seat
+	seat:GetAttributeChangedSignal("PracticeBotReserved"):Connect(function()
+		updatePrompt()
+		refresh(tableModel)
+	end)
 
 	prompt.Triggered:Connect(function(player: Player)
 		trySit(player, seat)
 	end)
 
+	local equippedChair: Model? = nil
+	local revision = 0
+
+	local function showChair(replacement: Model?)
+		if equippedChair then
+			equippedChair:Destroy()
+		end
+		equippedChair = replacement
+		for part, transparency in chairParts do
+			part.Transparency = if replacement then 1 else transparency
+		end
+		if replacement then
+			replacement.Name = "EquippedChairSkin"
+			replacement.Parent = seat
+		end
+	end
+
+	local function updateChair()
+		revision += 1
+		local currentRevision = revision
+		local player = getSeatedPlayer(seat)
+		local id = player and player:GetAttribute("ChairSkin")
+		if not player or type(id) ~= "string" or id == "classic" or not LobbyCatalog.GetSkin(id) then
+			showChair(nil)
+			return
+		end
+
+		local replacement = ChairModels.Create(id, seat.CFrame, true)
+		-- A chair mesh may load after the player changes skins or leaves this seat.
+		if
+			currentRevision ~= revision
+			or seat.Parent ~= tableModel
+			or getSeatedPlayer(seat) ~= player
+			or player:GetAttribute("ChairSkin") ~= id
+		then
+			replacement:Destroy()
+			return
+		end
+		showChair(replacement)
+	end
+
 	local skinConnection: RBXScriptConnection? = nil
-	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
-		prompt.Enabled = seat.Occupant == nil
+	local function occupantChanged()
+		updatePrompt()
 		if skinConnection then
 			skinConnection:Disconnect()
 			skinConnection = nil
 		end
 		local player = getSeatedPlayer(seat)
 		if player then
-			skinConnection = player:GetAttributeChangedSignal("ChairSkin"):Connect(function()
-				updateAccent(seat)
-			end)
+			skinConnection = player:GetAttributeChangedSignal("ChairSkin"):Connect(updateChair)
 		end
-		updateAccent(seat)
+		task.spawn(updateChair)
+	end
+
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		occupantChanged()
 		onTableChanged(tableModel)
 	end)
 	seat.Destroying:Connect(function()
+		revision += 1
 		if skinConnection then
 			skinConnection:Disconnect()
 		end
-		chairAccents[seat] = nil
+		showChair(nil)
 	end)
-end
-
-local function showSpectatorCards(model: Model, parent: BillboardGui)
-	local old = parent:FindFirstChild("Roster")
-	if old then
-		old:Destroy()
-	end
-	local raw = model:GetAttribute("SpectatorCards")
-	if type(raw) ~= "string" then
-		return
-	end
-	local data = HttpService:JSONDecode(raw)
-	local frame = Instance.new("Frame")
-	frame.Name = "Roster"
-	frame.Position = UDim2.fromOffset(0, LIVE_HEIGHT + 2) -- under the live match line
-	frame.Size = UDim2.new(1, 0, 0, #data * 22)
-	frame.BackgroundTransparency = 1
-	frame.Parent = parent
-	for side, entry in data do
-		local line = Instance.new("TextLabel")
-		line.TextColor3 = Color3.new(1, 1, 1)
-		line.TextStrokeTransparency = 0.2
-		line.TextSize = 11
-		line.Font = Enum.Font.GothamBlack
-		line.TextXAlignment = Enum.TextXAlignment.Left
-		line.BackgroundTransparency = 1
-		line.TextTruncate = Enum.TextTruncate.AtEnd
-		line.Text = entry.name
-		line.Size = UDim2.fromOffset(78, 20)
-		line.Position = UDim2.fromOffset(2, (side - 1) * 22)
-		line.Parent = frame
-		for i, card in entry.cards do
-			local portrait = Instance.new("ImageLabel")
-			portrait.Name = card.id
-			portrait.BackgroundTransparency = 0.15
-			portrait.BackgroundColor3 = Color3.fromRGB(11, 22, 64)
-			portrait.Image = if card.image == "PLACEHOLDER" then "" else card.image
-			portrait.Size = UDim2.fromOffset(20, 20)
-			portrait.Position = UDim2.fromOffset(80 + (i - 1) * 22, (side - 1) * 22)
-			if card.imageRect then
-				portrait.ImageRectOffset = Vector2.new(card.imageRect.x, card.imageRect.y)
-				portrait.ImageRectSize = Vector2.new(card.imageRect.size, card.imageRect.size)
-			end
-			portrait.Parent = frame
-		end
+	if seat.Occupant then
+		occupantChanged()
 	end
 end
 
@@ -298,10 +310,10 @@ end
 -- designer can place one named "HudCenter" anywhere in the model; otherwise it is worked
 -- out from the tabletop parts (or, failing that, the widest non-seat part), so an
 -- off-centre pivot, the chairs or decorations can't pull the HUD sideways.
-local function tableCenter(model: Model): Attachment
+local function ensureTableCenter(model: Model)
 	local placed = model:FindFirstChild("HudCenter", true)
 	if placed and placed:IsA("Attachment") then
-		return placed
+		return
 	end
 	local top: { BasePart } = {}
 	local widest: BasePart? = nil
@@ -350,76 +362,6 @@ local function tableCenter(model: Model): Attachment
 	attachment.Name = "HudCenter"
 	attachment.Parent = top[1]
 	attachment.WorldPosition = Vector3.new(centre.X, surface, centre.Z)
-	return attachment
-end
-
--- Text with a thick dark outline (like the reference's floating table labels).
-local function hudText(
-	parent: Instance,
-	name: string,
-	y: number,
-	height: number,
-	color: Color3,
-	outlineThickness: number
-): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = UDim2.fromScale(0.5, y)
-	label.Size = UDim2.fromScale(1, height)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = color
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	local outline = Instance.new("UIStroke")
-	outline.Color = Color3.fromHex("0B1640")
-	outline.Thickness = outlineThickness
-	outline.LineJoinMode = Enum.LineJoinMode.Round
-	outline.Parent = label
-	label.Parent = parent
-	return label
-end
-
-local function buildBoard(billboard: BillboardGui): Board
-	-- Idle stack: mode (small), seats (oversized), reward (green). No background.
-	local idle = Instance.new("Frame")
-	idle.Name = "Idle"
-	idle.BackgroundTransparency = 1
-	idle.Size = UDim2.fromScale(1, 1)
-	idle.Parent = billboard
-	-- Lines share one centre axis and overlap slightly for tight spacing (fractions of
-	-- the billboard height).
-	local mode = hudText(idle, "Mode", 0, 0.22, Color3.new(1, 1, 1), 3)
-	local seats = hudText(idle, "Seats", 0.18, 0.56, Color3.new(1, 1, 1), 4)
-	local reward = hudText(idle, "Reward", 0.71, 0.27, Color3.fromHex("8CFF3C"), 3)
-	-- Live match line (in-match overlay; the spectator roster hangs under it).
-	local live = Instance.new("TextLabel")
-	live.Name = "Live"
-	live.AnchorPoint = Vector2.new(0.5, 0)
-	live.Position = UDim2.fromScale(0.5, 0)
-	live.Size = UDim2.new(1, -8, 0, LIVE_HEIGHT)
-	live.BackgroundColor3 = Color3.fromHex("0B1640")
-	live.BackgroundTransparency = 0.1
-	live.BorderSizePixel = 0
-	live.TextScaled = true
-	live.Font = Enum.Font.FredokaOne
-	live.TextColor3 = Color3.fromHex("FFD21F")
-	live.TextStrokeTransparency = 0.15
-	live.Visible = false
-	live.Parent = billboard
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = live
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = Color3.fromHex("4FA3FF")
-	stroke.Thickness = 2
-	stroke.Parent = live
-	local inset = Instance.new("UIPadding")
-	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
-	inset.Parent = live
-	return { idle = idle, mode = mode, seats = seats, reward = reward, live = live }
 end
 
 local function setupTable(instance: Instance)
@@ -427,50 +369,22 @@ local function setupTable(instance: Instance)
 		warn(`[TableService] {instance:GetFullName()} is tagged {TABLE_TAG} but is not a Model`)
 		return
 	end
-	local mode = instance:GetAttribute("Mode")
-	if mode == nil or mode == "Pairs" or mode == "Tower" then
-		mode = if instance.Name == "Table 02" or #getSeats(instance) == 4 then "Party" else "Duel"
-		instance:SetAttribute("Mode", mode)
-	end
-	instance:SetAttribute("DefaultArenaMode", mode)
 	local seats = getSeats(instance)
-	if #seats == 2 and mode == "Party" then
-		local center = instance:GetPivot().Position
-		for i, offset in { -4.7, 4.7 } do
-			local at = center + Vector3.new(offset, -0.36, 0)
-			local seat = Instance.new("Seat")
-			seat.Name = "Seat" .. (i + 2)
-			seat.Anchored = true
-			seat.Size = Vector3.new(2.1, 0.5, 2.1)
-			seat.Color = Color3.fromRGB(66, 104, 198)
-			seat.CFrame = CFrame.lookAt(at, Vector3.new(center.X, at.Y, center.Z))
-			seat.Parent = instance
-		end
-		seats = getSeats(instance)
-	end
 	if #seats == 0 then
 		warn(`[TableService] {instance:GetFullName()} has no Seat parts`)
 		return
 	end
-	local billboard = Instance.new("BillboardGui")
-	billboard.Name = "TableStatus"
-	billboard.Adornee = tableCenter(instance)
-	billboard.StudsOffsetWorldSpace = Vector3.new(0, HUD_HEIGHT, 0)
-	billboard.Size = HUD_SIZE
-	billboard.MaxDistance = 45
-	billboard.AlwaysOnTop = false -- floats in the room: walls and pillars hide it like the table
-	billboard:AddTag("ArenaBillboard")
-	billboard.Parent = instance
-	boards[instance] = buildBoard(billboard)
-	instance:GetAttributeChangedSignal("SpectatorCards"):Connect(function()
-		showSpectatorCards(instance, billboard)
-	end)
-	instance:GetAttributeChangedSignal("PublicMatch"):Connect(function()
-		refresh(instance)
-	end)
+	local mode = if #seats == 4
+		then "Party"
+		elseif instance:GetAttribute("Mode") == "Practice" then "Practice"
+		else "Duel"
+	instance:SetAttribute("Mode", mode)
+	instance:SetAttribute("DefaultArenaMode", mode)
+	ensureTableCenter(instance)
 	refresh(instance)
+	local chairParts = getChairParts(instance, seats)
 	for _, seat in seats do
-		setupSeat(seat, instance)
+		setupSeat(seat, instance, chairParts[seat])
 	end
 end
 
