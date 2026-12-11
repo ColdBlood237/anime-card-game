@@ -20,6 +20,7 @@ and the open design questions.
 | `src/client/UI/`     | reusable UI pieces (e.g. `CardView`)           | client  |
 | `src/shared/`        | `ReplicatedStorage.Shared`                     | both    |
 | `src/remotes/`       | `ReplicatedStorage.Remotes`                    | both    |
+| `src/first/`         | `ReplicatedFirst.LoadingScreen` (one LocalScript: the loading screen) | client |
 
 File suffixes (Rojo): `.server.luau` = Script, `.client.luau` = LocalScript,
 `.luau` = ModuleScript, `.model.json` = an instance such as a RemoteEvent.
@@ -30,6 +31,8 @@ File suffixes (Rojo): `.server.luau` = Script, `.client.luau` = LocalScript,
   with optional `Init()` and `Start()`. `Main.server.luau` / `Main.client.luau` load them
   automatically: all `Init` run first (setup, no yielding), then each `Start` in its own thread.
   Do not add more `.server.luau` / `.client.luau` scripts; add a module instead.
+  The one exception is `src/first/LoadingScreen.client.luau`: ReplicatedFirst code must be
+  its own script, so it can't be a module loaded by `Main.client.luau`.
 - See `TableService.luau` (server) and `MatchController.luau` (client) for the pattern.
 - Tuning numbers (prices, speeds, cooldowns) go in `src/shared/Config.luau`.
 - Start every file with `--!strict` and type function parameters.
