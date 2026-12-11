@@ -1,5 +1,5 @@
-"""Index art: the detail-panel tier frames (C plain, B blue glow, A purple energy, S gold
-flames), the orange padlock for uncollected tiles and the green check for completed sets.
+"""Index art: the original detail-panel frames (Common plain, Rare blue glow, Epic
+energy, Legendary flames), the orange padlock for uncollected tiles and the green check for completed sets.
 Renders each piece with EEVEE on a transparent background and packs everything into one
 4 x 4 sheet of 256 px cells (index-frames.png, 1024 x 1024).
 
@@ -8,9 +8,8 @@ Run headless:
 Saves assets/ui/index-frames.blend (a copy: the current file is left untouched). Upload
 the sheet and set SHEET in src/client/UI/IndexArt.luau. Cell order is ORDER below.
 
-Animation: the A and S frames are 6 cells each, played ping-pong at ~12 fps on the detail
-panel only (see IndexArt.luau). Every frame relays its flames/bolts from a fixed seed, so
-the loop is stable between sessions.
+IndexArt.luau now uses this sheet only for lock/check sprites. The game uses the
+high-resolution flipbooks generated in rarity_frames.py for both the Index and auction.
 """
 import math
 import os
@@ -293,7 +292,7 @@ os.makedirs(OUT, exist_ok=True)
 
 
 # ---------------------------------------------------------------- frames
-def make_frame(key, body, edge, glow, tier):
+def make_frame(key, body, edge, glow, rarity):
     c = coll("frame_" + key)
     depth, bar = 0.22, 0.28
     width, height = 2.0, 2.6
@@ -317,7 +316,7 @@ def make_frame(key, body, edge, glow, tier):
     # Corner studs, our own chunky toy look.
     for sx in (-1, 1):
         for sz in (-1, 1):
-            if tier == "S":
+            if rarity == "legendary":
                 sphere(c, "Stud", 0.16, (sx * x_edge, -0.06, sz * z_edge), goldEdge, scale=(1, 0.8, 1), line=0.05)
             else:
                 disc(c, "Stud", 0.12, 0.16, (sx * x_edge, -0.1, sz * z_edge), edge, line=0.04)
@@ -406,19 +405,19 @@ def add_bolts(c, seed):
             )
 
 
-# Static frames: C plain white, B light blue glow.
-make_frame("c", white, whiteEdge, emission("IndexNoGlowC", "#000000", 0.0), "C")
-make_frame("b", blue, blueEdge, glowBlue, "B")
+# Static frames: Common white and Rare blue.
+make_frame("c", white, whiteEdge, emission("IndexNoGlowC", "#000000", 0.0), "common")
+make_frame("b", blue, blueEdge, glowBlue, "rare")
 
-# S first (gold + flames), then A (purple + lightning). Both are flipbooks.
+# Legendary flames and Epic energy were the original Index flipbooks.
 FIRE = []
 ENERGY = []
 
 
-def build_tier_frames(tier, body, edge, glow, effect):
+def build_rarity_frames(rarity, body, edge, glow, effect):
     frames = []
     for i in range(6):
-        c = make_frame("%s_%d" % (tier, i), body, edge, glow, tier)
+        c = make_frame("%s_%d" % (rarity, i), body, edge, glow, rarity)
         if effect == "flames":
             add_flames(c, 100 + i)
         else:
@@ -428,8 +427,8 @@ def build_tier_frames(tier, body, edge, glow, effect):
     return frames
 
 
-FIRE = build_tier_frames("s", gold, goldEdge, glowGold, "flames")
-ENERGY = build_tier_frames("a", purple, purpleEdge, glowPurple, "bolts")
+FIRE = build_rarity_frames("legendary", gold, goldEdge, glowGold, "flames")
+ENERGY = build_rarity_frames("epic", purple, purpleEdge, glowPurple, "bolts")
 
 # ---------------------------------------------------------------- padlock
 lock = coll("lock")
@@ -479,7 +478,7 @@ def tilt_and_render(target, name, ortho):
     render_cell(name, target, ortho)
 
 
-# Every frame tier is rendered at the same ortho scale, so the frame sits at the same
+# Every rarity frame is rendered at the same ortho scale, so the frame sits at the same
 # size in its cell whatever the effect around it is doing.
 FRAME_ORTHO = 3.8
 ORDER = ["frame_c", "frame_b", "lock", "check"]
@@ -492,6 +491,15 @@ for i in range(6):
     render_cell("flame_%d" % i, FIRE[i], FRAME_ORTHO)
 for i in range(6):
     render_cell("energy_%d" % i, ENERGY[i], FRAME_ORTHO)
+
+# Keep the current auction and Index flipbooks packed alongside the legacy icons.
+rarity_source = os.path.join(HERE, "rarity-frames.blend")
+if os.path.isfile(rarity_source):
+    with bpy.data.libraries.load(rarity_source) as (available, loaded):
+        loaded.images = [name for name in available.images if name.startswith("rarity-")]
+    for image in loaded.images:
+        if image:
+            image.use_fake_user = True
 
 # Save the source .blend (a copy: the open file keeps its own path).
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "index-frames.blend"), copy=True)
