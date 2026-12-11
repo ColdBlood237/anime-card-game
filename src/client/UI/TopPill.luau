@@ -1,5 +1,5 @@
 --!strict
--- Compact dark pills that sit in the Roblox top bar row (Daily Rewards, Quests).
+-- Compact dark pills that sit in the Roblox top bar row (Invite, Daily Rewards, Quests).
 --
 -- They're meant to look at home next to the native top-bar buttons, so the motion is
 -- restrained: a slight highlight on hover, a quick press on click/touch, and a small pop
@@ -19,8 +19,10 @@ local PILL_HOVER_TRANSPARENCY = 0.1
 
 -- Lobby icon atlas (MenuTile.luau): the gift is cell 0.
 local ATLAS = "rbxassetid://96403144128001"
+-- Invite icon: two chibi friends and a "+" bubble (assets/ui/invite_icon.py).
+local FRIENDS = "rbxassetid://114392785095129"
 
-export type Icon = "gift" | "scroll"
+export type Icon = "gift" | "scroll" | "friends"
 export type Pill = { hitbox: TextButton, SetBadge: (count: number) -> (), Width: () -> number }
 
 local TopPill = {}
@@ -108,6 +110,14 @@ function TopPill.new(parent: Instance, name: string, text: string, iconKind: Ico
 		image.Image = ATLAS
 		image.ImageRectOffset = Vector2.zero
 		image.ImageRectSize = Vector2.new(256, 256)
+		image.ScaleType = Enum.ScaleType.Fit
+		image.Parent = visual
+		icon = image
+	elseif iconKind == "friends" then
+		local image = Instance.new("ImageLabel")
+		image.Name = "FriendsIcon"
+		image.BackgroundTransparency = 1
+		image.Image = FRIENDS
 		image.ScaleType = Enum.ScaleType.Fit
 		image.Parent = visual
 		icon = image

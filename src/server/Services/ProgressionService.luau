@@ -569,6 +569,9 @@ local function loadPlayer(player: Player)
 			return
 		end
 		profile = normalize(result.profile)
+	elseif player.UserId == OWNER_PERKS_USER_ID then
+		-- Studio playtests use a fresh in-memory profile; the owner starts rich for testing.
+		profile.cash = Config.StudioOwnerCash
 	end
 	if hasOwnerPerks(player) then
 		for _, skin in Catalog.Skins do

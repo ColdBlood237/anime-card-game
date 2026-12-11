@@ -515,6 +515,9 @@ Card rarity colours are Legendary gold to orange, Epic purple, Rare sky blue, an
   The speaker button next to Roblox's top-bar controls toggles game audio in the
   lobby and during matches. Sound starts On each session. The source audio is in
   `assets/ui/audio`.
+- The lobby's top-bar pills, left to right: **Invite** (two chibi friends with a "+",
+  opens Roblox's friend invite prompt; icon source `assets/ui/invite_icon.py`),
+  **Daily Rewards** and **Quests**.
 
 ## Characters and art
 

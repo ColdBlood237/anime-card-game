@@ -1144,6 +1144,10 @@ end)
 local pillRow = Theme.MakeFrame(topGui, "Pills", nil, 0)
 lobbyPillRow = pillRow
 local PILL_GAP = 10
+-- Invite sits left of Daily Rewards: it opens Roblox's friend invite prompt.
+local invitePill = TopPill.new(pillRow, "InviteFriends", "Invite", "friends", function()
+	invite()
+end)
 local dailyPill = TopPill.new(pillRow, "DailyRewards", "Daily Rewards", "gift", function()
 	openPage(if opened == "Daily" then nil else "Daily")
 end)
@@ -1151,8 +1155,13 @@ local questsPill = TopPill.new(pillRow, "Quests", "Quests", "scroll", function()
 	openPage(if opened == "Quests" then nil else "Quests")
 end)
 local function layoutPills()
-	local widths = { dailyPill.Width(), questsPill.Width() }
-	local total = widths[1] + widths[2] + PILL_GAP
+	local pills = { invitePill, dailyPill, questsPill }
+	local widths = {}
+	local total = PILL_GAP * (#pills - 1)
+	for i, pill in pills do
+		widths[i] = pill.Width()
+		total += widths[i]
+	end
 	local inTopBar = topGui.AbsoluteSize.X >= total + 16 + SoundButton.ReservedWidth and topGui.AbsoluteSize.Y >= 28
 	local height = if inTopBar then math.clamp(topGui.AbsoluteSize.Y - 10, 30, 44) else 34
 	if inTopBar then
@@ -1167,7 +1176,7 @@ local function layoutPills()
 	pillRow.Visible = inTopBar or not (profileView and profileView.IsOpen())
 	pillRow.Size = UDim2.fromOffset(total, height)
 	local x = 0
-	for i, pill in { dailyPill, questsPill } do
+	for i, pill in pills do
 		pill.hitbox.Position = UDim2.fromOffset(x, 0)
 		pill.hitbox.Size = UDim2.fromOffset(widths[i], height)
 		x += widths[i] + PILL_GAP

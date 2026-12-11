@@ -4,6 +4,7 @@
 
 local Config = {
 	GameTitle = "BID & BUILD THE STRONGEST!", -- shown on the loading screen
+	StudioOwnerCash = 1000000, -- the owner's cash in Studio playtests (in-memory profile only)
 	-- Lobby
 	LobbyOfferRotateSeconds = 4, -- how long each featured offer stays in the right rail's bottom slot
 	FeedbackPromptRetrySeconds = 1, -- ignore repeated activation just after a native prompt finishes
