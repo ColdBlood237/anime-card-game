@@ -18,24 +18,25 @@ The match starts with a universe vote, then goes through auction, fighter buildi
 ### 0. Universe vote
 
 - Before the match, the players at the table **vote for the universe** the cards come from:
-  a single series (e.g. **One Piece**, **Demon Slayer**) or **Multiverse**, which uses every
-  card from every series.
-- A universe is a value of the cards' `anime` field, so every card of one series must use
-  exactly the same `anime` text.
-- **Standalone options**, in menu order: Attack on Titan, Demon Slayer, Jujutsu Kaisen,
-  My Hero Academia, Hunter x Hunter, One Punch Man, One Piece, Tokyo Ghoul,
-  Fullmetal Alchemist: Brotherhood, and Sword Art Online. The list is based on
-  AniList popularity for the anime entries represented in the roster. Each of these
-  series has ten characters.
-- **Multiverse** is preselected and draws from the full roster of 193 characters.
+  a standalone pool or **Multiverse**, which uses every card from every series.
+- **Standalone options**, in menu order are Attack on Titan, Demon Slayer, Jujutsu Kaisen,
+  My Hero Academia, Hunter x Hunter, One Punch Man, One Piece, Dragon Ball, Naruto, and Bleach.
+- **Dragon Ball** pools the Dragon Ball anime titles in the roster. **Naruto** pools Naruto
+  franchise titles, including Boruto if it is added to the roster. The current pools contain
+  Dragon Ball Z / Super and Naruto Shippuden respectively. Cards keep their source anime labels.
+  Tokyo Ghoul, Fullmetal Alchemist: Brotherhood, and Sword Art Online remain in Multiverse.
+- **Multiverse** is preselected and draws from the full roster of 293 characters.
   Its highlight is a default selection. The server counts explicit votes.
 - Universe tiles use title artwork from [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Logos_of_anime_by_name),
   [Aniplex](https://aniplexusa.com/pdf/PR_030719_DemonSlayer_Premiere.pdf),
   [TOPpng](https://toppng.com/show_download/189587/qrirpls-boku-no-hero-academia-logo),
   [The Movie Database](https://www.themoviedb.org/tv/31911-fullmetal-alchemist-brotherhood/images/logos)
   and [SeekLogo](https://seeklogo.com/vector-logo/491187/sword-art-online). Multiverse
-  uses its own badge. The client maps each universe ID to a tile on the Roblox
-  image sheet. A wide grid of dark, series-colored tiles places each logo over a soft
+  uses its own badge. The client uses its Roblox image sheet and Creator Store wordmarks for
+  [Dragon Ball](https://create.roblox.com/store/asset/84891464770777),
+  [Naruto](https://create.roblox.com/store/asset/32488877), and
+  [Bleach](https://create.roblox.com/store/asset/7453188091).
+  A wide grid of dark, series-colored tiles places each logo over a soft
   light burst. A green outline marks your vote, and black tags show who picked each
   tile. The heading switches from **Choose the Universe** to your pick. Below the
   green timer, the footer names the players the match is waiting for.
@@ -557,10 +558,12 @@ Balance rules for stats (keep them when adding or editing characters):
   (e.g. Levi and Killua for speed), so the auction stays a real choice.
 
 The [Figma portrait gallery](https://www.figma.com/design/6HInjqKNp2KWavmNgjeGJw?node-id=11-2)
-holds the individually exportable 224 × 224 character portraits. Roblox packs portraits
+holds the individually exportable 224 × 224 character portraits. New portraits use face-only crops from sourced anime character images.
+Roblox packs portraits
 into image sheets. The `imageRect` field identifies the square to display on a sheet,
 with `x` and `y` measured in pixels from its top-left corner. For an individual Roblox
 image, omit `imageRect`. `RarityCard` renders either format.
+An empty `image` marks a card awaiting a portrait and uses the existing card fallback.
 
 **UI art** (VS badge, stat icons, crown, trophy, S/A/B/C build-grade badges) is rendered in
 Blender in a bright, chunky, toy-like style: source `assets/ui/ui-art.blend`, packed into

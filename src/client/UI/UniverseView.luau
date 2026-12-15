@@ -44,6 +44,12 @@ local TITLE_SLOTS: { [string]: number } = {
 	["anime:Fullmetal Alchemist: Brotherhood"] = 9,
 	["anime:Sword Art Online"] = 10,
 }
+-- Public Creator Store wordmarks for the franchise vote tiles.
+local TITLE_IMAGES: { [string]: string } = {
+	["anime:Dragon Ball"] = "rbxthumb://type=Asset&id=84891464770777&w=420&h=420",
+	["anime:Naruto"] = "rbxthumb://type=Asset&id=32488877&w=420&h=420",
+	["anime:Bleach"] = "rbxthumb://type=Asset&id=7453188091&w=420&h=420",
+}
 local TITLE_TINTS: { [string]: Color3 } = {
 	multiverse = Color3.fromHex("492683"),
 	["anime:Attack on Titan"] = Color3.fromHex("50412D"),
@@ -53,9 +59,9 @@ local TITLE_TINTS: { [string]: Color3 } = {
 	["anime:Hunter x Hunter"] = Color3.fromHex("4C641F"),
 	["anime:One Punch Man"] = Color3.fromHex("65501A"),
 	onepiece = Color3.fromHex("622A27"),
-	["anime:Tokyo Ghoul"] = Color3.fromHex("671D36"),
-	["anime:Fullmetal Alchemist: Brotherhood"] = Color3.fromHex("67422D"),
-	["anime:Sword Art Online"] = Color3.fromHex("263E68"),
+	["anime:Dragon Ball"] = Color3.fromHex("8B471D"),
+	["anime:Naruto"] = Color3.fromHex("A54A21"),
+	["anime:Bleach"] = Color3.fromHex("213C66"),
 }
 
 type Option = { id: string, name: string }
@@ -145,6 +151,15 @@ local function centeredImage(parent: Instance, name: string, width: number, heig
 end
 
 function UniverseView.SetTitleImage(image: ImageLabel, id: string): boolean
+	local art = TITLE_IMAGES[id]
+	if art then
+		image.Image = art
+		image.ImageRectOffset = Vector2.zero
+		image.ImageRectSize = Vector2.zero
+		image.ScaleType = Enum.ScaleType.Fit
+		return true
+	end
+
 	local slot = TITLE_SLOTS[id]
 	if slot == nil then
 		image.Image = ""
@@ -167,10 +182,12 @@ local function addTitleArtwork(
 ): ImageLabel | TextLabel
 	local logo = centeredImage(parent, "TitleArtwork", width, height, zIndex)
 	if UniverseView.SetTitleImage(logo, id) then
-		local aspect = Instance.new("UIAspectRatioConstraint")
-		aspect.AspectRatio = TITLE_RECT_SIZE.X / TITLE_RECT_SIZE.Y
-		aspect.AspectType = Enum.AspectType.FitWithinMaxSize
-		aspect.Parent = logo
+		if TITLE_SLOTS[id] ~= nil then
+			local aspect = Instance.new("UIAspectRatioConstraint")
+			aspect.AspectRatio = TITLE_RECT_SIZE.X / TITLE_RECT_SIZE.Y
+			aspect.AspectType = Enum.AspectType.FitWithinMaxSize
+			aspect.Parent = logo
+		end
 		return logo
 	end
 	logo:Destroy()

@@ -285,7 +285,7 @@ local function runMatch(match: Match, universe: Universes.Universe?, auctionStar
 	end
 
 	-- The whole universe, shuffled, is the auction deck.
-	local pool = Cards.GetUniverseCards(if universe then universe.anime else nil)
+	local pool = Universes.GetCards(universe)
 	if #pool < #match.contestants * Config.CardsPerPlayer then
 		MatchService.CancelMatch(match.tableModel, "this universe has too few characters")
 		return
