@@ -71,7 +71,8 @@ The match starts with a universe vote, then goes through auction, fighter buildi
   bids are open: everyone sees the current bid and who made it.
 - A bid **raises** the current highest bid by **$1M, $5M, $10M, $25M or $50M** (the
   first bid on a card is just the amount). Every bid **adds 3 seconds** to the timer
-  (e.g. at 5s left, a bid puts it back to 8s).
+  (e.g. at 5s left, a bid puts it back to 8s), but never above the initial 10 seconds
+  (at 9s left, a bid puts it back to 10s).
 - A player can **pass** on a card they don't want; passing is final for that card. You
   can't raise your own winning bid, and the highest bidder can't pass.
 - The card is sold when the timer runs out, or **right away once every other player has

@@ -169,7 +169,8 @@ function Auction.Bid(auction: Auction, player: Entry, increment: unknown)
 
 	auction.highestBid = newBid
 	auction.highestBidder = player
-	auction.endsAt += Config.AuctionBidExtraSeconds
+	-- A bid adds time, but never leaves more than a fresh card's full countdown.
+	auction.endsAt = math.min(auction.endsAt + Config.AuctionBidExtraSeconds, now() + Config.AuctionBidSeconds)
 	sendCardState(auction)
 end
 
