@@ -16,7 +16,7 @@ local HOVER_SCALE = 1.12
 local HOVER_ANGLE = -10
 
 export type Kind = "yellow" | "green"
-export type Button = { hitbox: TextButton }
+export type Button = { hitbox: TextButton, visual: Frame }
 
 local PlusButton = {}
 
@@ -146,7 +146,7 @@ function PlusButton.new(parent: Instance, name: string, kind: Kind, onActivate: 
 		onActivate()
 	end)
 
-	return { hitbox = hitbox }
+	return { hitbox = hitbox, visual = visual }
 end
 
 return PlusButton

@@ -29,6 +29,7 @@ local GLOW_CELL = Vector2.new(2, 1)
 export type Entry = { id: string, label: string, price: string, art: string, glow: Color3 }
 export type Slot = {
 	hitbox: TextButton,
+	SetVisualEdge: (number?) -> (),
 	Show: (entry: Entry, animate: boolean) -> (),
 	Current: () -> Entry?,
 	Busy: () -> boolean, -- hovered, focused or pressed: don't rotate now
@@ -239,6 +240,10 @@ function OfferSlot.new(parent: Instance, name: string, onActivate: (offerId: str
 
 	return {
 		hitbox = hitbox,
+		SetVisualEdge = function(edge: number?)
+			visual.Position = if edge then UDim2.new(0.5, 0, 0, edge / 2) else UDim2.fromScale(0.5, 0.5)
+			visual.Size = if edge then UDim2.fromOffset(edge, edge) else UDim2.fromScale(1, 1)
+		end,
 		Show = show,
 		Current = function()
 			return current

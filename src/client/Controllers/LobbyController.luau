@@ -8,12 +8,15 @@ local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
 local GroupService = game:GetService("GroupService")
 local MarketplaceService = game:GetService("MarketplaceService")
+local GuiService = game:GetService("GuiService")
+local TextService = game:GetService("TextService")
 
 local Catalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local ChairShowcase = require(script.Parent.ChairShowcaseController)
 local Style = require(script.Parent.Parent.UI.Style)
 local CardView = require(script.Parent.Parent.UI.CardView)
 local MenuTile = require(script.Parent.Parent.UI.MenuTile)
+local MobileLobbyLayout = require(script.Parent.Parent.UI.MobileLobbyLayout)
 local DailyRewardsView = require(script.Parent.Parent.UI.DailyRewardsView)
 local ShopView = require(script.Parent.Parent.UI.ShopView)
 local SkinsView = require(script.Parent.Parent.UI.SkinsView)
@@ -59,6 +62,18 @@ gui.Name = "ArenaLobby"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 2
 gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets -- clear of the notch and of the Roblox top bar
+local safeOrigin = Theme.MakeFrame(gui, "SafeOrigin", nil, 0)
+safeOrigin.Size = UDim2.fromOffset(0, 0)
+local viewport = Instance.new("ScreenGui")
+viewport.Name = "LobbyViewport"
+viewport.ResetOnSpawn = false
+viewport.ScreenInsets = Enum.ScreenInsets.None
+local fullOrigin = Theme.MakeFrame(viewport, "FullOrigin", nil, 0)
+fullOrigin.Size = UDim2.fromOffset(0, 0)
+
+local function mobileLayout(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
 
 -- Left rail: the four big menu tiles (see MenuTile.luau), sized to the screen.
 local nav = Theme.MakeFrame(gui, "Menu", nil, 0)
@@ -641,7 +656,7 @@ local function hudRow(name: string, order: number, gap: number): Frame
 	layout.Parent = row
 	return row
 end
-do
+local function setupWallet()
 	wallet.AnchorPoint = Vector2.new(0, 1)
 	wallet.AutomaticSize = Enum.AutomaticSize.XY
 	local stack = Instance.new("UIListLayout")
@@ -676,30 +691,54 @@ do
 	shopPlus.hitbox.LayoutOrder = 3
 	shopPlus.hitbox.Size = UDim2.fromOffset(48, 48)
 
-	-- Bottom-left, scaled down on small screens; on touch screens it starts to the right
-	-- of the movement joystick so neither + sits under the thumb controls.
-	local function layoutWallet()
-		local size = gui.AbsoluteSize
-		if size.Y < 1 then
-			return
-		end
-		walletScale.Scale = math.clamp(size.Y / 760, 0.62, 1)
-		local x = 14
-		if UserInputService.TouchEnabled then
-			local touch = me.PlayerGui:FindFirstChild("TouchGui")
-			local stick = touch and touch:FindFirstChild("ThumbstickFrame", true)
-			x = if stick
-					and stick:IsA("GuiObject")
-					and stick.Visible
-				then math.floor(stick.AbsolutePosition.X + stick.AbsoluteSize.X + 8)
-				else 150
-		end
-		wallet.Position = UDim2.new(0, x, 1, -8)
+	local function setLabel(label: TextLabel, textSize: number, rowHeight: number, minWidth: number?)
+		label.TextSize = textSize
+		label.Size = UDim2.fromOffset(minWidth or 0, rowHeight)
+		label.TextXAlignment = if minWidth then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutWallet)
-	task.defer(layoutWallet)
-	task.delay(2, layoutWallet) -- the touch controls appear a moment after spawning
+
+	return function(size: Vector2, scale: number, edge: number, bottom: number, stick: Rect?): Rect
+		local mobile = mobileLayout()
+		if not mobile then
+			walletScale.Scale = math.clamp(size.Y / 760, 0.62, 1)
+			setLabel(boostLabel, 36, 42)
+			setLabel(balanceLabel, 56, 62)
+			icon.Size = UDim2.fromOffset(64, 64)
+			for _, plus in { invitePlus, shopPlus } do
+				plus.hitbox.Size = UDim2.fromOffset(48, 48)
+				plus.visual.Size = UDim2.fromScale(1, 1)
+			end
+			stack.Padding = UDim.new(0, 2)
+			wallet.Position = UDim2.new(0, 14, 1, -8)
+			return Rect.new(0, 0, 0, 0)
+		end
+
+		local edgeSize = math.round(30 * scale)
+		local rowHeight = math.max(25, edgeSize)
+		local boostSize = math.max(13, math.round(23 * scale))
+		local cashSize = math.max(16, math.round(27 * scale))
+		setLabel(boostLabel, boostSize, rowHeight, math.round(250 * scale))
+		setLabel(balanceLabel, cashSize, rowHeight, math.round(137 * scale))
+		walletScale.Scale = 1
+		stack.Padding = UDim.new(0, 1)
+		icon.Size = UDim2.fromOffset(rowHeight, rowHeight)
+		for _, plus in { invitePlus, shopPlus } do
+			plus.hitbox.Size = UDim2.fromOffset(44, rowHeight)
+			plus.visual.Size = UDim2.fromOffset(edgeSize, edgeSize)
+		end
+		local function textWidth(label: TextLabel): number
+			return math.max(
+				label.Size.X.Offset,
+				math.ceil(TextService:GetTextSize(label.Text, label.TextSize, label.Font, Vector2.new(2048, 64)).X)
+			)
+		end
+		local width = math.max(textWidth(boostLabel) + 54, textWidth(balanceLabel) + rowHeight + 60)
+		local bounds = MobileLobbyLayout.wallet(size, width, rowHeight * 2 + 1, edge, bottom, stick)
+		wallet.Position = UDim2.fromOffset(bounds.Min.X, bounds.Max.Y)
+		return bounds
+	end
 end
+local layoutWallet = setupWallet()
 
 -- 3280 -> "3,280"
 local function withCommas(n: number): string
@@ -910,20 +949,18 @@ for _, tile in TILES do
 		end,
 	})
 end
--- Keeps the tiles square, stacked tight, and clear of the wallet line (and, on touch
--- screens, of the joystick in the bottom-left). Short phones get a 2 × 2 block.
 local function layoutTiles()
 	local height = gui.AbsoluteSize.Y
 	if height < 1 then
 		return
 	end
-	local reserve = if UserInputService.TouchEnabled then 140 else 64
-	local available = height - 58 - reserve
+	local available = height - 58 - 64
 	local columnSize = math.floor((available - TILE_GAP * (#TILES - 1)) / #TILES)
 	local columns = if columnSize >= 64 then 1 else 2
 	local rows = math.ceil(#TILES / columns)
 	local size = math.clamp(math.floor((available - TILE_GAP * (rows - 1)) / rows), 48, 104)
 	nav.Size = UDim2.fromOffset(columns * size + (columns - 1) * TILE_GAP + 16, rows * size + (rows - 1) * TILE_GAP)
+	nav.Position = UDim2.fromOffset(14, 58)
 	for i, tile in TILES do
 		local hitbox = menuTiles[tile.page].hitbox
 		local column, row = (i - 1) % columns, math.floor((i - 1) / columns)
@@ -931,8 +968,6 @@ local function layoutTiles()
 		hitbox.Size = UDim2.fromOffset(size, size)
 	end
 end
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTiles)
-task.defer(layoutTiles)
 
 -- Right rail: Index and Profile tiles, the Starter Pack and a rotating featured offer.
 rail = Theme.MakeFrame(gui, "OfferRail", nil, 0)
@@ -1079,15 +1114,12 @@ task.spawn(function()
 	end
 end)
 
--- Rail at the right edge. Short (phone) screens use a 2 × 2 block that stays above the
--- jump button.
 local function layoutRail()
 	local size = gui.AbsoluteSize
 	if size.Y < 1 then
 		return
 	end
-	local touch = UserInputService.TouchEnabled
-	local available = size.Y - 10 - (if touch then 120 else 64)
+	local available = size.Y - 10 - 64
 	-- One column: tile, tile, offer, offer (offers are 1.3× a tile).
 	local tile = math.floor((available - 3 * RAIL_GAP) / 4.6)
 	local columns = if tile >= 64 then 1 else 2
@@ -1126,10 +1158,11 @@ local function layoutRail()
 		height = tile + RAIL_GAP + offer
 	end
 	rail.Size = UDim2.fromOffset(width, height)
+	rail.AnchorPoint = Vector2.new(1, 0)
 	rail.Position = UDim2.new(1, -12, 0, 12)
+	starterSlot.SetVisualEdge(nil)
+	featuredSlot.SetVisualEdge(nil)
 end
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutRail)
-task.defer(layoutRail)
 
 -- Top-bar pills: Daily Rewards and Quests, in the Roblox top bar row (TopbarSafeInsets),
 -- or below the native controls (left of the right rail) when the top bar is too narrow.
@@ -1142,6 +1175,8 @@ pcall(function()
 	topGui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 end)
 local pillRow = Theme.MakeFrame(topGui, "Pills", nil, 0)
+local topOrigin = Theme.MakeFrame(topGui, "TopbarOrigin", nil, 0)
+topOrigin.Size = UDim2.fromOffset(0, 0)
 lobbyPillRow = pillRow
 local PILL_GAP = 10
 -- Invite sits left of Daily Rewards: it opens Roblox's friend invite prompt.
@@ -1156,9 +1191,11 @@ local questsPill = TopPill.new(pillRow, "Quests", "Quests", "scroll", function()
 end)
 local function layoutPills()
 	local pills = { invitePill, dailyPill, questsPill }
+	invitePill.hitbox.Visible = true
 	local widths = {}
 	local total = PILL_GAP * (#pills - 1)
 	for i, pill in pills do
+		pill.SetMobileHeight(nil)
 		widths[i] = pill.Width()
 		total += widths[i]
 	end
@@ -1182,11 +1219,210 @@ local function layoutPills()
 		x += widths[i] + PILL_GAP
 	end
 end
-topGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutPills)
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-	task.defer(layoutPills) -- after layoutRail has sized the rail
-end)
-task.defer(layoutPills)
+
+local function layoutMobilePills(size: Vector2, inset: Vector2, fullWidth: number, scale: number): number
+	invitePill.hitbox.Visible = false
+	local desiredHeight = math.max(44, math.round(66 * scale))
+	local gap = math.max(8, math.round(12 * scale))
+	local targetRight = math.round(fullWidth - 79 * scale)
+	local rewardWidth = math.max(119, math.round(214 * scale))
+	local questWidth = math.max(81, math.round(147 * scale))
+	local topInset = GuiService.TopbarInset
+	local topWidth = math.min(topGui.AbsoluteSize.X, topInset.Width)
+	local topHeight = math.min(topGui.AbsoluteSize.Y, topInset.Height)
+	local origin = topOrigin.AbsolutePosition - fullOrigin.AbsolutePosition
+	local topRight = math.min(targetRight - origin.X, topWidth - 8)
+	local inTopBar = topHeight >= 38 and topRight >= rewardWidth + questWidth + gap + SoundButton.ReservedWidth + 8
+	local height = if inTopBar then desiredHeight else 44
+	if inTopBar then
+		pillRow.Parent = topGui
+		pillRow.AnchorPoint = Vector2.new(1, 0)
+		pillRow.Position = UDim2.fromOffset(topRight, math.round(18 * scale - origin.Y))
+	else
+		pillRow.Parent = gui
+		pillRow.AnchorPoint = Vector2.new(1, 0)
+		local right = math.clamp(targetRight - inset.X, size.X * 0.70, size.X - math.min(10, size.X * 0.30))
+		pillRow.Position = UDim2.fromOffset(right, 8)
+		local room = math.max(2, right - gap - 10)
+		if rewardWidth + questWidth > room then
+			rewardWidth = math.floor(room * 0.59)
+			questWidth = room - rewardWidth
+		end
+	end
+	pillRow.Visible = inTopBar or not (profileView and profileView.IsOpen())
+	pillRow.Size = UDim2.fromOffset(rewardWidth + questWidth + gap, height)
+	dailyPill.hitbox.Position = UDim2.fromOffset(0, 0)
+	questsPill.hitbox.Position = UDim2.fromOffset(rewardWidth + gap, 0)
+	dailyPill.hitbox.Size = UDim2.fromOffset(rewardWidth, height)
+	questsPill.hitbox.Size = UDim2.fromOffset(questWidth, height)
+	dailyPill.SetMobileHeight(height)
+	questsPill.SetMobileHeight(height)
+	return if inTopBar then 0 else height + 16
+end
+
+-- The dynamic thumbstick frame is the region where a gesture can start. Only fixed,
+-- visible controls take up permanent space on the left.
+local FIXED_MOVEMENT_CONTROLS = { ThumbstickFrame = true, DPadFrame = true }
+local function touchBounds(guiObject: GuiObject, touchGui: ScreenGui): Rect?
+	local ancestor: Instance? = guiObject
+	while ancestor and ancestor ~= touchGui do
+		if ancestor:IsA("GuiObject") and not ancestor.Visible then
+			return nil
+		end
+		ancestor = ancestor.Parent
+	end
+	if not ancestor or not touchGui.Enabled or guiObject.AbsoluteSize.X < 1 or guiObject.AbsoluteSize.Y < 1 then
+		return nil
+	end
+	local position = guiObject.AbsolutePosition - safeOrigin.AbsolutePosition
+	return Rect.new(position, position + guiObject.AbsoluteSize)
+end
+
+local function layoutMobile(size: Vector2, touchGui: ScreenGui?)
+	local fullSize = viewport.AbsoluteSize
+	if fullSize.X < 1 or fullSize.Y < 1 then
+		return
+	end
+	-- Both markers are reported in Roblox UI coordinates. Their difference is the
+	-- actual origin of the safe rectangle inside the full reference frame.
+	local inset = safeOrigin.AbsolutePosition - fullOrigin.AbsolutePosition
+	local scale = math.clamp(fullSize.Y / 610, 0.32, 1.08)
+	local leftEdge = math.max(0, math.round(85 * scale - inset.X))
+
+	local stick: Rect? = nil
+	local jump: Rect? = nil
+	if touchGui then
+		for _, control in touchGui:GetDescendants() do
+			if not control:IsA("GuiObject") then
+				continue
+			end
+			if FIXED_MOVEMENT_CONTROLS[control.Name] then
+				stick = touchBounds(control, touchGui) or stick
+			elseif control.Name == "JumpButton" then
+				jump = touchBounds(control, touchGui)
+			end
+		end
+	else
+		-- Reserve space for Jump while Roblox is mounting its touch controls.
+		jump = Rect.new(size.X * 0.79, size.Y * 0.77, size.X, size.Y)
+	end
+
+	local bottomInset = fullSize.Y - size.Y - inset.Y
+	local bottom = math.max(0, math.round(12 * scale - bottomInset))
+	local walletEdge = math.max(0, math.round(83 * scale - inset.X))
+	local walletBounds = layoutWallet(size, scale, walletEdge, bottom, stick)
+	local left = MobileLobbyLayout.leftRail(size, inset.Y, scale, walletBounds, stick, leftEdge)
+	nav.Position = UDim2.fromOffset(left.x, left.y)
+	nav.Size = UDim2.fromOffset(left.tile, left.height)
+	for i, entry in TILES do
+		local hitbox = menuTiles[entry.page].hitbox
+		hitbox.Position = UDim2.fromOffset(0, (i - 1) * (left.tile + left.gap))
+		hitbox.Size = UDim2.fromOffset(left.tile, left.tile)
+	end
+
+	local pillsBottom = layoutMobilePills(size, inset, fullSize.X, scale)
+	local slots = MobileLobbyLayout.rightRail(size, inset, fullSize.X, scale, pillsBottom, jump)
+	local leftX = math.min(slots[1].x, slots[3].x)
+	local rightX = math.max(slots[1].x + slots[1].edge, slots[3].x + slots[3].edge)
+	rail.AnchorPoint = Vector2.zero
+	rail.Position = UDim2.fromOffset(leftX, slots[1].y)
+	rail.Size = UDim2.fromOffset(rightX - leftX, slots[4].y + slots[4].edge - slots[1].y)
+	for index, hitbox in { indexTile.hitbox, profileTile.hitbox, starterSlot.hitbox, featuredSlot.hitbox } do
+		local slot = slots[index]
+		hitbox.Position = UDim2.fromOffset(slot.x - leftX, slot.y - slots[1].y)
+		hitbox.Size = UDim2.fromOffset(slot.edge, slot.targetHeight)
+	end
+	starterSlot.SetVisualEdge(slots[3].edge)
+	featuredSlot.SetVisualEdge(slots[4].edge)
+end
+
+local function watchHudLayout(playerGui: PlayerGui)
+	local touchGui: ScreenGui? = nil
+	local touchConnections: { RBXScriptConnection } = {}
+	local queued = false
+	local function queueLayout()
+		if queued then
+			return
+		end
+		queued = true
+		task.defer(function()
+			queued = false
+			local size = gui.AbsoluteSize
+			if size.X < 1 or size.Y < 1 then
+				return
+			end
+			if mobileLayout() then
+				layoutMobile(size, touchGui)
+			else
+				layoutWallet(size, 1, 14, 8, nil)
+				layoutTiles()
+				layoutRail()
+				layoutPills()
+			end
+		end)
+	end
+
+	local function bindTouch()
+		for _, connection in touchConnections do
+			connection:Disconnect()
+		end
+		table.clear(touchConnections)
+		local touch = playerGui:FindFirstChild("TouchGui")
+		touchGui = if touch and touch:IsA("ScreenGui") then touch else nil
+		if touch and touch:IsA("ScreenGui") then
+			local function watchControl(item: Instance)
+				if not item:IsA("GuiObject") then
+					return
+				end
+				if
+					FIXED_MOVEMENT_CONTROLS[item.Name]
+					or item.Name == "JumpButton"
+					or item.Name == "TouchControlFrame"
+				then
+					for _, property in { "Visible", "AbsolutePosition", "AbsoluteSize" } do
+						table.insert(touchConnections, item:GetPropertyChangedSignal(property):Connect(queueLayout))
+					end
+				end
+			end
+			for _, descendant in touch:GetDescendants() do
+				watchControl(descendant)
+			end
+			table.insert(
+				touchConnections,
+				touch.DescendantAdded:Connect(function(item)
+					watchControl(item)
+					queueLayout()
+				end)
+			)
+			table.insert(touchConnections, touch.DescendantRemoving:Connect(queueLayout))
+			table.insert(touchConnections, touch:GetPropertyChangedSignal("Enabled"):Connect(queueLayout))
+		end
+		queueLayout()
+	end
+	local function touchChanged(child: Instance)
+		if child.Name == "TouchGui" then
+			bindTouch()
+		end
+	end
+	playerGui.ChildAdded:Connect(touchChanged)
+	playerGui.ChildRemoved:Connect(touchChanged)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(queueLayout)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(queueLayout)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(queueLayout)
+	viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(queueLayout)
+	safeOrigin:GetPropertyChangedSignal("AbsolutePosition"):Connect(queueLayout)
+	fullOrigin:GetPropertyChangedSignal("AbsolutePosition"):Connect(queueLayout)
+	topOrigin:GetPropertyChangedSignal("AbsolutePosition"):Connect(queueLayout)
+	topGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(queueLayout)
+	for _, label in { boostLabel, balanceLabel } do
+		label:GetPropertyChangedSignal("Text"):Connect(function()
+			if mobileLayout() then
+				queueLayout()
+			end
+		end)
+	end
+	bindTouch()
+end
 
 -- Badges from the server's profile: Daily = today's reward is claimable,
 -- Quests = completed quests not claimed yet. Hidden at zero.
@@ -1221,10 +1457,12 @@ tableWait = TableWaitView.new(gui, {
 function Lobby.Start()
 	CollectionService:GetInstanceAddedSignal("ArenaBillboard"):Connect(updateBillboard)
 	gui.Parent = me.PlayerGui
+	viewport.Parent = me.PlayerGui
 	SoundButton.mount(me.PlayerGui)
 	if pillsGui then
 		pillsGui.Parent = me.PlayerGui
 	end
+	watchHudLayout(me.PlayerGui)
 	local matchGui = me.PlayerGui:WaitForChild("MatchUI")
 	matchGui:GetPropertyChangedSignal("Enabled"):Connect(render)
 	for _, name in { "WaitingTable", "WaitingMode", "TableOccupancy", "TableSeats", "InCardMatch", "InTower" } do

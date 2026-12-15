@@ -23,7 +23,12 @@ local ATLAS = "rbxassetid://96403144128001"
 local FRIENDS = "rbxassetid://114392785095129"
 
 export type Icon = "gift" | "scroll" | "friends"
-export type Pill = { hitbox: TextButton, SetBadge: (count: number) -> (), Width: () -> number }
+export type Pill = {
+	hitbox: TextButton,
+	SetBadge: (count: number) -> (),
+	SetMobileHeight: (height: number?) -> (),
+	Width: () -> number,
+}
 
 local TopPill = {}
 
@@ -229,6 +234,21 @@ function TopPill.new(parent: Instance, name: string, text: string, iconKind: Ico
 			else
 				badgeScale.Scale = 1
 			end
+		end,
+		SetMobileHeight = function(height: number?)
+			local edge = if height then math.round(math.clamp(height * 0.38, 17, 26)) else 24
+			local left = if height then math.round(math.clamp(height * 0.17, 7, 12)) else 12
+			local lead = if height then left + edge + 6 else 42
+			icon.Position = UDim2.new(0, left, 0.5, 0)
+			icon.Size = UDim2.fromOffset(edge, edge)
+			label.Position = UDim2.new(0, lead, 0.5, 0)
+			label.Size = UDim2.new(1, -lead - (if height then left else 12), 1, 0)
+			label.TextSize = if height then math.round(math.clamp(height * 0.32, 13, 22)) else 17
+			label.TextTruncate = if height then Enum.TextTruncate.AtEnd else Enum.TextTruncate.None
+			local badgeEdge = if height then math.round(math.clamp(height * 0.55, 18, 30)) else 24
+			badge.Size = UDim2.fromOffset(badgeEdge, badgeEdge)
+			badge.Position = if height then UDim2.new(1, -8, 0, 7) else UDim2.new(1, -6, 0, 2)
+			count.TextSize = if height then math.round(badgeEdge * 0.67) else 16
 		end,
 		Width = function()
 			local size = TextService:GetTextSize(text, label.TextSize, label.Font, Vector2.new(1000, 100))

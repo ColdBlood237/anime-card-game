@@ -175,6 +175,10 @@ Only this, from start to finish:
 
 ## Lobby and progression
 
+- On touch screens, the lobby uses compact side rails, right-aligned Daily Rewards
+  and Quests pills, and a two-row wallet. The Friends Boost plus opens Invite.
+  The HUD uses Roblox's safe insets and fits around the native movement and jump controls.
+
 - The HUD opens the card index, player profile, reward claims, quests, title locker,
   chair locker and the Shop. Rankings, the community vote and feedback have no HUD buttons:
   players read the leaderboard monuments and use the vote and feedback stands on the map. There is no spectate page and no lobby confetti
