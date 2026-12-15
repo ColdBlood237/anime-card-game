@@ -9,6 +9,7 @@ local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Tools = require(ReplicatedStorage.Shared.MatchTools)
 local Cards = require(script.Parent.Parent.Data.Cards)
 
+local BotBrain = require(script.Parent.BotBrain)
 local Contestant = require(script.Parent.Contestant)
 type Entry = Contestant.Contestant
 type Kind = Tools.PaidBuildKind
@@ -246,12 +247,10 @@ function Placement.Run(placement: Placement): boolean
 					if placement.round ~= round or not placement.open or placement.stopped then
 						return
 					end
-					local card = placement.hands[player][round]
-					local options = available(placement, player)
-					table.sort(options, function(a, b)
-						return (card.stats :: any)[a] > (card.stats :: any)[b]
-					end)
-					Placement.Place(placement, player, card.id, options[1])
+					-- Plan the whole remaining hand, again each round: SHUFFLE may have moved cards.
+					local rest = table.move(placement.hands[player], round, #Categories, 1, {})
+					local slot = BotBrain.ChooseSlot(rest, available(placement, player))
+					Placement.Place(placement, player, rest[1].id, slot)
 				end)
 			end
 		end

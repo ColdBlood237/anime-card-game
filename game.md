@@ -302,6 +302,12 @@ Only this, from start to finish:
   a yellow antenna and a lightning-bolt chest badge. Its portrait focuses during the
   auction and build, and reacts to the result. The opponent's chair stays reserved
   until the match ends. Reduced effects keeps the seated bot still.
+  The bot is an **expert** (`BotBrain`), meant to beat good players most of the time so
+  people would rather play each other. It prices each card by how much it improves its
+  own best build, plus a little to keep it from the player, spends big on the cards that
+  matter, and places every card by planning its whole hand. It knows the stats of every
+  character in the chosen universe, both teams and both budgets, but never the deck order.
+  It follows the same budget and bidding rules as the player and never uses paid tools.
   The Blender source and portrait generator live in `assets/ui/`, with atlas
   crops defined by `src/shared/BotAvatar.luau`.
   **Party** is four-player
@@ -375,8 +381,14 @@ Only this, from start to finish:
   slot. Both build screens share this motion (`BuildMotion`). Reduced effects shows cards
   without spins or flights.
 - Beat the boss's average to clear the floor. A tie or loss stays on the same floor
-  with a free retry. Clears pay $100 on floor one and $10 more per floor. Floor 100
+  with a free retry. Clears pay $25 on floor one and $2 more per floor ($223 on floor
+  100, $12,400 for the whole Tower), so duels stay the main source of cash. Floor 100
   ends with **Tower Complete**. Leaving retains saved progress.
+- Bosses follow a difficulty curve (`Config.TowerBossCurve`): a target stat average per
+  floor, from 54 on floor 1 through 67 on floor 25 and 74 on floor 50 to 85 on floor 100.
+  Each floor takes the weakest unused card that reaches its target, so every boss is
+  different and no floor is weaker than the one before. Floor 25 should already take a
+  good player more than one try, and floor 100 is meant to be nearly impossible.
 - The showdown and results are the match screens (`BattleView`) with the boss as the
   opponent: its card portrait is the avatar, its name is red, and all five of its stats
   come from the one boss card. The face-off reads SHOWDOWN with the countdown and FIGHT!,

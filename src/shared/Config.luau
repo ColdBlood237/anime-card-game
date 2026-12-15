@@ -46,6 +46,15 @@ local Config = {
 	BidCooldown = 0.2, -- seconds a player must wait between two bids or passes
 	PaidMatchRequestCooldown = 1, -- seconds between paid match requests
 
+	-- Practice Bot (Match/BotBrain.luau): an expert, so beating it takes a real plan
+	BotFillPercentile = 0.82, -- strength it expects from a slot that is still empty
+	BotDenialWeight = 0.3, -- how much it values keeping a card from its rival
+	BotValueWeight = 1.1, -- how far a card's worth moves its price from budget / empty slots
+	BotMaxBudgetShare = 0.85, -- most of its budget it spends on one card before its last
+	BotJunkScore = -1.2, -- cards worth less than this are left to the rival
+	BotMinimumOffer = 2, -- what it pays for any other card
+	BotRaiseShare = 0.2, -- largest raise, as a share of what it can still add
+
 	-- Placement
 	PlacementRollSeconds = 4, -- cosmetic roll before each choosing window
 	PlacementSeconds = 15, -- time to assign each revealed card
@@ -55,15 +64,23 @@ local Config = {
 
 	-- Battle Tower
 	TowerFloors = 100,
-	TowerFirstBossRank = 12,
+	TowerBossCurve = { -- { floor, target boss average }, linear in between
+		{ 1, 54 },
+		{ 10, 61 },
+		{ 25, 67 },
+		{ 50, 74 },
+		{ 75, 79 },
+		{ 90, 82 },
+		{ 100, 85 },
+	},
 	TowerRoundSeconds = 20,
 	TowerReadySeconds = 3,
 	TowerGoSeconds = 0.35,
 	TowerRollRevealSeconds = 0.5,
 	TowerAssignPauseSeconds = 0.45,
 	TowerRerollPool = 15, -- spare cards per floor for paid rerolls (there are no free rerolls)
-	TowerBaseReward = 100,
-	TowerRewardStep = 10,
+	TowerBaseReward = 25,
+	TowerRewardStep = 2,
 	TowerActionCooldown = 0.18,
 	TowerPortalDistance = 10,
 	TowerArenaStreamTimeout = 5,

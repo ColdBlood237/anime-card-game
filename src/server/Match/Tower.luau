@@ -38,10 +38,36 @@ end)
 
 assert(#bosses >= Config.TowerFloors, "Tower needs one unique boss per floor")
 
+local function targetAverage(floor: number): number
+	local curve = Config.TowerBossCurve
+	for i = 2, #curve do
+		local from, to = curve[i - 1], curve[i]
+		if floor <= to[1] then
+			return from[2] + (to[2] - from[2]) * (floor - from[1]) / (to[1] - from[1])
+		end
+	end
+	return curve[#curve][2]
+end
+
+-- One boss per floor, chosen once: the first one after the previous floor's boss that
+-- reaches the floor's target, keeping enough bosses for the floors above. The list is
+-- sorted, so every boss is different and no floor is weaker than the one below it.
+local floorBosses: { Cards.Card } = {}
+do
+	local rank = 0
+	for floor = 1, Config.TowerFloors do
+		local last = #bosses - (Config.TowerFloors - floor)
+		local target = targetAverage(floor) * #Categories
+		rank += 1
+		while rank < last and score(bosses[rank]) < target do
+			rank += 1
+		end
+		floorBosses[floor] = bosses[rank]
+	end
+end
+
 function Tower.Boss(floor: number): Cards.Card
-	local first = math.clamp(Config.TowerFirstBossRank, 1, #bosses - Config.TowerFloors + 1)
-	local progress = (floor - 1) / (Config.TowerFloors - 1)
-	return bosses[first + math.floor(progress * (#bosses - first))]
+	return floorBosses[floor]
 end
 
 function Tower.PublicBoss(card: Cards.Card)

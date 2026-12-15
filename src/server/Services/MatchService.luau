@@ -29,6 +29,7 @@ local Universes = require(Data.Universes)
 local Auction = require(script.Parent.Parent.Match.Auction)
 local Placement = require(script.Parent.Parent.Match.Placement)
 local Battle = require(script.Parent.Parent.Match.Battle)
+local BotBrain = require(script.Parent.Parent.Match.BotBrain)
 local Contestant = require(script.Parent.Parent.Match.Contestant)
 local PracticeBot = require(script.Parent.Parent.Match.PracticeBot)
 local Progression = require(script.Parent.ProgressionService)
@@ -367,8 +368,9 @@ local function runMatch(match: Match, universe: Universes.Universe?, auctionStar
 	match.auction = auction
 	print(`[MatchService] {match.tableModel.Name}: auction started, deck of {#deck} cards`)
 
-	local cap = if match.mode == "Practice" then 10 else nil
-	if not Auction.Run(auction, cap) or match.ended then
+	-- The bot knows the universe's characters, not the order of the deck.
+	local brain = if match.mode == "Practice" then BotBrain.new(pool) else nil
+	if not Auction.Run(auction, brain) or match.ended then
 		return
 	end
 
