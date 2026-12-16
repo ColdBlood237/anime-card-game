@@ -17,6 +17,11 @@ local Config = {
 	TablePromptActionText = "Sit & Play",
 	TablePromptDistance = 8, -- studs from the seat at which the prompt appears
 	TablePromptCooldown = 0.5, -- seconds a player must wait between two prompt uses
+	PracticeBotIdleRange = 70, -- studs from the viewing camera
+	PracticeBotIdlePeriod = 3.2,
+	PracticeBotHeadBob = 0.045, -- studs
+	PracticeBotHeadTilt = 0.025, -- radians
+	PracticeBotAntennaPulse = 0.09, -- fraction of normal size
 
 	-- Match: universe vote (MatchService)
 	UniverseVoteSeconds = 15, -- time players have to vote
@@ -40,6 +45,15 @@ local Config = {
 	SpectatorAuctionPublishInterval = 0.2,
 	BidCooldown = 0.2, -- seconds a player must wait between two bids or passes
 	PaidMatchRequestCooldown = 1, -- seconds between paid match requests
+
+	-- Practice Bot (Match/BotBrain.luau): an expert, so beating it takes a real plan
+	BotFillPercentile = 0.82, -- strength it expects from a slot that is still empty
+	BotDenialWeight = 0.3, -- how much it values keeping a card from its rival
+	BotValueWeight = 1.1, -- how far a card's worth moves its price from budget / empty slots
+	BotMaxBudgetShare = 0.85, -- most of its budget it spends on one card before its last
+	BotJunkScore = -1.2, -- cards worth less than this are left to the rival
+	BotMinimumOffer = 2, -- what it pays for any other card
+	BotRaiseShare = 0.2, -- largest raise, as a share of what it can still add
 
 	-- Placement
 	PlacementRollSeconds = 4, -- cosmetic roll before each choosing window

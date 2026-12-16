@@ -826,6 +826,9 @@ function Progression.RecordMatch(
 	end
 	local p = record.profile
 	rollDay(p)
+	if mode == "Practice" then
+		return
+	end
 	if completed and mode == "Duel" and revealed then
 		local build = validateBuild(revealed, os.time())
 		if build then

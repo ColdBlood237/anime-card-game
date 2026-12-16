@@ -93,6 +93,14 @@ local function seatTargets(model: Model, seats: { TableSpectate.AuctionSeat }): 
 	local targets: { [number]: BasePart } = {}
 	for _, seat in seats do
 		local live = liveSeats[seat.userId]
+		if seat.userId <= 0 then
+			local bot = model:FindFirstChild("PracticeBot")
+			local head = bot and bot:FindFirstChild("Head", true)
+			if head and head:IsA("BasePart") then
+				targets[seat.userId] = head
+				continue
+			end
+		end
 		if live then
 			local occupant = live.Occupant
 			local head = occupant and occupant.Parent and occupant.Parent:FindFirstChild("Head")

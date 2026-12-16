@@ -1,5 +1,5 @@
 --!strict
--- Invite and leave controls for players waiting at a table.
+-- Controls for players waiting at a table.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -12,21 +12,24 @@ local OUTLINE = Style.Colors.navy
 local DESIGN_HEIGHT = 535
 local STACK = Vector2.new(280, 142)
 local STACK_BOTTOM = 46 -- gap under LEAVE
+local AI_BUTTON = Vector2.new(222, 62)
 local MIN_SCALE = 0.66 -- keeps the smallest button ~33 px tall on a small phone
 local MAX_SCALE = 1.3
 
 local COLORS: { [string]: { Color3 } } = {
 	yellow = { Color3.fromRGB(255, 232, 80), Color3.fromRGB(245, 178, 0) },
 	red = { Color3.fromRGB(255, 84, 110), Color3.fromRGB(214, 26, 60) },
+	lime = { Color3.fromRGB(176, 240, 70), Color3.fromRGB(88, 184, 16) },
 }
 
 export type Callbacks = {
+	onPlayWithAi: () -> (),
 	onInvite: () -> (),
 	onLeave: () -> (),
 }
 export type View = {
 	root: Frame,
-	Set: (visible: boolean) -> (),
+	Set: (visible: boolean, canPlayWithAi: boolean) -> (),
 }
 
 local TableWaitView = {}
@@ -158,6 +161,18 @@ function TableWaitView.new(parent: Instance, callbacks: Callbacks): View
 	)
 	button(stack, "Leave", "LEAVE", COLORS.red, UDim2.new(0.5, 0, 0, 82), Vector2.new(228, 60), callbacks.onLeave)
 
+	local ai = button(
+		root,
+		"PlayWithAi",
+		"PLAY WITH AI",
+		COLORS.lime,
+		UDim2.fromScale(0.85, 0.47),
+		AI_BUTTON,
+		callbacks.onPlayWithAi
+	)
+	local aiScale = Instance.new("UIScale")
+	aiScale.Parent = ai
+
 	-- Fit to the screen: reference proportions, scaled by height, with a floor so every
 	-- action stays tappable on a small landscape phone.
 	local function layout()
@@ -167,6 +182,8 @@ function TableWaitView.new(parent: Instance, callbacks: Callbacks): View
 		end
 		local s = math.clamp(size.Y / DESIGN_HEIGHT, MIN_SCALE, MAX_SCALE)
 		stackScale.Scale = s
+		aiScale.Scale = s
+		ai.Position = UDim2.new(0, math.min(size.X * 0.85, size.X - AI_BUTTON.X * s / 2 - 8), 0.47, 0)
 		stack.Position = UDim2.new(0.5, 0, 1, -math.floor(STACK_BOTTOM * s))
 	end
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
@@ -174,8 +191,9 @@ function TableWaitView.new(parent: Instance, callbacks: Callbacks): View
 
 	local view = {} :: View
 	view.root = root
-	function view.Set(visible: boolean)
+	function view.Set(visible: boolean, canPlayWithAi: boolean)
 		root.Visible = visible
+		ai.Visible = canPlayWithAi
 		if visible then
 			layout()
 		end

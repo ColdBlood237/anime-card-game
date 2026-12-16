@@ -846,7 +846,8 @@ function render()
 	rail.Visible = nav.Visible
 	wallet.Visible = not panel.Visible and not rewardsOpen and not profileOpen and not seatedWaiting
 	tableWait.Set(
-		not panel.Visible and not rewardsOpen and not indexOpen and not titlesOpen and not profileOpen and seatedWaiting
+		not panel.Visible and not rewardsOpen and not indexOpen and not titlesOpen and not profileOpen and seatedWaiting,
+		me:GetAttribute("TableOccupancy") == 1 and me:GetAttribute("TableSeats") == 2
 	)
 
 	if not panel.Visible then
@@ -1429,6 +1430,9 @@ local function updatePills()
 end
 
 tableWait = TableWaitView.new(gui, {
+	onPlayWithAi = function()
+		(remotes:WaitForChild("StartAiMatch") :: RemoteEvent):FireServer()
+	end,
 	onInvite = invite,
 	onLeave = function()
 		(remotes.LeaveTable :: RemoteEvent):FireServer()
@@ -1446,7 +1450,7 @@ function Lobby.Start()
 	watchHudLayout(me.PlayerGui)
 	local matchGui = me.PlayerGui:WaitForChild("MatchUI")
 	matchGui:GetPropertyChangedSignal("Enabled"):Connect(render)
-	for _, name in { "WaitingTable", "InCardMatch", "InTower" } do
+	for _, name in { "WaitingTable", "TableOccupancy", "TableSeats", "InCardMatch", "InTower" } do
 		me:GetAttributeChangedSignal(name):Connect(render)
 	end
 	-- Popups and notices wait for the loading screen (ReplicatedFirst) to close, so nothing

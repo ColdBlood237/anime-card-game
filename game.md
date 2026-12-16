@@ -146,7 +146,7 @@ The match starts with a universe vote, then goes through auction, fighter buildi
 - **Results** show each assigned fighter and stat, the avatar, the existing S/A/B/C
   grade and a five-axis radar. **Flip** switches between winner and runner-up,
   or between the two builds on a draw. Only the winner wears the crown.
-- **Rematch** shows votes and the remaining time. Every participant must vote to
+- **Rematch** shows votes and the remaining time. All human participants must vote to
   rematch. **Leave** or the 30-second timeout frees the seat and returns the player
   to the Lobby. Tower retains its floor-specific result actions.
 
@@ -187,11 +187,11 @@ Only this, from start to finish:
   chair locker and the Shop. Rankings, the community vote and feedback have no HUD buttons:
   players read the leaderboard monuments and use the vote and feedback stands on the map. There is no spectate page and no lobby confetti
   button (dropped 2026-12-09). Each table has a floating board for nearby spectators.
-  During PvP builds, it shows the players, the current turn and the cards
+  During solo AI and PvP builds, it shows the players, the current turn and the cards
   already assigned to each attribute. Unplaced cards and base stats stay private.
   During the fight, the board keeps both completed builds above a brawl cloud with
   comic impacts and quiet punches heard only nearby. Results show the winner or draw.
-  PvP auctions show the floating lot card, current bid, flame countdown,
+  Solo AI and PvP auctions show the floating lot card, current bid, flame countdown,
   and each seat's remaining budget and cards won. Vote and Party use the match
   status line. Idle tables show seats and the
   win reward where applicable. Players in the match use their own match screen.
@@ -238,7 +238,7 @@ Only this, from start to finish:
   collected ones show their portrait and N/T, and complete ones get a check and a glow.
   The detail hint cycles between the card's universe, "win it in an auction", "N more to
   go" and "SET COMPLETE". Winning a card in an auction collects one copy after a
-  completed match. Forfeits award no copies. Earned counts in `p.cards`
+  completed match. Solo AI matches and forfeits award no copies. Earned counts in `p.cards`
   survive rarity changes, including copies above a card’s new target. New copies
   accumulate up to the current target. The set reward pays once per card ID, with a
   "Set complete" toast. An already paid set stays complete in the Index through
@@ -257,7 +257,7 @@ Only this, from start to finish:
   New saves use their first successful load. Best 3 keeps distinct completed PvP
   builds ranked by average, using only the five values revealed for that player's
   fighter. Rating shows the grade of the best build using the winner screen thresholds.
-  Tower and forfeits do not add builds. Collection shares its per-rarity
+  Solo AI, Tower, and forfeits do not add builds. Collection shares its per-rarity
   counts with Index. The quest total counts saved claims from the update onward and
   includes claims still present in an older save when it is migrated. The lobby's
   friends boost and the waiting-table Invite control remain available.
@@ -303,8 +303,10 @@ Only this, from start to finish:
 - **Duel** is 1v1 and pays a base $75 per win. **Party** is a four-player
   free-for-all scored by final average; the showdown compares each viewer with their
   strongest rival. Four-player tables offer only pools with at least 20 cards.
-- While waiting, a seated player can invite friends or leave. All current Lobby
-  tables seat two and start a duel when both seats are occupied.
+- While waiting, a seated player can invite friends, leave, or select **Play With AI**
+  from a two-seat table. Solo AI matches reserve the other seat for the Practice Bot
+  and award no progression. All current Lobby tables seat two and start a duel
+  when both seats are occupied by players.
 - SWAP, STEAL, REVEAL ALL and SHUFFLE share one pending checkout. The server records
   receipts in the saved MatchToolWalletV1 wallet and ignores duplicates. If the action
   becomes invalid before it can apply, the buyer keeps one **free retry of that same

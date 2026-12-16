@@ -29,7 +29,9 @@ local Universes = require(Data.Universes)
 local Auction = require(script.Parent.Parent.Match.Auction)
 local Placement = require(script.Parent.Parent.Match.Placement)
 local Battle = require(script.Parent.Parent.Match.Battle)
+local BotBrain = require(script.Parent.Parent.Match.BotBrain)
 local Contestant = require(script.Parent.Parent.Match.Contestant)
+local PracticeBot = require(script.Parent.Parent.Match.PracticeBot)
 local Progression = require(script.Parent.ProgressionService)
 local Checkout = require(script.Parent.CheckoutService)
 type Entry = Contestant.Contestant
@@ -56,6 +58,7 @@ type Match = {
 	endsAt: number, -- workspace:GetServerTimeNow() when the vote ends
 	auction: Auction.Auction?,
 	placement: Placement.Placement?,
+	botSeat: Seat?,
 	rematchVotes: { [Player]: boolean },
 	resultEndsAt: number, -- workspace:GetServerTimeNow() when the result screen closes
 	opponentLeft: boolean, -- someone left during the result: no rematch possible
@@ -136,6 +139,10 @@ local function finish(match: Match)
 	end
 	if matchesByTable[match.tableModel] == match then
 		matchesByTable[match.tableModel] = nil
+	end
+	if match.botSeat then
+		PracticeBot.Release(match.botSeat)
+		match.botSeat = nil
 	end
 	for _, player in match.players do
 		if matchByPlayer[player] == match then
@@ -317,12 +324,21 @@ local function runMatch(match: Match, universe: Universes.Universe?, auctionStar
 			for index, seat in state.players do
 				seats[index] = { userId = seat.userId, name = seat.name, budget = seat.budget, won = seat.cardCount }
 			end
+			if match.botSeat then
+				if sold and state.winnerUserId == 0 then
+					PracticeBot.SetFace(match.botSeat, "happy")
+				elseif not sold then
+					PracticeBot.SetFace(match.botSeat, "focused")
+				end
+			end
 			pendingBoard = TableSpectate.Auction(spectatorMode, {
 				lot = state.cardIndex,
 				lots = state.cardCount,
 				card = state.card,
 				bid = bid,
-				leader = if sold then nil else state.highestBidderName,
+				leader = if sold
+					then nil
+					else if state.highestBidderUserId == 0 then "BOT" else state.highestBidderName,
 				endsAt = if sold then at + Config.AuctionSoldSeconds else state.endsAt,
 				seats = seats,
 				sale = if sold then { at = at, buyerId = state.winnerUserId, automatic = state.automatic } else nil,
@@ -338,6 +354,7 @@ local function runMatch(match: Match, universe: Universes.Universe?, auctionStar
 				end
 			end
 		elseif state.phase == "AuctionDone" then
+			PracticeBot.SetFace(match.botSeat, "focused")
 			auctionSpectateOpen = false
 			pendingBoard, pendingLine = nil, nil
 			local sides = {}
@@ -351,10 +368,13 @@ local function runMatch(match: Match, universe: Universes.Universe?, auctionStar
 	end
 	local auction = Auction.new(match.contestants, deck, sendAuctionState)
 	match.phase = "Auction"
+	PracticeBot.SetFace(match.botSeat, "focused")
 	match.auction = auction
 	print(`[MatchService] {match.tableModel.Name}: auction started, deck of {#deck} cards`)
 
-	if not Auction.Run(auction) or match.ended then
+	-- The bot knows the universe's characters, not the order of the deck.
+	local brain = if match.mode == "Practice" then BotBrain.new(pool) else nil
+	if not Auction.Run(auction, brain) or match.ended then
 		return
 	end
 
@@ -399,6 +419,7 @@ local function runMatch(match: Match, universe: Universes.Universe?, auctionStar
 	end
 
 	match.phase = "Battle"
+	PracticeBot.SetFace(match.botSeat, "neutral")
 	match.tableModel:SetAttribute("PublicMatch", match.mode .. " · Showdown")
 	local presentation = {}
 	local fightAt = workspace:GetServerTimeNow() + Config.BattleIntroSeconds
@@ -468,6 +489,9 @@ local function runMatch(match: Match, universe: Universes.Universe?, auctionStar
 	match.tableModel:SetAttribute("PublicMatch", match.mode .. " · Results")
 	match.resultEndsAt = workspace:GetServerTimeNow() + Config.BattleEliminationSeconds + Config.RematchSeconds
 	local tableResult = presentation[match.players[1]].result
+	if match.botSeat and tableResult.winner then
+		PracticeBot.SetFace(match.botSeat, if tableResult.winner == 2 then "victory" else "sad")
+	end
 	setSpectate(
 		match,
 		"Result",
@@ -527,10 +551,10 @@ end
 
 function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: string?)
 	mode = mode or "Duel"
-	if mode ~= "Duel" and mode ~= "Party" then
+	if mode ~= "Duel" and mode ~= "Party" and mode ~= "Practice" then
 		return
 	end
-	local count = if mode == "Party" then 4 else 2
+	local count = if mode == "Party" then 4 elseif mode == "Practice" then 1 else 2
 	if #players ~= count or matchesByTable[tableModel] then
 		return
 	end
@@ -543,6 +567,9 @@ function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: s
 	local contestants: { Entry } = {}
 	for _, player in players do
 		table.insert(contestants, player)
+	end
+	if count == 1 then
+		table.insert(contestants, Contestant.NewBot("Practice Bot", 0))
 	end
 	local match: Match = {
 		tableModel = tableModel,
@@ -565,6 +592,16 @@ function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: s
 		matchByPlayer[player] = match
 		setJumpLocked(player, true)
 		player:SetAttribute("InCardMatch", true)
+	end
+	if mode == "Practice" then
+		local seat = PracticeBot.Reserve(tableModel)
+		if seat then
+			match.botSeat = seat
+			PracticeBot.SetFace(seat, "neutral")
+			task.spawn(PracticeBot.Spawn, seat, function()
+				return matchesByTable[tableModel] == match and not match.ended
+			end)
+		end
 	end
 
 	print(`[MatchService] {tableModel.Name}: match started, universe vote open`)
@@ -911,6 +948,7 @@ end
 function MatchService.Init() end
 
 function MatchService.Start()
+	task.defer(PracticeBot.Preload)
 	CastUniverseVote.OnServerEvent:Connect(onCastVote)
 	PlaceBid.OnServerEvent:Connect(onPlaceBid)
 	PaidBuildRequest.OnServerEvent:Connect(onBuildRequest)
