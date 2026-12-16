@@ -11,7 +11,6 @@
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Cards = require(script.Parent.Parent.Data.Cards)
 
-local BotBrain = require(script.Parent.BotBrain)
 local Contestant = require(script.Parent.Contestant)
 type Entry = Contestant.Contestant
 
@@ -28,7 +27,6 @@ export type Auction = {
 	highestBidder: Entry?,
 	used: { [Entry]: { [string]: boolean } },
 	passed: { [Entry]: boolean },
-	teamChanges: number, -- SWAPs and STEALs so far: the bot reprices the card after one
 	endsAt: number, -- workspace:GetServerTimeNow() when bidding on the current card ends
 	open: boolean, -- bidding on the current card is open
 	stopped: boolean, -- the match was cancelled
@@ -230,7 +228,6 @@ function Auction.SwapCards(auction: Auction, player: Entry, rival: Entry, give: 
 	local yours, theirs = auction.won[player], auction.won[rival]
 	local given, received = yours[from], theirs[to]
 	yours[from], theirs[to] = received, given
-	auction.teamChanges += 1
 	local used = auction.used[player] or {}
 	used.Swap = true
 	auction.used[player] = used
@@ -274,7 +271,6 @@ function Auction.Steal(auction: Auction, player: Entry, rival: Entry, get: strin
 	local card = auction.won[rival][slot]
 	table.remove(auction.won[rival], slot)
 	table.insert(auction.won[player], card)
-	auction.teamChanges += 1
 	local used = auction.used[player] or {}
 	used.Steal = true
 	auction.used[player] = used
@@ -308,7 +304,6 @@ function Auction.new(players: { Entry }, cards: { Cards.Card }, send: SendFn): A
 		highestBidder = nil,
 		passed = {},
 		used = {},
-		teamChanges = 0,
 		endsAt = 0,
 		open = false,
 		stopped = false,
@@ -342,30 +337,9 @@ local function closeLot(auction: Auction, card: Cards.Card, buyer: Entry?, price
 	task.wait(Config.AuctionSoldSeconds)
 end
 
-local function team(auction: Auction, player: Entry): BotBrain.Team
-	return {
-		won = auction.won[player],
-		slots = slotsLeft(auction, player),
-		budget = auction.budgets[player],
-		maxBid = maxBid(auction, player),
-	}
-end
-
--- The brain sees the card on offer and both teams, never the deck.
-local function botLimit(auction: Auction, brain: BotBrain.Brain, bot: Entry, card: Cards.Card): number
-	local rivals = {}
-	for _, player in auction.players do
-		if player ~= bot then
-			table.insert(rivals, team(auction, player))
-		end
-	end
-	return BotBrain.Limit(brain, card, team(auction, bot), rivals)
-end
-
 -- With only one team left to fill, award the next cards in deck order. If the deck runs
 -- out first, use set-aside cards so every team still reaches its full size.
--- `brain` plays for the Practice Bot.
-function Auction.Run(auction: Auction, brain: BotBrain.Brain?): boolean
+function Auction.Run(auction: Auction): boolean
 	local unsold: { Cards.Card } = {}
 	for index, card in auction.cards do
 		if auction.stopped then
@@ -388,25 +362,7 @@ function Auction.Run(auction: Auction, brain: BotBrain.Brain?): boolean
 		auction.open = true
 		sendCardState(auction)
 
-		local botNext = now() + 1
-		local limit, pricedAt = 0, -1
 		while not auction.stopped and now() < auction.endsAt and not isDecided(auction) do
-			if brain and now() >= botNext then
-				botNext = now() + 1.2
-				for _, player in auction.players do
-					if not Contestant.AsPlayer(player) and canStillBid(auction, player) then
-						if pricedAt ~= auction.teamChanges then
-							limit, pricedAt = botLimit(auction, brain, player, card), auction.teamChanges
-						end
-						local raise = BotBrain.Raise(auction.highestBid, limit)
-						if raise then
-							Auction.Bid(auction, player, raise)
-						else
-							Auction.Pass(auction, player)
-						end
-					end
-				end
-			end
 			task.wait(0.1)
 		end
 		auction.open = false

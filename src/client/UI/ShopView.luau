@@ -554,7 +554,6 @@ function ShopView.new(parent: Instance, callbacks: Callbacks): View
 			return
 		end
 		local cash = p.cash or 0
-		local unlimitedCash = lastState.unlimitedCash == true
 		for _, offer in Catalog.Offers do
 			local entry = offerCards[offer.id]
 			if not entry then
@@ -576,7 +575,7 @@ function ShopView.new(parent: Instance, callbacks: Callbacks): View
 			elseif offer.robux then
 				entry.price.SetPrice(tostring(offer.robux), "robux", Tools.VipBundleProductId > 0)
 			else
-				entry.price.SetPrice("$" .. withCommas(offer.price), "coin", unlimitedCash or cash >= offer.price)
+				entry.price.SetPrice("$" .. withCommas(offer.price), "coin", cash >= offer.price)
 			end
 			if animate and owned and not entry.owned then
 				entry.price.Pop()
@@ -595,7 +594,7 @@ function ShopView.new(parent: Instance, callbacks: Callbacks): View
 			elseif skin.robux then
 				price.SetPrice(tostring(skin.robux), "robux", true)
 			else
-				price.SetPrice("$" .. withCommas(skin.price), "coin", unlimitedCash or cash >= skin.price)
+				price.SetPrice("$" .. withCommas(skin.price), "coin", cash >= skin.price)
 			end
 			if animate and ((owned and not entry.owned) or (equipped and not entry.equipped)) then
 				price.Pop()

@@ -15,6 +15,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 97,
+      "speed": 99,
+      "durability": 96,
+      "ability": 88,
+      "iq": 93
     }
   },
   {
@@ -33,6 +40,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 96,
+      "speed": 97,
+      "durability": 95,
+      "ability": 81,
+      "iq": 90
     }
   },
   {
@@ -51,6 +65,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 93,
+      "speed": 93,
+      "durability": 92,
+      "ability": 76,
+      "iq": 88
     }
   },
   {
@@ -69,6 +90,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 95,
+      "speed": 95,
+      "durability": 96,
+      "ability": 82,
+      "iq": 93
     }
   },
   {
@@ -87,6 +115,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 100,
+      "durability": 99,
+      "ability": 96,
+      "iq": 91
     }
   },
   {
@@ -105,6 +140,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 86,
+      "speed": 86,
+      "durability": 81,
+      "ability": 73,
+      "iq": 87
     }
   },
   {
@@ -123,6 +165,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 99,
+      "speed": 98,
+      "durability": 99,
+      "ability": 75,
+      "iq": 88
     }
   },
   {
@@ -141,6 +190,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 99,
+      "speed": 96,
+      "durability": 98,
+      "ability": 71,
+      "iq": 69
     }
   },
   {
@@ -159,6 +215,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 91,
+      "speed": 90,
+      "durability": 90,
+      "ability": 84,
+      "iq": 89
     }
   },
   {
@@ -177,6 +240,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 89,
+      "speed": 89,
+      "durability": 87,
+      "ability": 86,
+      "iq": 97
     }
   },
   {
@@ -195,6 +265,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 100,
+      "durability": 100,
+      "ability": 56,
+      "iq": 77
     }
   },
   {
@@ -213,6 +290,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 71,
+      "speed": 78,
+      "durability": 56,
+      "ability": 76,
+      "iq": 82
     }
   },
   {
@@ -231,6 +315,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 99,
+      "speed": 99,
+      "durability": 95,
+      "ability": 100,
+      "iq": 99
     }
   },
   {
@@ -249,6 +340,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 25,
+      "speed": 77,
+      "durability": 28,
+      "ability": 96,
+      "iq": 87
     }
   },
   {
@@ -267,6 +365,13 @@
       "x": 458,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 53,
+      "speed": 79,
+      "durability": 44,
+      "ability": 56,
+      "iq": 79
     }
   },
   {
@@ -285,6 +390,13 @@
       "x": 686,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 99,
+      "speed": 100,
+      "durability": 100,
+      "ability": 94,
+      "iq": 91
     }
   },
   {
@@ -303,6 +415,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 91,
+      "speed": 100,
+      "durability": 89,
+      "ability": 98,
+      "iq": 94
     }
   },
   {
@@ -321,6 +440,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 99,
+      "durability": 100,
+      "ability": 100,
+      "iq": 96
     }
   },
   {
@@ -339,6 +465,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 57,
+      "speed": 84,
+      "durability": 48,
+      "ability": 92,
+      "iq": 98
     }
   },
   {
@@ -357,6 +490,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 61,
+      "speed": 85,
+      "durability": 52,
+      "ability": 85,
+      "iq": 97
     }
   },
   {
@@ -375,6 +515,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 57,
+      "speed": 93,
+      "durability": 48,
+      "ability": 88,
+      "iq": 97
     }
   },
   {
@@ -393,6 +540,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 74,
+      "speed": 84,
+      "durability": 60,
+      "ability": 55,
+      "iq": 75
     }
   },
   {
@@ -411,6 +565,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 39,
+      "speed": 68,
+      "durability": 42,
+      "ability": 88,
+      "iq": 89
     }
   },
   {
@@ -429,6 +590,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 72,
+      "speed": 77,
+      "durability": 60,
+      "ability": 84,
+      "iq": 92
     }
   },
   {
@@ -447,6 +615,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 88,
+      "speed": 75,
+      "durability": 61,
+      "ability": 80,
+      "iq": 88
     }
   },
   {
@@ -465,6 +640,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 96,
+      "speed": 98,
+      "durability": 95,
+      "ability": 93,
+      "iq": 92
     }
   },
   {
@@ -483,6 +665,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 91,
+      "speed": 93,
+      "durability": 88,
+      "ability": 70,
+      "iq": 89
     }
   },
   {
@@ -501,6 +690,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 96,
+      "durability": 100,
+      "ability": 86,
+      "iq": 88
     }
   },
   {
@@ -519,6 +715,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 92,
+      "speed": 100,
+      "durability": 73,
+      "ability": 83,
+      "iq": 98
     }
   },
   {
@@ -537,6 +740,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 96,
+      "speed": 81,
+      "durability": 86,
+      "ability": 89,
+      "iq": 96
     }
   },
   {
@@ -555,6 +765,13 @@
       "x": 458,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 89,
+      "speed": 99,
+      "durability": 89,
+      "ability": 71,
+      "iq": 93
     }
   },
   {
@@ -573,6 +790,13 @@
       "x": 686,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 63,
+      "speed": 81,
+      "durability": 64,
+      "ability": 98,
+      "iq": 99
     }
   },
   {
@@ -591,6 +815,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 71,
+      "speed": 83,
+      "durability": 56,
+      "ability": 88,
+      "iq": 88
     }
   },
   {
@@ -609,6 +840,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 35,
+      "speed": 48,
+      "durability": 48,
+      "ability": 64,
+      "iq": 91
     }
   },
   {
@@ -627,6 +865,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 30,
+      "speed": 44,
+      "durability": 43,
+      "ability": 85,
+      "iq": 95
     }
   },
   {
@@ -645,6 +890,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 99,
+      "speed": 100,
+      "durability": 100,
+      "ability": 79,
+      "iq": 85
     }
   },
   {
@@ -663,6 +915,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 95,
+      "speed": 98,
+      "durability": 94,
+      "ability": 98,
+      "iq": 99
     }
   },
   {
@@ -681,6 +940,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 95,
+      "speed": 96,
+      "durability": 94,
+      "ability": 100,
+      "iq": 97
     }
   },
   {
@@ -699,6 +965,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 78,
+      "speed": 91,
+      "durability": 78,
+      "ability": 83,
+      "iq": 91
     }
   },
   {
@@ -717,6 +990,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 91,
+      "durability": 98,
+      "ability": 66,
+      "iq": 78
     }
   },
   {
@@ -735,6 +1015,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 90,
+      "durability": 73,
+      "ability": 90,
+      "iq": 91
     }
   },
   {
@@ -753,6 +1040,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 22,
+      "speed": 51,
+      "durability": 29,
+      "ability": 95,
+      "iq": 80
     }
   },
   {
@@ -771,6 +1065,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 66,
+      "speed": 91,
+      "durability": 61,
+      "ability": 93,
+      "iq": 94
     }
   },
   {
@@ -789,6 +1090,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 93,
+      "speed": 97,
+      "durability": 92,
+      "ability": 100,
+      "iq": 98
     }
   },
   {
@@ -807,6 +1115,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 100,
+      "durability": 100,
+      "ability": 99,
+      "iq": 100
     }
   },
   {
@@ -825,6 +1140,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 91,
+      "speed": 88,
+      "durability": 92,
+      "ability": 80,
+      "iq": 89
     }
   },
   {
@@ -843,6 +1165,13 @@
       "x": 458,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 55,
+      "speed": 70,
+      "durability": 52,
+      "ability": 81,
+      "iq": 91
     }
   },
   {
@@ -861,6 +1190,13 @@
       "x": 686,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 91,
+      "speed": 93,
+      "durability": 90,
+      "ability": 67,
+      "iq": 95
     }
   },
   {
@@ -879,6 +1215,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 91,
+      "speed": 94,
+      "durability": 92,
+      "ability": 65,
+      "iq": 89
     }
   },
   {
@@ -897,6 +1240,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 47,
+      "speed": 57,
+      "durability": 44,
+      "ability": 75,
+      "iq": 85
     }
   },
   {
@@ -915,6 +1265,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 93,
+      "speed": 62,
+      "durability": 79,
+      "ability": 100,
+      "iq": 93
     }
   },
   {
@@ -933,6 +1290,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 52,
+      "speed": 100,
+      "durability": 41,
+      "ability": 69,
+      "iq": 96
     }
   },
   {
@@ -951,6 +1315,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 54,
+      "speed": 95,
+      "durability": 43,
+      "ability": 66,
+      "iq": 87
     }
   },
   {
@@ -969,6 +1340,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 34,
+      "durability": 77,
+      "ability": 94,
+      "iq": 99
     }
   },
   {
@@ -987,6 +1365,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 75,
+      "speed": 82,
+      "durability": 72,
+      "ability": 70,
+      "iq": 94
     }
   },
   {
@@ -1005,6 +1390,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 84,
+      "speed": 100,
+      "durability": 75,
+      "ability": 77,
+      "iq": 98
     }
   },
   {
@@ -1023,6 +1415,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 92,
+      "durability": 94,
+      "ability": 95,
+      "iq": 92
     }
   },
   {
@@ -1041,6 +1440,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 75,
+      "speed": 80,
+      "durability": 78,
+      "ability": 63,
+      "iq": 92
     }
   },
   {
@@ -1059,6 +1465,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 70,
+      "speed": 76,
+      "durability": 72,
+      "ability": 56,
+      "iq": 84
     }
   },
   {
@@ -1077,6 +1490,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 70,
+      "speed": 90,
+      "durability": 63,
+      "ability": 60,
+      "iq": 86
     }
   },
   {
@@ -1095,6 +1515,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 52,
+      "speed": 87,
+      "durability": 54,
+      "ability": 73,
+      "iq": 100
     }
   },
   {
@@ -1113,6 +1540,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 97,
+      "speed": 96,
+      "durability": 80,
+      "ability": 65,
+      "iq": 73
     }
   },
   {
@@ -1131,6 +1565,13 @@
       "x": 458,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 64,
+      "speed": 89,
+      "durability": 57,
+      "ability": 76,
+      "iq": 93
     }
   },
   {
@@ -1149,6 +1590,13 @@
       "x": 686,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 99,
+      "durability": 100,
+      "ability": 88,
+      "iq": 100
     }
   },
   {
@@ -1167,6 +1615,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 68,
+      "speed": 76,
+      "durability": 61,
+      "ability": 79,
+      "iq": 94
     }
   },
   {
@@ -1185,6 +1640,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 74,
+      "speed": 100,
+      "durability": 63,
+      "ability": 91,
+      "iq": 96
     }
   },
   {
@@ -1203,6 +1665,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 61,
+      "speed": 74,
+      "durability": 56,
+      "ability": 93,
+      "iq": 96
     }
   },
   {
@@ -1221,6 +1690,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 49,
+      "speed": 50,
+      "durability": 43,
+      "ability": 51,
+      "iq": 77
     }
   },
   {
@@ -1239,6 +1715,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 100,
+      "durability": 91,
+      "ability": 90,
+      "iq": 100
     }
   },
   {
@@ -1257,6 +1740,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 99,
+      "speed": 91,
+      "durability": 94,
+      "ability": 55,
+      "iq": 94
     }
   },
   {
@@ -1275,6 +1765,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 80,
+      "speed": 76,
+      "durability": 74,
+      "ability": 98,
+      "iq": 100
     }
   },
   {
@@ -1293,6 +1790,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 47,
+      "speed": 91,
+      "durability": 57,
+      "ability": 81,
+      "iq": 98
     }
   },
   {
@@ -1311,6 +1815,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 40,
+      "speed": 65,
+      "durability": 53,
+      "ability": 86,
+      "iq": 91
     }
   },
   {
@@ -1329,6 +1840,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 31,
+      "speed": 49,
+      "durability": 34,
+      "ability": 82,
+      "iq": 90
     }
   },
   {
@@ -1347,6 +1865,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 34,
+      "speed": 100,
+      "durability": 55,
+      "ability": 100,
+      "iq": 83
     }
   },
   {
@@ -1365,6 +1890,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 55,
+      "speed": 61,
+      "durability": 41,
+      "ability": 80,
+      "iq": 97
     }
   },
   {
@@ -1383,6 +1915,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 39,
+      "speed": 52,
+      "durability": 31,
+      "ability": 81,
+      "iq": 98
     }
   },
   {
@@ -1401,6 +1940,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 70,
+      "speed": 61,
+      "durability": 64,
+      "ability": 79,
+      "iq": 94
     }
   },
   {
@@ -1419,6 +1965,13 @@
       "x": 458,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 87,
+      "speed": 100,
+      "durability": 52,
+      "ability": 89,
+      "iq": 98
     }
   },
   {
@@ -1437,6 +1990,13 @@
       "x": 686,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 79,
+      "speed": 96,
+      "durability": 44,
+      "ability": 100,
+      "iq": 97
     }
   },
   {
@@ -1455,6 +2015,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 89,
+      "speed": 100,
+      "durability": 76,
+      "ability": 91,
+      "iq": 94
     }
   },
   {
@@ -1473,6 +2040,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 82,
+      "speed": 84,
+      "durability": 76,
+      "ability": 100,
+      "iq": 89
     }
   },
   {
@@ -1491,6 +2065,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 88,
+      "speed": 94,
+      "durability": 91,
+      "ability": 91,
+      "iq": 93
     }
   },
   {
@@ -1509,6 +2090,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 100,
+      "durability": 100,
+      "ability": 100,
+      "iq": 100
     }
   },
   {
@@ -1527,6 +2115,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 68,
+      "speed": 65,
+      "durability": 58,
+      "ability": 64,
+      "iq": 86
     }
   },
   {
@@ -1545,6 +2140,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 79,
+      "durability": 46,
+      "ability": 100,
+      "iq": 100
     }
   },
   {
@@ -1563,6 +2165,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 55,
+      "speed": 54,
+      "durability": 46,
+      "ability": 56,
+      "iq": 67
     }
   },
   {
@@ -1581,6 +2190,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 98,
+      "speed": 100,
+      "durability": 96,
+      "ability": 95,
+      "iq": 92
     }
   },
   {
@@ -1599,6 +2215,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 94,
+      "speed": 95,
+      "durability": 89,
+      "ability": 91,
+      "iq": 98
     }
   },
   {
@@ -1617,6 +2240,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 99,
+      "speed": 96,
+      "durability": 100,
+      "ability": 91,
+      "iq": 94
     }
   },
   {
@@ -1635,6 +2265,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 98,
+      "speed": 95,
+      "durability": 89,
+      "ability": 87,
+      "iq": 94
     }
   },
   {
@@ -1653,6 +2290,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 82,
+      "speed": 90,
+      "durability": 85,
+      "ability": 74,
+      "iq": 92
     }
   },
   {
@@ -1671,6 +2315,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 71,
+      "speed": 82,
+      "durability": 84,
+      "ability": 100,
+      "iq": 97
     }
   },
   {
@@ -1689,6 +2340,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 96,
+      "speed": 100,
+      "durability": 96,
+      "ability": 90,
+      "iq": 92
     }
   },
   {
@@ -1707,6 +2365,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 37,
+      "speed": 72,
+      "durability": 30,
+      "ability": 51,
+      "iq": 96
     }
   },
   {
@@ -1725,6 +2390,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 40,
+      "speed": 65,
+      "durability": 34,
+      "ability": 47,
+      "iq": 100
     }
   },
   {
@@ -1743,6 +2415,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 35,
+      "speed": 72,
+      "durability": 30,
+      "ability": 53,
+      "iq": 81
     }
   },
   {
@@ -1761,6 +2440,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 97,
+      "speed": 53,
+      "durability": 100,
+      "ability": 74,
+      "iq": 85
     }
   },
   {
@@ -1779,6 +2465,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 39,
+      "speed": 74,
+      "durability": 32,
+      "ability": 54,
+      "iq": 89
     }
   },
   {
@@ -1797,6 +2490,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 88,
+      "speed": 69,
+      "durability": 86,
+      "ability": 80,
+      "iq": 89
     }
   },
   {
@@ -1815,6 +2515,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 82,
+      "speed": 76,
+      "durability": 75,
+      "ability": 79,
+      "iq": 74
     }
   },
   {
@@ -1833,6 +2540,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 77,
+      "speed": 84,
+      "durability": 82,
+      "ability": 66,
+      "iq": 93
     }
   },
   {
@@ -1851,6 +2565,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 79,
+      "speed": 82,
+      "durability": 82,
+      "ability": 68,
+      "iq": 95
     }
   },
   {
@@ -1869,6 +2590,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 71,
+      "speed": 69,
+      "durability": 68,
+      "ability": 61,
+      "iq": 93
     }
   },
   {
@@ -1887,6 +2615,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 87,
+      "speed": 88,
+      "durability": 86,
+      "ability": 95,
+      "iq": 95
     }
   },
   {
@@ -1905,6 +2640,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 78,
+      "speed": 78,
+      "durability": 72,
+      "ability": 88,
+      "iq": 93
     }
   },
   {
@@ -1923,6 +2665,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 36,
+      "speed": 51,
+      "durability": 34,
+      "ability": 81,
+      "iq": 99
     }
   },
   {
@@ -1941,6 +2690,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 57,
+      "speed": 45,
+      "durability": 83,
+      "ability": 51,
+      "iq": 82
     }
   },
   {
@@ -1959,6 +2715,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 95,
+      "durability": 100,
+      "ability": 100,
+      "iq": 94
     }
   },
   {
@@ -1977,6 +2740,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 31,
+      "speed": 43,
+      "durability": 33,
+      "ability": 68,
+      "iq": 79
     }
   },
   {
@@ -1995,6 +2765,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 68,
+      "speed": 80,
+      "durability": 61,
+      "ability": 99,
+      "iq": 98
     }
   },
   {
@@ -2013,6 +2790,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 91,
+      "speed": 91,
+      "durability": 84,
+      "ability": 76,
+      "iq": 89
     }
   },
   {
@@ -2031,6 +2815,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 63,
+      "speed": 81,
+      "durability": 54,
+      "ability": 84,
+      "iq": 86
     }
   },
   {
@@ -2049,6 +2840,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 24,
+      "speed": 49,
+      "durability": 25,
+      "ability": 78,
+      "iq": 89
     }
   },
   {
@@ -2067,6 +2865,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 75,
+      "speed": 70,
+      "durability": 73,
+      "ability": 57,
+      "iq": 72
     }
   },
   {
@@ -2085,6 +2890,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 70,
+      "speed": 82,
+      "durability": 63,
+      "ability": 70,
+      "iq": 97
     }
   },
   {
@@ -2103,6 +2915,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 92,
+      "speed": 94,
+      "durability": 80,
+      "ability": 84,
+      "iq": 83
     }
   },
   {
@@ -2121,6 +2940,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 20,
+      "speed": 20,
+      "durability": 20,
+      "ability": 25,
+      "iq": 68
     }
   },
   {
@@ -2139,6 +2965,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 71,
+      "speed": 82,
+      "durability": 83,
+      "ability": 72,
+      "iq": 84
     }
   },
   {
@@ -2157,6 +2990,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 58,
+      "speed": 86,
+      "durability": 49,
+      "ability": 70,
+      "iq": 88
     }
   },
   {
@@ -2175,6 +3015,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 27,
+      "speed": 36,
+      "durability": 29,
+      "ability": 30,
+      "iq": 96
     }
   },
   {
@@ -2193,6 +3040,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 78,
+      "speed": 100,
+      "durability": 71,
+      "ability": 88,
+      "iq": 100
     }
   },
   {
@@ -2211,6 +3065,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 76,
+      "speed": 77,
+      "durability": 83,
+      "ability": 76,
+      "iq": 90
     }
   },
   {
@@ -2229,6 +3090,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 78,
+      "speed": 86,
+      "durability": 83,
+      "ability": 73,
+      "iq": 86
     }
   },
   {
@@ -2247,6 +3115,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 64,
+      "speed": 68,
+      "durability": 57,
+      "ability": 64,
+      "iq": 90
     }
   },
   {
@@ -2265,6 +3140,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 64,
+      "speed": 70,
+      "durability": 77,
+      "ability": 82,
+      "iq": 85
     }
   },
   {
@@ -2283,6 +3165,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 76,
+      "speed": 75,
+      "durability": 77,
+      "ability": 67,
+      "iq": 83
     }
   },
   {
@@ -2301,6 +3190,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 26,
+      "speed": 33,
+      "durability": 25,
+      "ability": 26,
+      "iq": 77
     }
   },
   {
@@ -2319,6 +3215,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 39,
+      "speed": 53,
+      "durability": 31,
+      "ability": 52,
+      "iq": 92
     }
   },
   {
@@ -2337,6 +3240,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 57,
+      "speed": 80,
+      "durability": 40,
+      "ability": 57,
+      "iq": 95
     }
   },
   {
@@ -2355,6 +3265,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 76,
+      "speed": 81,
+      "durability": 100,
+      "ability": 64,
+      "iq": 91
     }
   },
   {
@@ -2373,6 +3290,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 65,
+      "speed": 70,
+      "durability": 47,
+      "ability": 74,
+      "iq": 91
     }
   },
   {
@@ -2391,6 +3315,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 48,
+      "speed": 57,
+      "durability": 36,
+      "ability": 49,
+      "iq": 97
     }
   },
   {
@@ -2409,6 +3340,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 68,
+      "speed": 98,
+      "durability": 47,
+      "ability": 70,
+      "iq": 99
     }
   },
   {
@@ -2427,6 +3365,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 72,
+      "speed": 91,
+      "durability": 72,
+      "ability": 68,
+      "iq": 91
     }
   },
   {
@@ -2445,6 +3390,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 20,
+      "speed": 37,
+      "durability": 20,
+      "ability": 67,
+      "iq": 96
     }
   },
   {
@@ -2463,6 +3415,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 69,
+      "speed": 80,
+      "durability": 66,
+      "ability": 82,
+      "iq": 87
     }
   },
   {
@@ -2481,6 +3440,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 74,
+      "speed": 74,
+      "durability": 78,
+      "ability": 59,
+      "iq": 88
     }
   },
   {
@@ -2499,6 +3465,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 61,
+      "speed": 52,
+      "durability": 60,
+      "ability": 46,
+      "iq": 83
     }
   },
   {
@@ -2517,6 +3490,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 51,
+      "speed": 59,
+      "durability": 51,
+      "ability": 66,
+      "iq": 82
     }
   },
   {
@@ -2535,6 +3515,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 85,
+      "speed": 57,
+      "durability": 94,
+      "ability": 52,
+      "iq": 86
     }
   },
   {
@@ -2553,6 +3540,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 79,
+      "speed": 80,
+      "durability": 100,
+      "ability": 79,
+      "iq": 100
     }
   },
   {
@@ -2571,6 +3565,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 56,
+      "speed": 59,
+      "durability": 57,
+      "ability": 52,
+      "iq": 79
     }
   },
   {
@@ -2589,6 +3590,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 65,
+      "speed": 86,
+      "durability": 61,
+      "ability": 87,
+      "iq": 88
     }
   },
   {
@@ -2607,6 +3615,13 @@
       "x": 258,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 85,
+      "speed": 88,
+      "durability": 84,
+      "ability": 76,
+      "iq": 81
     }
   },
   {
@@ -2625,6 +3640,13 @@
       "x": 514,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 60,
+      "speed": 65,
+      "durability": 49,
+      "ability": 62,
+      "iq": 100
     }
   },
   {
@@ -2643,6 +3665,13 @@
       "x": 770,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 85,
+      "speed": 97,
+      "durability": 49,
+      "ability": 83,
+      "iq": 96
     }
   },
   {
@@ -2661,6 +3690,13 @@
       "x": 2,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 75,
+      "speed": 87,
+      "durability": 52,
+      "ability": 77,
+      "iq": 97
     }
   },
   {
@@ -2679,6 +3715,13 @@
       "x": 258,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 84,
+      "durability": 44,
+      "ability": 89,
+      "iq": 93
     }
   },
   {
@@ -2697,6 +3740,13 @@
       "x": 514,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 85,
+      "speed": 96,
+      "durability": 47,
+      "ability": 92,
+      "iq": 96
     }
   },
   {
@@ -2715,6 +3765,13 @@
       "x": 770,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 38,
+      "speed": 58,
+      "durability": 34,
+      "ability": 66,
+      "iq": 89
     }
   },
   {
@@ -2733,6 +3790,13 @@
       "x": 2,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 70,
+      "speed": 78,
+      "durability": 60,
+      "ability": 79,
+      "iq": 91
     }
   },
   {
@@ -2751,6 +3815,13 @@
       "x": 258,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 50,
+      "speed": 70,
+      "durability": 44,
+      "ability": 57,
+      "iq": 98
     }
   },
   {
@@ -2769,6 +3840,13 @@
       "x": 514,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 100,
+      "durability": 100,
+      "ability": 99,
+      "iq": 87
     }
   },
   {
@@ -2787,6 +3865,13 @@
       "x": 770,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 72,
+      "speed": 88,
+      "durability": 60,
+      "ability": 70,
+      "iq": 94
     }
   },
   {
@@ -2805,6 +3890,13 @@
       "x": 2,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 71,
+      "speed": 89,
+      "durability": 69,
+      "ability": 94,
+      "iq": 99
     }
   },
   {
@@ -2823,6 +3915,13 @@
       "x": 258,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 82,
+      "speed": 100,
+      "durability": 81,
+      "ability": 88,
+      "iq": 94
     }
   },
   {
@@ -2841,6 +3940,13 @@
       "x": 514,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 34,
+      "speed": 61,
+      "durability": 30,
+      "ability": 71,
+      "iq": 100
     }
   },
   {
@@ -2859,6 +3965,13 @@
       "x": 770,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 85,
+      "speed": 73,
+      "durability": 84,
+      "ability": 89,
+      "iq": 93
     }
   },
   {
@@ -2877,6 +3990,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 35,
+      "speed": 47,
+      "durability": 32,
+      "ability": 74,
+      "iq": 94
     }
   },
   {
@@ -2895,6 +4015,13 @@
       "x": 258,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 74,
+      "speed": 99,
+      "durability": 77,
+      "ability": 96,
+      "iq": 94
     }
   },
   {
@@ -2913,6 +4040,13 @@
       "x": 514,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 78,
+      "speed": 94,
+      "durability": 77,
+      "ability": 89,
+      "iq": 90
     }
   },
   {
@@ -2931,6 +4065,13 @@
       "x": 770,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 44,
+      "speed": 81,
+      "durability": 41,
+      "ability": 100,
+      "iq": 98
     }
   },
   {
@@ -2949,6 +4090,13 @@
       "x": 2,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 96,
+      "durability": 100,
+      "ability": 86,
+      "iq": 91
     }
   },
   {
@@ -2967,6 +4115,13 @@
       "x": 258,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 74,
+      "speed": 96,
+      "durability": 70,
+      "ability": 75,
+      "iq": 87
     }
   },
   {
@@ -2985,6 +4140,13 @@
       "x": 514,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 48,
+      "speed": 40,
+      "durability": 50,
+      "ability": 25,
+      "iq": 98
     }
   },
   {
@@ -3003,6 +4165,13 @@
       "x": 770,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 30,
+      "speed": 67,
+      "durability": 40,
+      "ability": 72,
+      "iq": 91
     }
   },
   {
@@ -3021,6 +4190,13 @@
       "x": 2,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 37,
+      "speed": 89,
+      "durability": 55,
+      "ability": 84,
+      "iq": 92
     }
   },
   {
@@ -3039,6 +4215,13 @@
       "x": 258,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 55,
+      "speed": 67,
+      "durability": 70,
+      "ability": 74,
+      "iq": 92
     }
   },
   {
@@ -3057,6 +4240,13 @@
       "x": 514,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 62,
+      "speed": 100,
+      "durability": 90,
+      "ability": 94,
+      "iq": 91
     }
   },
   {
@@ -3075,6 +4265,13 @@
       "x": 770,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 72,
+      "speed": 81,
+      "durability": 67,
+      "ability": 67,
+      "iq": 94
     }
   },
   {
@@ -3093,6 +4290,13 @@
       "x": 2,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 89,
+      "speed": 91,
+      "durability": 88,
+      "ability": 69,
+      "iq": 97
     }
   },
   {
@@ -3111,6 +4315,13 @@
       "x": 258,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 91,
+      "speed": 94,
+      "durability": 91,
+      "ability": 81,
+      "iq": 93
     }
   },
   {
@@ -3129,6 +4340,13 @@
       "x": 514,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 90,
+      "speed": 74,
+      "durability": 96,
+      "ability": 71,
+      "iq": 87
     }
   },
   {
@@ -3147,6 +4365,13 @@
       "x": 770,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 74,
+      "speed": 63,
+      "durability": 62,
+      "ability": 71,
+      "iq": 100
     }
   },
   {
@@ -3165,6 +4390,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 93,
+      "speed": 93,
+      "durability": 93,
+      "ability": 95,
+      "iq": 99
     }
   },
   {
@@ -3183,6 +4415,13 @@
       "x": 258,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 75,
+      "speed": 83,
+      "durability": 75,
+      "ability": 89,
+      "iq": 98
     }
   },
   {
@@ -3201,6 +4440,13 @@
       "x": 514,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 39,
+      "speed": 59,
+      "durability": 43,
+      "ability": 94,
+      "iq": 99
     }
   },
   {
@@ -3219,6 +4465,13 @@
       "x": 770,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 97,
+      "speed": 99,
+      "durability": 97,
+      "ability": 88,
+      "iq": 95
     }
   },
   {
@@ -3237,6 +4490,13 @@
       "x": 2,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 90,
+      "durability": 95,
+      "ability": 100,
+      "iq": 99
     }
   },
   {
@@ -3255,6 +4515,13 @@
       "x": 258,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 75,
+      "speed": 100,
+      "durability": 77,
+      "ability": 96,
+      "iq": 100
     }
   },
   {
@@ -3273,6 +4540,13 @@
       "x": 514,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 97,
+      "speed": 92,
+      "durability": 100,
+      "ability": 78,
+      "iq": 95
     }
   },
   {
@@ -3291,6 +4565,13 @@
       "x": 770,
       "y": 258,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 97,
+      "speed": 100,
+      "durability": 85,
+      "ability": 93,
+      "iq": 84
     }
   },
   {
@@ -3309,6 +4590,13 @@
       "x": 2,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 66,
+      "speed": 82,
+      "durability": 67,
+      "ability": 88,
+      "iq": 100
     }
   },
   {
@@ -3327,6 +4615,13 @@
       "x": 258,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 92,
+      "durability": 87,
+      "ability": 75,
+      "iq": 89
     }
   },
   {
@@ -3345,6 +4640,13 @@
       "x": 514,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 98,
+      "speed": 97,
+      "durability": 82,
+      "ability": 63,
+      "iq": 93
     }
   },
   {
@@ -3363,6 +4665,13 @@
       "x": 770,
       "y": 514,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 53,
+      "speed": 73,
+      "durability": 56,
+      "ability": 80,
+      "iq": 81
     }
   },
   {
@@ -3381,6 +4690,13 @@
       "x": 2,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 90,
+      "durability": 100,
+      "ability": 80,
+      "iq": 84
     }
   },
   {
@@ -3399,6 +4715,13 @@
       "x": 258,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 94,
+      "speed": 95,
+      "durability": 100,
+      "ability": 80,
+      "iq": 92
     }
   },
   {
@@ -3417,6 +4740,13 @@
       "x": 514,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 55,
+      "speed": 88,
+      "durability": 54,
+      "ability": 94,
+      "iq": 89
     }
   },
   {
@@ -3435,6 +4765,13 @@
       "x": 770,
       "y": 770,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 84,
+      "speed": 65,
+      "durability": 77,
+      "ability": 80,
+      "iq": 85
     }
   },
   {
@@ -3453,6 +4790,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 30,
+      "speed": 64,
+      "durability": 34,
+      "ability": 100,
+      "iq": 100
     }
   },
   {
@@ -3471,6 +4815,13 @@
       "x": 258,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 43,
+      "speed": 68,
+      "durability": 54,
+      "ability": 93,
+      "iq": 95
     }
   },
   {
@@ -3489,6 +4840,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 87,
+      "speed": 87,
+      "durability": 86,
+      "ability": 74,
+      "iq": 88
     }
   },
   {
@@ -3507,6 +4865,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 94,
+      "speed": 95,
+      "durability": 92,
+      "ability": 85,
+      "iq": 91
     }
   },
   {
@@ -3525,6 +4890,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 91,
+      "speed": 89,
+      "durability": 79,
+      "ability": 94,
+      "iq": 73
     }
   },
   {
@@ -3543,6 +4915,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 95,
+      "speed": 96,
+      "durability": 91,
+      "ability": 93,
+      "iq": 99
     }
   },
   {
@@ -3561,6 +4940,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 100,
+      "durability": 100,
+      "ability": 100,
+      "iq": 100
     }
   },
   {
@@ -3579,6 +4965,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 65,
+      "speed": 91,
+      "durability": 57,
+      "ability": 68,
+      "iq": 90
     }
   },
   {
@@ -3597,6 +4990,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 63,
+      "speed": 86,
+      "durability": 54,
+      "ability": 76,
+      "iq": 91
     }
   },
   {
@@ -3615,6 +5015,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 40,
+      "speed": 49,
+      "durability": 30,
+      "ability": 84,
+      "iq": 95
     }
   },
   {
@@ -3633,6 +5040,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 29,
+      "speed": 44,
+      "durability": 29,
+      "ability": 86,
+      "iq": 100
     }
   },
   {
@@ -3651,6 +5065,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 67,
+      "speed": 76,
+      "durability": 63,
+      "ability": 83,
+      "iq": 97
     }
   },
   {
@@ -3669,6 +5090,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 41,
+      "speed": 61,
+      "durability": 38,
+      "ability": 76,
+      "iq": 100
     }
   },
   {
@@ -3687,6 +5115,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 92,
+      "speed": 95,
+      "durability": 75,
+      "ability": 63,
+      "iq": 91
     }
   },
   {
@@ -3705,6 +5140,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 81,
+      "speed": 90,
+      "durability": 78,
+      "ability": 97,
+      "iq": 95
     }
   },
   {
@@ -3723,6 +5165,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 64,
+      "speed": 75,
+      "durability": 48,
+      "ability": 94,
+      "iq": 96
     }
   },
   {
@@ -3741,6 +5190,13 @@
       "x": 458,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 59,
+      "speed": 74,
+      "durability": 50,
+      "ability": 92,
+      "iq": 97
     }
   },
   {
@@ -3759,6 +5215,13 @@
       "x": 686,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 49,
+      "speed": 59,
+      "durability": 43,
+      "ability": 83,
+      "iq": 97
     }
   },
   {
@@ -3777,6 +5240,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 77,
+      "speed": 54,
+      "durability": 59,
+      "ability": 68,
+      "iq": 90
     }
   },
   {
@@ -3795,6 +5265,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 55,
+      "durability": 74,
+      "ability": 75,
+      "iq": 91
     }
   },
   {
@@ -3813,6 +5290,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 82,
+      "speed": 76,
+      "durability": 76,
+      "ability": 73,
+      "iq": 98
     }
   },
   {
@@ -3831,6 +5315,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 76,
+      "speed": 77,
+      "durability": 80,
+      "ability": 100,
+      "iq": 100
     }
   },
   {
@@ -3849,6 +5340,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 75,
+      "speed": 90,
+      "durability": 71,
+      "ability": 95,
+      "iq": 100
     }
   },
   {
@@ -3867,6 +5365,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 47,
+      "speed": 70,
+      "durability": 45,
+      "ability": 91,
+      "iq": 98
     }
   },
   {
@@ -3885,6 +5390,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 92,
+      "speed": 93,
+      "durability": 90,
+      "ability": 95,
+      "iq": 93
     }
   },
   {
@@ -3903,6 +5415,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 81,
+      "speed": 92,
+      "durability": 79,
+      "ability": 92,
+      "iq": 97
     }
   },
   {
@@ -3921,6 +5440,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 81,
+      "speed": 96,
+      "durability": 74,
+      "ability": 77,
+      "iq": 94
     }
   },
   {
@@ -3939,6 +5465,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 75,
+      "speed": 76,
+      "durability": 70,
+      "ability": 81,
+      "iq": 99
     }
   },
   {
@@ -3957,6 +5490,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 69,
+      "speed": 73,
+      "durability": 62,
+      "ability": 77,
+      "iq": 91
     }
   },
   {
@@ -3975,6 +5515,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 67,
+      "speed": 75,
+      "durability": 50,
+      "ability": 94,
+      "iq": 94
     }
   },
   {
@@ -3993,6 +5540,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 69,
+      "speed": 81,
+      "durability": 60,
+      "ability": 86,
+      "iq": 85
     }
   },
   {
@@ -4011,6 +5565,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 80,
+      "speed": 81,
+      "durability": 70,
+      "ability": 87,
+      "iq": 94
     }
   },
   {
@@ -4029,6 +5590,13 @@
       "x": 458,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 90,
+      "speed": 51,
+      "durability": 73,
+      "ability": 91,
+      "iq": 96
     }
   },
   {
@@ -4047,6 +5615,13 @@
       "x": 686,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 59,
+      "speed": 62,
+      "durability": 61,
+      "ability": 71,
+      "iq": 95
     }
   },
   {
@@ -4065,6 +5640,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 76,
+      "speed": 86,
+      "durability": 77,
+      "ability": 74,
+      "iq": 84
     }
   },
   {
@@ -4083,6 +5665,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 88,
+      "durability": 71,
+      "ability": 81,
+      "iq": 82
     }
   },
   {
@@ -4101,6 +5690,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 68,
+      "speed": 74,
+      "durability": 63,
+      "ability": 61,
+      "iq": 86
     }
   },
   {
@@ -4119,6 +5715,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 89,
+      "speed": 87,
+      "durability": 88,
+      "ability": 72,
+      "iq": 99
     }
   },
   {
@@ -4137,6 +5740,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 79,
+      "speed": 87,
+      "durability": 85,
+      "ability": 68,
+      "iq": 94
     }
   },
   {
@@ -4155,6 +5765,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 85,
+      "durability": 69,
+      "ability": 69,
+      "iq": 93
     }
   },
   {
@@ -4173,6 +5790,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 95,
+      "speed": 92,
+      "durability": 97,
+      "ability": 87,
+      "iq": 98
     }
   },
   {
@@ -4191,6 +5815,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 97,
+      "durability": 100,
+      "ability": 94,
+      "iq": 100
     }
   },
   {
@@ -4209,6 +5840,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 78,
+      "speed": 79,
+      "durability": 72,
+      "ability": 73,
+      "iq": 94
     }
   },
   {
@@ -4227,6 +5865,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 59,
+      "speed": 66,
+      "durability": 56,
+      "ability": 96,
+      "iq": 96
     }
   },
   {
@@ -4245,6 +5890,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 64,
+      "speed": 73,
+      "durability": 61,
+      "ability": 90,
+      "iq": 90
     }
   },
   {
@@ -4263,6 +5915,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 47,
+      "speed": 59,
+      "durability": 41,
+      "ability": 100,
+      "iq": 92
     }
   },
   {
@@ -4281,6 +5940,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 66,
+      "speed": 77,
+      "durability": 57,
+      "ability": 91,
+      "iq": 94
     }
   },
   {
@@ -4299,6 +5965,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 53,
+      "speed": 78,
+      "durability": 60,
+      "ability": 87,
+      "iq": 97
     }
   },
   {
@@ -4317,6 +5990,13 @@
       "x": 458,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 36,
+      "speed": 85,
+      "durability": 34,
+      "ability": 86,
+      "iq": 100
     }
   },
   {
@@ -4335,6 +6015,13 @@
       "x": 686,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 31,
+      "speed": 41,
+      "durability": 30,
+      "ability": 77,
+      "iq": 97
     }
   },
   {
@@ -4353,6 +6040,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 32,
+      "speed": 45,
+      "durability": 31,
+      "ability": 85,
+      "iq": 95
     }
   },
   {
@@ -4371,6 +6065,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 35,
+      "speed": 64,
+      "durability": 36,
+      "ability": 90,
+      "iq": 91
     }
   },
   {
@@ -4389,6 +6090,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 48,
+      "speed": 89,
+      "durability": 65,
+      "ability": 91,
+      "iq": 88
     }
   },
   {
@@ -4407,6 +6115,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 37,
+      "speed": 87,
+      "durability": 55,
+      "ability": 87,
+      "iq": 96
     }
   },
   {
@@ -4425,6 +6140,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 70,
+      "durability": 100,
+      "ability": 66,
+      "iq": 79
     }
   },
   {
@@ -4443,6 +6165,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 62,
+      "speed": 87,
+      "durability": 65,
+      "ability": 91,
+      "iq": 91
     }
   },
   {
@@ -4461,6 +6190,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 37,
+      "speed": 72,
+      "durability": 60,
+      "ability": 98,
+      "iq": 100
     }
   },
   {
@@ -4479,6 +6215,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 42,
+      "speed": 53,
+      "durability": 38,
+      "ability": 100,
+      "iq": 100
     }
   },
   {
@@ -4497,6 +6240,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 63,
+      "speed": 67,
+      "durability": 43,
+      "ability": 81,
+      "iq": 97
     }
   },
   {
@@ -4515,6 +6265,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 61,
+      "speed": 68,
+      "durability": 38,
+      "ability": 71,
+      "iq": 89
     }
   },
   {
@@ -4533,6 +6290,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 87,
+      "speed": 55,
+      "durability": 48,
+      "ability": 76,
+      "iq": 85
     }
   },
   {
@@ -4551,6 +6315,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 57,
+      "speed": 83,
+      "durability": 52,
+      "ability": 93,
+      "iq": 96
     }
   },
   {
@@ -4569,6 +6340,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 31,
+      "speed": 55,
+      "durability": 35,
+      "ability": 95,
+      "iq": 98
     }
   },
   {
@@ -4587,6 +6365,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 47,
+      "speed": 71,
+      "durability": 37,
+      "ability": 77,
+      "iq": 89
     }
   },
   {
@@ -4605,6 +6390,13 @@
       "x": 458,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 75,
+      "speed": 91,
+      "durability": 49,
+      "ability": 85,
+      "iq": 99
     }
   },
   {
@@ -4623,6 +6415,13 @@
       "x": 686,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 81,
+      "speed": 99,
+      "durability": 49,
+      "ability": 67,
+      "iq": 91
     }
   },
   {
@@ -4641,6 +6440,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 31,
+      "speed": 63,
+      "durability": 36,
+      "ability": 97,
+      "iq": 97
     }
   },
   {
@@ -4659,6 +6465,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 80,
+      "speed": 96,
+      "durability": 76,
+      "ability": 92,
+      "iq": 93
     }
   },
   {
@@ -4677,6 +6490,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 90,
+      "durability": 100,
+      "ability": 87,
+      "iq": 83
     }
   },
   {
@@ -4695,6 +6515,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 49,
+      "speed": 69,
+      "durability": 44,
+      "ability": 65,
+      "iq": 99
     }
   },
   {
@@ -4713,6 +6540,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 36,
+      "speed": 54,
+      "durability": 36,
+      "ability": 82,
+      "iq": 99
     }
   },
   {
@@ -4731,6 +6565,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 74,
+      "speed": 71,
+      "durability": 70,
+      "ability": 66,
+      "iq": 94
     }
   },
   {
@@ -4749,6 +6590,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 31,
+      "speed": 33,
+      "durability": 32,
+      "ability": 33,
+      "iq": 83
     }
   },
   {
@@ -4767,6 +6615,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 69,
+      "durability": 69,
+      "ability": 51,
+      "iq": 83
     }
   },
   {
@@ -4785,6 +6640,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 35,
+      "speed": 48,
+      "durability": 32,
+      "ability": 69,
+      "iq": 89
     }
   },
   {
@@ -4803,6 +6665,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 37,
+      "speed": 69,
+      "durability": 34,
+      "ability": 49,
+      "iq": 86
     }
   },
   {
@@ -4821,6 +6690,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 33,
+      "speed": 54,
+      "durability": 36,
+      "ability": 84,
+      "iq": 86
     }
   },
   {
@@ -4839,6 +6715,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 67,
+      "speed": 76,
+      "durability": 58,
+      "ability": 64,
+      "iq": 80
     }
   },
   {
@@ -4857,6 +6740,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 34,
+      "speed": 61,
+      "durability": 34,
+      "ability": 89,
+      "iq": 95
     }
   },
   {
@@ -4875,6 +6765,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 30,
+      "speed": 55,
+      "durability": 32,
+      "ability": 98,
+      "iq": 94
     }
   },
   {
@@ -4893,6 +6790,13 @@
       "x": 458,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 50,
+      "speed": 64,
+      "durability": 48,
+      "ability": 90,
+      "iq": 83
     }
   },
   {
@@ -4911,6 +6815,13 @@
       "x": 686,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 66,
+      "speed": 93,
+      "durability": 68,
+      "ability": 97,
+      "iq": 100
     }
   },
   {
@@ -4929,6 +6840,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 39,
+      "speed": 77,
+      "durability": 43,
+      "ability": 95,
+      "iq": 99
     }
   },
   {
@@ -4947,6 +6865,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 87,
+      "speed": 85,
+      "durability": 98,
+      "ability": 86,
+      "iq": 95
     }
   },
   {
@@ -4965,6 +6890,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 36,
+      "speed": 67,
+      "durability": 38,
+      "ability": 89,
+      "iq": 92
     }
   },
   {
@@ -4983,6 +6915,13 @@
       "x": 686,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 88,
+      "speed": 89,
+      "durability": 85,
+      "ability": 92,
+      "iq": 95
     }
   },
   {
@@ -5001,6 +6940,13 @@
       "x": 2,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 89,
+      "durability": 100,
+      "ability": 94,
+      "iq": 98
     }
   },
   {
@@ -5019,6 +6965,13 @@
       "x": 230,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 96,
+      "speed": 80,
+      "durability": 94,
+      "ability": 87,
+      "iq": 96
     }
   },
   {
@@ -5037,6 +6990,13 @@
       "x": 458,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 67,
+      "speed": 70,
+      "durability": 74,
+      "ability": 63,
+      "iq": 87
     }
   },
   {
@@ -5055,6 +7015,13 @@
       "x": 686,
       "y": 230,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 71,
+      "speed": 75,
+      "durability": 86,
+      "ability": 67,
+      "iq": 90
     }
   },
   {
@@ -5073,6 +7040,13 @@
       "x": 2,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 48,
+      "speed": 69,
+      "durability": 51,
+      "ability": 85,
+      "iq": 96
     }
   },
   {
@@ -5091,6 +7065,13 @@
       "x": 230,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 77,
+      "speed": 100,
+      "durability": 75,
+      "ability": 77,
+      "iq": 94
     }
   },
   {
@@ -5109,6 +7090,13 @@
       "x": 458,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 97,
+      "durability": 100,
+      "ability": 100,
+      "iq": 95
     }
   },
   {
@@ -5127,6 +7115,13 @@
       "x": 686,
       "y": 458,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 92,
+      "speed": 91,
+      "durability": 91,
+      "ability": 96,
+      "iq": 92
     }
   },
   {
@@ -5145,6 +7140,13 @@
       "x": 2,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 77,
+      "speed": 90,
+      "durability": 63,
+      "ability": 86,
+      "iq": 93
     }
   },
   {
@@ -5163,6 +7165,13 @@
       "x": 230,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 85,
+      "speed": 73,
+      "durability": 70,
+      "ability": 94,
+      "iq": 87
     }
   },
   {
@@ -5181,6 +7190,13 @@
       "x": 458,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 72,
+      "speed": 84,
+      "durability": 69,
+      "ability": 94,
+      "iq": 98
     }
   },
   {
@@ -5199,6 +7215,13 @@
       "x": 686,
       "y": 686,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 58,
+      "speed": 66,
+      "durability": 53,
+      "ability": 73,
+      "iq": 82
     }
   },
   {
@@ -5217,6 +7240,13 @@
       "x": 2,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 91,
+      "speed": 99,
+      "durability": 89,
+      "ability": 91,
+      "iq": 95
     }
   },
   {
@@ -5235,6 +7265,13 @@
       "x": 230,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 30,
+      "speed": 63,
+      "durability": 34,
+      "ability": 94,
+      "iq": 92
     }
   },
   {
@@ -5253,6 +7290,13 @@
       "x": 458,
       "y": 2,
       "size": 224
+    },
+    "seriesStats": {
+      "strength": 89,
+      "speed": 88,
+      "durability": 82,
+      "ability": 84,
+      "iq": 80
     }
   },
   {
@@ -5270,6 +7314,2513 @@
     "imageRect": {
       "x": 686,
       "y": 2,
+      "size": 224
+    },
+    "seriesStats": {
+      "strength": 79,
+      "speed": 87,
+      "durability": 76,
+      "ability": 95,
+      "iq": 96
+    }
+  },
+  {
+    "id": "db-16",
+    "name": "Android 17",
+    "anime": "Dragon Ball Z / Super",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 91,
+      "speed": 92,
+      "durability": 89,
+      "ability": 88,
+      "iq": 93
+    },
+    "seriesStats": {
+      "strength": 92,
+      "speed": 93,
+      "durability": 90,
+      "ability": 90,
+      "iq": 98
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "db-17",
+    "name": "Tien Shinhan",
+    "anime": "Dragon Ball Z / Super",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 82,
+      "speed": 82,
+      "durability": 74,
+      "ability": 76,
+      "iq": 90
+    },
+    "seriesStats": {
+      "strength": 83,
+      "speed": 83,
+      "durability": 75,
+      "ability": 77,
+      "iq": 95
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "db-18",
+    "name": "Master Roshi",
+    "anime": "Dragon Ball Z / Super",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 76,
+      "speed": 77,
+      "durability": 62,
+      "ability": 82,
+      "iq": 94
+    },
+    "seriesStats": {
+      "strength": 77,
+      "speed": 78,
+      "durability": 63,
+      "ability": 84,
+      "iq": 99
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "db-19",
+    "name": "Gotenks",
+    "anime": "Dragon Ball Z / Super",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 91,
+      "speed": 89,
+      "durability": 86,
+      "ability": 84,
+      "iq": 74
+    },
+    "seriesStats": {
+      "strength": 92,
+      "speed": 90,
+      "durability": 87,
+      "ability": 86,
+      "iq": 78
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "db-20",
+    "name": "Vegito",
+    "anime": "Dragon Ball Z / Super",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 98,
+      "speed": 98,
+      "durability": 97,
+      "ability": 89,
+      "iq": 92
+    },
+    "seriesStats": {
+      "strength": 99,
+      "speed": 99,
+      "durability": 98,
+      "ability": 91,
+      "iq": 97
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "opm-16",
+    "name": "Superalloy Darkshine",
+    "anime": "One Punch Man",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 74,
+      "speed": 69,
+      "durability": 77,
+      "ability": 45,
+      "iq": 76
+    },
+    "seriesStats": {
+      "strength": 76,
+      "speed": 71,
+      "durability": 78,
+      "ability": 46,
+      "iq": 80
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "opm-17",
+    "name": "Watchdog Man",
+    "anime": "One Punch Man",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 66,
+      "speed": 76,
+      "durability": 61,
+      "ability": 54,
+      "iq": 85
+    },
+    "seriesStats": {
+      "strength": 68,
+      "speed": 78,
+      "durability": 62,
+      "ability": 55,
+      "iq": 89
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "opm-18",
+    "name": "Tanktop Master",
+    "anime": "One Punch Man",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 60,
+      "speed": 53,
+      "durability": 53,
+      "ability": 42,
+      "iq": 79
+    },
+    "seriesStats": {
+      "strength": 62,
+      "speed": 54,
+      "durability": 53,
+      "ability": 43,
+      "iq": 83
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "opm-19",
+    "name": "Puri-Puri Prisoner",
+    "anime": "One Punch Man",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 62,
+      "speed": 57,
+      "durability": 57,
+      "ability": 52,
+      "iq": 78
+    },
+    "seriesStats": {
+      "strength": 64,
+      "speed": 58,
+      "durability": 57,
+      "ability": 53,
+      "iq": 82
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "nar-16",
+    "name": "Tsunade",
+    "anime": "Naruto Shippuden",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 72,
+      "speed": 62,
+      "durability": 49,
+      "ability": 81,
+      "iq": 92
+    },
+    "seriesStats": {
+      "strength": 87,
+      "speed": 72,
+      "durability": 60,
+      "ability": 84,
+      "iq": 95
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "nar-17",
+    "name": "Neji Hyuga",
+    "anime": "Naruto Shippuden",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 44,
+      "speed": 61,
+      "durability": 38,
+      "ability": 67,
+      "iq": 90
+    },
+    "seriesStats": {
+      "strength": 51,
+      "speed": 70,
+      "durability": 45,
+      "ability": 69,
+      "iq": 93
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "nar-18",
+    "name": "Hinata Hyuga",
+    "anime": "Naruto Shippuden",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 40,
+      "speed": 56,
+      "durability": 35,
+      "ability": 65,
+      "iq": 84
+    },
+    "seriesStats": {
+      "strength": 46,
+      "speed": 64,
+      "durability": 41,
+      "ability": 67,
+      "iq": 86
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "nar-19",
+    "name": "Deidara",
+    "anime": "Naruto Shippuden",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 35,
+      "speed": 58,
+      "durability": 32,
+      "ability": 86,
+      "iq": 90
+    },
+    "seriesStats": {
+      "strength": 39,
+      "speed": 67,
+      "durability": 37,
+      "ability": 89,
+      "iq": 93
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "nar-20",
+    "name": "Killer B",
+    "anime": "Naruto Shippuden",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 70,
+      "speed": 74,
+      "durability": 63,
+      "ability": 84,
+      "iq": 89
+    },
+    "seriesStats": {
+      "strength": 85,
+      "speed": 86,
+      "durability": 79,
+      "ability": 87,
+      "iq": 92
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "op-16",
+    "name": "Portgas D. Ace",
+    "anime": "One Piece",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 55,
+      "speed": 64,
+      "durability": 49,
+      "ability": 78,
+      "iq": 82
+    },
+    "seriesStats": {
+      "strength": 64,
+      "speed": 73,
+      "durability": 56,
+      "ability": 82,
+      "iq": 88
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "op-17",
+    "name": "Sabo",
+    "anime": "One Piece",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 66,
+      "speed": 74,
+      "durability": 61,
+      "ability": 82,
+      "iq": 90
+    },
+    "seriesStats": {
+      "strength": 78,
+      "speed": 85,
+      "durability": 71,
+      "ability": 86,
+      "iq": 97
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "op-18",
+    "name": "Charlotte Katakuri",
+    "anime": "One Piece",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 66,
+      "speed": 79,
+      "durability": 60,
+      "ability": 83,
+      "iq": 92
+    },
+    "seriesStats": {
+      "strength": 78,
+      "speed": 92,
+      "durability": 70,
+      "ability": 87,
+      "iq": 99
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "op-19",
+    "name": "Donquixote Doflamingo",
+    "anime": "One Piece",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 64,
+      "speed": 72,
+      "durability": 61,
+      "ability": 86,
+      "iq": 92
+    },
+    "seriesStats": {
+      "strength": 76,
+      "speed": 83,
+      "durability": 71,
+      "ability": 90,
+      "iq": 99
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "op-20",
+    "name": "Sakazuki (Akainu)",
+    "anime": "One Piece",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 76,
+      "speed": 77,
+      "durability": 75,
+      "ability": 87,
+      "iq": 90
+    },
+    "seriesStats": {
+      "strength": 91,
+      "speed": 89,
+      "durability": 89,
+      "ability": 91,
+      "iq": 97
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "bl-16",
+    "name": "Grimmjow Jaegerjaquez",
+    "anime": "Bleach",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 73,
+      "speed": 82,
+      "durability": 66,
+      "ability": 66,
+      "iq": 81
+    },
+    "seriesStats": {
+      "strength": 82,
+      "speed": 89,
+      "durability": 78,
+      "ability": 67,
+      "iq": 83
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "bl-17",
+    "name": "Ulquiorra Cifer",
+    "anime": "Bleach",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 74,
+      "speed": 85,
+      "durability": 60,
+      "ability": 80,
+      "iq": 88
+    },
+    "seriesStats": {
+      "strength": 84,
+      "speed": 92,
+      "durability": 70,
+      "ability": 81,
+      "iq": 91
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "bl-18",
+    "name": "Nelliel Tu Odelschwanck",
+    "anime": "Bleach",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 69,
+      "speed": 80,
+      "durability": 64,
+      "ability": 73,
+      "iq": 86
+    },
+    "seriesStats": {
+      "strength": 78,
+      "speed": 87,
+      "durability": 75,
+      "ability": 74,
+      "iq": 89
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "bl-19",
+    "name": "Retsu Unohana",
+    "anime": "Bleach",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 73,
+      "speed": 83,
+      "durability": 66,
+      "ability": 82,
+      "iq": 94
+    },
+    "seriesStats": {
+      "strength": 82,
+      "speed": 90,
+      "durability": 78,
+      "ability": 83,
+      "iq": 97
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "jjk-16",
+    "name": "Toge Inumaki",
+    "anime": "Jujutsu Kaisen",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 33,
+      "speed": 46,
+      "durability": 30,
+      "ability": 74,
+      "iq": 84
+    },
+    "seriesStats": {
+      "strength": 44,
+      "speed": 59,
+      "durability": 40,
+      "ability": 78,
+      "iq": 87
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "jjk-17",
+    "name": "Panda",
+    "anime": "Jujutsu Kaisen",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 44,
+      "speed": 47,
+      "durability": 43,
+      "ability": 55,
+      "iq": 84
+    },
+    "seriesStats": {
+      "strength": 64,
+      "speed": 60,
+      "durability": 66,
+      "ability": 57,
+      "iq": 87
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "jjk-18",
+    "name": "Kokichi Muta (Mechamaru)",
+    "anime": "Jujutsu Kaisen",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 25,
+      "speed": 35,
+      "durability": 23,
+      "ability": 81,
+      "iq": 90
+    },
+    "seriesStats": {
+      "strength": 29,
+      "speed": 42,
+      "durability": 26,
+      "ability": 85,
+      "iq": 94
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "jjk-19",
+    "name": "Hiromi Higuruma",
+    "anime": "Jujutsu Kaisen",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 42,
+      "speed": 52,
+      "durability": 37,
+      "ability": 86,
+      "iq": 92
+    },
+    "seriesStats": {
+      "strength": 60,
+      "speed": 67,
+      "durability": 54,
+      "ability": 90,
+      "iq": 96
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "aot-16",
+    "name": "Connie Springer",
+    "anime": "Attack on Titan",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 30,
+      "speed": 44,
+      "durability": 26,
+      "ability": 44,
+      "iq": 78
+    },
+    "seriesStats": {
+      "strength": 37,
+      "speed": 76,
+      "durability": 32,
+      "ability": 54,
+      "iq": 81
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "aot-17",
+    "name": "Gabi Braun",
+    "anime": "Attack on Titan",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 24,
+      "speed": 35,
+      "durability": 22,
+      "ability": 47,
+      "iq": 84
+    },
+    "seriesStats": {
+      "strength": 27,
+      "speed": 55,
+      "durability": 24,
+      "ability": 59,
+      "iq": 87
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "aot-18",
+    "name": "Bertolt Hoover",
+    "anime": "Attack on Titan",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 67,
+      "speed": 26,
+      "durability": 49,
+      "ability": 70,
+      "iq": 84
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 34,
+      "durability": 77,
+      "ability": 91,
+      "iq": 87
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "aot-19",
+    "name": "Kenny Ackerman",
+    "anime": "Attack on Titan",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 37,
+      "speed": 51,
+      "durability": 30,
+      "ability": 55,
+      "iq": 91
+    },
+    "seriesStats": {
+      "strength": 49,
+      "speed": 93,
+      "durability": 40,
+      "ability": 70,
+      "iq": 95
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "ds-16",
+    "name": "Mitsuri Kanroji",
+    "anime": "Demon Slayer",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 47,
+      "speed": 59,
+      "durability": 39,
+      "ability": 56,
+      "iq": 83
+    },
+    "seriesStats": {
+      "strength": 82,
+      "speed": 84,
+      "durability": 78,
+      "ability": 66,
+      "iq": 91
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "ds-17",
+    "name": "Obanai Iguro",
+    "anime": "Demon Slayer",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 43,
+      "speed": 61,
+      "durability": 37,
+      "ability": 58,
+      "iq": 88
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 87,
+      "durability": 72,
+      "ability": 69,
+      "iq": 97
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "ds-18",
+    "name": "Kanao Tsuyuri",
+    "anime": "Demon Slayer",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 41,
+      "speed": 59,
+      "durability": 35,
+      "ability": 57,
+      "iq": 87
+    },
+    "seriesStats": {
+      "strength": 68,
+      "speed": 84,
+      "durability": 66,
+      "ability": 68,
+      "iq": 95
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "ds-19",
+    "name": "Doma",
+    "anime": "Demon Slayer",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 53,
+      "speed": 65,
+      "durability": 44,
+      "ability": 82,
+      "iq": 90
+    },
+    "seriesStats": {
+      "strength": 95,
+      "speed": 93,
+      "durability": 94,
+      "ability": 100,
+      "iq": 99
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "hxh-16",
+    "name": "Menthuthuyoupi",
+    "anime": "Hunter x Hunter",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 66,
+      "speed": 65,
+      "durability": 61,
+      "ability": 77,
+      "iq": 84
+    },
+    "seriesStats": {
+      "strength": 98,
+      "speed": 84,
+      "durability": 93,
+      "ability": 91,
+      "iq": 86
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "hxh-17",
+    "name": "Machi Komacine",
+    "anime": "Hunter x Hunter",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 43,
+      "speed": 55,
+      "durability": 37,
+      "ability": 66,
+      "iq": 87
+    },
+    "seriesStats": {
+      "strength": 59,
+      "speed": 70,
+      "durability": 50,
+      "ability": 78,
+      "iq": 89
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "hxh-18",
+    "name": "Shizuku Murasaki",
+    "anime": "Hunter x Hunter",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 38,
+      "speed": 47,
+      "durability": 33,
+      "ability": 67,
+      "iq": 83
+    },
+    "seriesStats": {
+      "strength": 51,
+      "speed": 59,
+      "durability": 43,
+      "ability": 79,
+      "iq": 85
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "hxh-19",
+    "name": "Shalnark",
+    "anime": "Hunter x Hunter",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 39,
+      "speed": 49,
+      "durability": 34,
+      "ability": 73,
+      "iq": 91
+    },
+    "seriesStats": {
+      "strength": 52,
+      "speed": 61,
+      "durability": 45,
+      "ability": 86,
+      "iq": 93
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "mha-16",
+    "name": "Mirio Togata",
+    "anime": "My Hero Academia",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 40,
+      "speed": 61,
+      "durability": 35,
+      "ability": 82,
+      "iq": 92
+    },
+    "seriesStats": {
+      "strength": 47,
+      "speed": 71,
+      "durability": 41,
+      "ability": 88,
+      "iq": 98
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "mha-17",
+    "name": "Tamaki Amajiki",
+    "anime": "My Hero Academia",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 35,
+      "speed": 49,
+      "durability": 34,
+      "ability": 82,
+      "iq": 88
+    },
+    "seriesStats": {
+      "strength": 40,
+      "speed": 56,
+      "durability": 40,
+      "ability": 88,
+      "iq": 94
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "mha-18",
+    "name": "Nejire Hado",
+    "anime": "My Hero Academia",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 32,
+      "speed": 57,
+      "durability": 32,
+      "ability": 76,
+      "iq": 85
+    },
+    "seriesStats": {
+      "strength": 36,
+      "speed": 66,
+      "durability": 37,
+      "ability": 81,
+      "iq": 90
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "mha-19",
+    "name": "Rumi Usagiyama (Mirko)",
+    "anime": "My Hero Academia",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 51,
+      "speed": 64,
+      "durability": 47,
+      "ability": 58,
+      "iq": 87
+    },
+    "seriesStats": {
+      "strength": 62,
+      "speed": 75,
+      "durability": 59,
+      "ability": 62,
+      "iq": 92
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "mp-12",
+    "name": "Musashi Goda",
+    "anime": "Mob Psycho 100",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 35,
+      "speed": 36,
+      "durability": 30,
+      "ability": 36,
+      "iq": 79
+    },
+    "seriesStats": {
+      "strength": 72,
+      "speed": 50,
+      "durability": 70,
+      "ability": 37,
+      "iq": 86
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "mp-13",
+    "name": "Tome Kurata",
+    "anime": "Mob Psycho 100",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 21,
+      "speed": 25,
+      "durability": 21,
+      "ability": 24,
+      "iq": 65
+    },
+    "seriesStats": {
+      "strength": 23,
+      "speed": 29,
+      "durability": 25,
+      "ability": 24,
+      "iq": 70
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "mp-14",
+    "name": "Momozo Takenaka",
+    "anime": "Mob Psycho 100",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 22,
+      "speed": 27,
+      "durability": 22,
+      "ability": 59,
+      "iq": 76
+    },
+    "seriesStats": {
+      "strength": 27,
+      "speed": 33,
+      "durability": 30,
+      "ability": 62,
+      "iq": 82
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "mp-15",
+    "name": "Yusuke Sakurai",
+    "anime": "Mob Psycho 100",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 34,
+      "speed": 47,
+      "durability": 29,
+      "ability": 64,
+      "iq": 83
+    },
+    "seriesStats": {
+      "strength": 69,
+      "speed": 70,
+      "durability": 65,
+      "ability": 68,
+      "iq": 90
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "fma-16",
+    "name": "Alex Louis Armstrong",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 43,
+      "speed": 44,
+      "durability": 39,
+      "ability": 71,
+      "iq": 86
+    },
+    "seriesStats": {
+      "strength": 70,
+      "speed": 65,
+      "durability": 54,
+      "ability": 77,
+      "iq": 89
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "fma-17",
+    "name": "Maes Hughes",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 29,
+      "speed": 36,
+      "durability": 25,
+      "ability": 43,
+      "iq": 94
+    },
+    "seriesStats": {
+      "strength": 39,
+      "speed": 50,
+      "durability": 29,
+      "ability": 46,
+      "iq": 98
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "fma-18",
+    "name": "Gluttony",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 45,
+      "speed": 42,
+      "durability": 37,
+      "ability": 78,
+      "iq": 56
+    },
+    "seriesStats": {
+      "strength": 74,
+      "speed": 61,
+      "durability": 50,
+      "ability": 85,
+      "iq": 58
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "fma-19",
+    "name": "Sloth",
+    "anime": "Fullmetal Alchemist: Brotherhood",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 57,
+      "speed": 63,
+      "durability": 52,
+      "ability": 50,
+      "iq": 56
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 100,
+      "durability": 77,
+      "ability": 54,
+      "iq": 58
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-13",
+    "name": "Jonathan Joestar",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 45,
+      "speed": 48,
+      "durability": 37,
+      "ability": 61,
+      "iq": 85
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 61,
+      "durability": 61,
+      "ability": 62,
+      "iq": 88
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-14",
+    "name": "Caesar Anthonio Zeppeli",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 38,
+      "speed": 53,
+      "durability": 32,
+      "ability": 67,
+      "iq": 87
+    },
+    "seriesStats": {
+      "strength": 58,
+      "speed": 68,
+      "durability": 49,
+      "ability": 68,
+      "iq": 91
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-15",
+    "name": "Kars",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 58,
+      "speed": 66,
+      "durability": 53,
+      "ability": 94,
+      "iq": 94
+    },
+    "seriesStats": {
+      "strength": 100,
+      "speed": 87,
+      "durability": 100,
+      "ability": 96,
+      "iq": 98
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-16",
+    "name": "Muhammad Avdol",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 33,
+      "speed": 59,
+      "durability": 31,
+      "ability": 80,
+      "iq": 90
+    },
+    "seriesStats": {
+      "strength": 47,
+      "speed": 77,
+      "durability": 47,
+      "ability": 82,
+      "iq": 94
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-17",
+    "name": "Noriaki Kakyoin",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 35,
+      "speed": 63,
+      "durability": 29,
+      "ability": 79,
+      "iq": 92
+    },
+    "seriesStats": {
+      "strength": 52,
+      "speed": 83,
+      "durability": 42,
+      "ability": 81,
+      "iq": 96
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-18",
+    "name": "Iggy",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 34,
+      "speed": 56,
+      "durability": 29,
+      "ability": 76,
+      "iq": 87
+    },
+    "seriesStats": {
+      "strength": 49,
+      "speed": 72,
+      "durability": 42,
+      "ability": 77,
+      "iq": 91
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-19",
+    "name": "Okuyasu Nijimura",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 49,
+      "speed": 64,
+      "durability": 32,
+      "ability": 85,
+      "iq": 72
+    },
+    "seriesStats": {
+      "strength": 81,
+      "speed": 84,
+      "durability": 49,
+      "ability": 87,
+      "iq": 75
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-20",
+    "name": "Guido Mista",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 31,
+      "speed": 47,
+      "durability": 30,
+      "ability": 69,
+      "iq": 89
+    },
+    "seriesStats": {
+      "strength": 43,
+      "speed": 59,
+      "durability": 44,
+      "ability": 70,
+      "iq": 93
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-21",
+    "name": "Narancia Ghirga",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 29,
+      "speed": 46,
+      "durability": 28,
+      "ability": 72,
+      "iq": 82
+    },
+    "seriesStats": {
+      "strength": 39,
+      "speed": 58,
+      "durability": 39,
+      "ability": 73,
+      "iq": 85
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-22",
+    "name": "Pannacotta Fugo",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 45,
+      "speed": 62,
+      "durability": 29,
+      "ability": 81,
+      "iq": 87
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 81,
+      "durability": 42,
+      "ability": 83,
+      "iq": 91
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-23",
+    "name": "Trish Una",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 42,
+      "speed": 61,
+      "durability": 29,
+      "ability": 78,
+      "iq": 85
+    },
+    "seriesStats": {
+      "strength": 66,
+      "speed": 80,
+      "durability": 42,
+      "ability": 79,
+      "iq": 88
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-24",
+    "name": "Weather Report",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 49,
+      "speed": 69,
+      "durability": 32,
+      "ability": 91,
+      "iq": 91
+    },
+    "seriesStats": {
+      "strength": 81,
+      "speed": 91,
+      "durability": 49,
+      "ability": 93,
+      "iq": 95
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "jojo-25",
+    "name": "Enrico Pucci",
+    "anime": "JoJo's Bizarre Adventure",
+    "image": "rbxassetid://138058047380918",
+    "stats": {
+      "strength": 45,
+      "speed": 64,
+      "durability": 31,
+      "ability": 91,
+      "iq": 95
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 84,
+      "durability": 47,
+      "ability": 93,
+      "iq": 99
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "fate-12",
+    "name": "Shirou Emiya",
+    "anime": "Fate/Zero / Stay Night",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 39,
+      "speed": 57,
+      "durability": 33,
+      "ability": 78,
+      "iq": 89
+    },
+    "seriesStats": {
+      "strength": 49,
+      "speed": 73,
+      "durability": 43,
+      "ability": 83,
+      "iq": 94
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "fate-13",
+    "name": "Illyasviel von Einzbern",
+    "anime": "Fate/Zero / Stay Night",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 22,
+      "speed": 30,
+      "durability": 22,
+      "ability": 72,
+      "iq": 85
+    },
+    "seriesStats": {
+      "strength": 23,
+      "speed": 34,
+      "durability": 23,
+      "ability": 76,
+      "iq": 89
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "fate-14",
+    "name": "Lancer (Diarmuid Ua Duibhne)",
+    "anime": "Fate/Zero / Stay Night",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 60,
+      "speed": 73,
+      "durability": 53,
+      "ability": 78,
+      "iq": 88
+    },
+    "seriesStats": {
+      "strength": 80,
+      "speed": 96,
+      "durability": 77,
+      "ability": 83,
+      "iq": 93
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "fate-15",
+    "name": "Assassin (Sasaki Kojiro)",
+    "anime": "Fate/Zero / Stay Night",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 51,
+      "speed": 76,
+      "durability": 42,
+      "ability": 74,
+      "iq": 92
+    },
+    "seriesStats": {
+      "strength": 67,
+      "speed": 100,
+      "durability": 58,
+      "ability": 78,
+      "iq": 97
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "sl-11",
+    "name": "Woo Jinchul",
+    "anime": "Solo Leveling",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 49,
+      "speed": 57,
+      "durability": 45,
+      "ability": 48,
+      "iq": 87
+    },
+    "seriesStats": {
+      "strength": 56,
+      "speed": 63,
+      "durability": 54,
+      "ability": 50,
+      "iq": 98
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "sl-12",
+    "name": "Kang Taeshik",
+    "anime": "Solo Leveling",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 43,
+      "speed": 56,
+      "durability": 37,
+      "ability": 57,
+      "iq": 84
+    },
+    "seriesStats": {
+      "strength": 48,
+      "speed": 62,
+      "durability": 43,
+      "ability": 59,
+      "iq": 94
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "sl-13",
+    "name": "Song Chiyul",
+    "anime": "Solo Leveling",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 34,
+      "speed": 36,
+      "durability": 30,
+      "ability": 49,
+      "iq": 82
+    },
+    "seriesStats": {
+      "strength": 37,
+      "speed": 39,
+      "durability": 34,
+      "ability": 51,
+      "iq": 92
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "sl-14",
+    "name": "Lee Joohee",
+    "anime": "Solo Leveling",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 22,
+      "speed": 28,
+      "durability": 22,
+      "ability": 61,
+      "iq": 72
+    },
+    "seriesStats": {
+      "strength": 22,
+      "speed": 29,
+      "durability": 23,
+      "ability": 64,
+      "iq": 80
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "csm-13",
+    "name": "Beam",
+    "anime": "Chainsaw Man",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 42,
+      "speed": 52,
+      "durability": 34,
+      "ability": 63,
+      "iq": 75
+    },
+    "seriesStats": {
+      "strength": 57,
+      "speed": 62,
+      "durability": 48,
+      "ability": 66,
+      "iq": 79
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "csm-14",
+    "name": "Galgali (Violence Fiend)",
+    "anime": "Chainsaw Man",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 47,
+      "speed": 51,
+      "durability": 37,
+      "ability": 49,
+      "iq": 81
+    },
+    "seriesStats": {
+      "strength": 65,
+      "speed": 61,
+      "durability": 54,
+      "ability": 51,
+      "iq": 85
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "csm-15",
+    "name": "Princi (Spider Devil)",
+    "anime": "Chainsaw Man",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 38,
+      "speed": 48,
+      "durability": 32,
+      "ability": 67,
+      "iq": 77
+    },
+    "seriesStats": {
+      "strength": 50,
+      "speed": 57,
+      "durability": 44,
+      "ability": 70,
+      "iq": 81
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "csm-16",
+    "name": "Akane Sawatari",
+    "anime": "Chainsaw Man",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 26,
+      "speed": 37,
+      "durability": 24,
+      "ability": 74,
+      "iq": 84
+    },
+    "seriesStats": {
+      "strength": 30,
+      "speed": 42,
+      "durability": 28,
+      "ability": 78,
+      "iq": 88
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "bc-12",
+    "name": "Gauche Adlai",
+    "anime": "Black Clover",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 38,
+      "speed": 62,
+      "durability": 35,
+      "ability": 79,
+      "iq": 87
+    },
+    "seriesStats": {
+      "strength": 49,
+      "speed": 73,
+      "durability": 47,
+      "ability": 85,
+      "iq": 92
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "bc-13",
+    "name": "Gordon Agrippa",
+    "anime": "Black Clover",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 28,
+      "speed": 43,
+      "durability": 27,
+      "ability": 76,
+      "iq": 86
+    },
+    "seriesStats": {
+      "strength": 33,
+      "speed": 49,
+      "durability": 32,
+      "ability": 81,
+      "iq": 91
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "bc-14",
+    "name": "Grey",
+    "anime": "Black Clover",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 24,
+      "speed": 39,
+      "durability": 24,
+      "ability": 81,
+      "iq": 82
+    },
+    "seriesStats": {
+      "strength": 26,
+      "speed": 44,
+      "durability": 27,
+      "ability": 87,
+      "iq": 87
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "bc-15",
+    "name": "Magna Swing",
+    "anime": "Black Clover",
+    "image": "rbxassetid://92085834091375",
+    "stats": {
+      "strength": 40,
+      "speed": 53,
+      "durability": 36,
+      "ability": 83,
+      "iq": 92
+    },
+    "seriesStats": {
+      "strength": 52,
+      "speed": 61,
+      "durability": 48,
+      "ability": 89,
+      "iq": 98
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "ft-12",
+    "name": "Levy McGarden",
+    "anime": "Fairy Tail",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 25,
+      "speed": 39,
+      "durability": 24,
+      "ability": 69,
+      "iq": 88
+    },
+    "seriesStats": {
+      "strength": 27,
+      "speed": 46,
+      "durability": 27,
+      "ability": 78,
+      "iq": 98
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "ft-13",
+    "name": "Cana Alberona",
+    "anime": "Fairy Tail",
+    "image": "rbxassetid://89862226396240",
+    "stats": {
+      "strength": 32,
+      "speed": 45,
+      "durability": 30,
+      "ability": 79,
+      "iq": 86
+    },
+    "seriesStats": {
+      "strength": 38,
+      "speed": 54,
+      "durability": 37,
+      "ability": 89,
+      "iq": 95
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    }
+  },
+  {
+    "id": "ft-14",
+    "name": "Sting Eucliffe",
+    "anime": "Fairy Tail",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 61,
+      "speed": 68,
+      "durability": 56,
+      "ability": 77,
+      "iq": 85
+    },
+    "seriesStats": {
+      "strength": 81,
+      "speed": 86,
+      "durability": 80,
+      "ability": 87,
+      "iq": 94
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "ft-15",
+    "name": "Rogue Cheney",
+    "anime": "Fairy Tail",
+    "image": "rbxassetid://108037084697492",
+    "stats": {
+      "strength": 58,
+      "speed": 67,
+      "durability": 53,
+      "ability": 75,
+      "iq": 86
+    },
+    "seriesStats": {
+      "strength": 76,
+      "speed": 85,
+      "durability": 75,
+      "ability": 85,
+      "iq": 95
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-15",
+    "name": "Akira Mado",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://112712753635118",
+    "stats": {
+      "strength": 30,
+      "speed": 43,
+      "durability": 27,
+      "ability": 53,
+      "iq": 90
+    },
+    "seriesStats": {
+      "strength": 42,
+      "speed": 61,
+      "durability": 40,
+      "ability": 69,
+      "iq": 96
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-16",
+    "name": "Renji Yomo",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://112712753635118",
+    "stats": {
+      "strength": 48,
+      "speed": 57,
+      "durability": 44,
+      "ability": 59,
+      "iq": 88
+    },
+    "seriesStats": {
+      "strength": 82,
+      "speed": 86,
+      "durability": 89,
+      "ability": 78,
+      "iq": 94
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-17",
+    "name": "Yamori",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://112712753635118",
+    "stats": {
+      "strength": 49,
+      "speed": 48,
+      "durability": 43,
+      "ability": 59,
+      "iq": 81
+    },
+    "seriesStats": {
+      "strength": 84,
+      "speed": 70,
+      "durability": 86,
+      "ability": 78,
+      "iq": 86
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "tg-18",
+    "name": "Noro",
+    "anime": "Tokyo Ghoul",
+    "image": "rbxassetid://112712753635118",
+    "stats": {
+      "strength": 47,
+      "speed": 47,
+      "durability": 37,
+      "ability": 74,
+      "iq": 73
+    },
+    "seriesStats": {
+      "strength": 80,
+      "speed": 68,
+      "durability": 69,
+      "ability": 100,
+      "iq": 77
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-15",
+    "name": "General Eugene",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 46,
+      "speed": 53,
+      "durability": 43,
+      "ability": 62,
+      "iq": 83
+    },
+    "seriesStats": {
+      "strength": 87,
+      "speed": 76,
+      "durability": 91,
+      "ability": 78,
+      "iq": 88
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-16",
+    "name": "Sakuya",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 37,
+      "speed": 51,
+      "durability": 34,
+      "ability": 61,
+      "iq": 87
+    },
+    "seriesStats": {
+      "strength": 64,
+      "speed": 73,
+      "durability": 63,
+      "ability": 77,
+      "iq": 92
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-17",
+    "name": "Alicia Rue",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 33,
+      "speed": 48,
+      "durability": 30,
+      "ability": 63,
+      "iq": 86
+    },
+    "seriesStats": {
+      "strength": 54,
+      "speed": 68,
+      "durability": 51,
+      "ability": 79,
+      "iq": 91
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "sao-18",
+    "name": "Death Gun (Shinkawa Shoichi)",
+    "anime": "Sword Art Online",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 36,
+      "speed": 51,
+      "durability": 32,
+      "ability": 69,
+      "iq": 90
+    },
+    "seriesStats": {
+      "strength": 61,
+      "speed": 73,
+      "durability": 57,
+      "ability": 88,
+      "iq": 96
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "ol-12",
+    "name": "Yuri Alpha",
+    "anime": "Overlord",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 51,
+      "speed": 54,
+      "durability": 49,
+      "ability": 57,
+      "iq": 87
+    },
+    "seriesStats": {
+      "strength": 71,
+      "speed": 74,
+      "durability": 63,
+      "ability": 59,
+      "iq": 91
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    }
+  },
+  {
+    "id": "ol-13",
+    "name": "Lupusregina Beta",
+    "anime": "Overlord",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 48,
+      "speed": 52,
+      "durability": 45,
+      "ability": 76,
+      "iq": 83
+    },
+    "seriesStats": {
+      "strength": 66,
+      "speed": 71,
+      "durability": 57,
+      "ability": 79,
+      "iq": 86
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "ol-14",
+    "name": "CZ2128 Delta",
+    "anime": "Overlord",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 38,
+      "speed": 51,
+      "durability": 42,
+      "ability": 68,
+      "iq": 84
+    },
+    "seriesStats": {
+      "strength": 49,
+      "speed": 70,
+      "durability": 53,
+      "ability": 71,
+      "iq": 87
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "ol-15",
+    "name": "Solution Epsilon",
+    "anime": "Overlord",
+    "image": "rbxassetid://71430275139321",
+    "stats": {
+      "strength": 43,
+      "speed": 49,
+      "durability": 40,
+      "ability": 72,
+      "iq": 86
+    },
+    "seriesStats": {
+      "strength": 58,
+      "speed": 66,
+      "durability": 50,
+      "ability": 75,
+      "iq": 89
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "sds-12",
+    "name": "Gilthunder",
+    "anime": "The Seven Deadly Sins",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 51,
+      "speed": 57,
+      "durability": 44,
+      "ability": 66,
+      "iq": 85
+    },
+    "seriesStats": {
+      "strength": 59,
+      "speed": 68,
+      "durability": 53,
+      "ability": 69,
+      "iq": 88
+    },
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "sds-13",
+    "name": "Howzer",
+    "anime": "The Seven Deadly Sins",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 49,
+      "speed": 54,
+      "durability": 42,
+      "ability": 63,
+      "iq": 82
+    },
+    "seriesStats": {
+      "strength": 56,
+      "speed": 64,
+      "durability": 50,
+      "ability": 66,
+      "iq": 85
+    },
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "sds-14",
+    "name": "Dreyfus",
+    "anime": "The Seven Deadly Sins",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 51,
+      "speed": 53,
+      "durability": 44,
+      "ability": 65,
+      "iq": 86
+    },
+    "seriesStats": {
+      "strength": 59,
+      "speed": 63,
+      "durability": 53,
+      "ability": 68,
+      "iq": 89
+    },
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    }
+  },
+  {
+    "id": "sds-15",
+    "name": "Hendrickson",
+    "anime": "The Seven Deadly Sins",
+    "image": "rbxassetid://91708599474237",
+    "stats": {
+      "strength": 62,
+      "speed": 60,
+      "durability": 49,
+      "ability": 77,
+      "iq": 88
+    },
+    "seriesStats": {
+      "strength": 73,
+      "speed": 72,
+      "durability": 59,
+      "ability": 81,
+      "iq": 92
+    },
+    "imageRect": {
+      "x": 686,
+      "y": 458,
       "size": 224
     }
   }

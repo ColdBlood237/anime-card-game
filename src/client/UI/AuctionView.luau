@@ -81,33 +81,26 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 	local root = frame(parent, "Auction", nil, 0)
 	root.Size = UDim2.fromScale(1, 1)
 	root.Visible = false
-	local universeHeader = Style.Panel(root, "UniverseHeader", C.blue, C.navySoft, 9)
+	local universeHeader = frame(root, "UniverseHeader", nil, 0)
 	universeHeader.ZIndex = 3
 	universeHeader.Visible = false
 	local universeLogo = Instance.new("ImageLabel")
 	universeLogo.Name = "UniverseLogo"
 	universeLogo.BackgroundTransparency = 1
+	universeLogo.Size = UDim2.fromScale(1, 1)
 	universeLogo.ZIndex = 4
 	universeLogo.Parent = universeHeader
 	local universeName = label(universeHeader, "UniverseName", C.white, 23)
+	universeName.Size = UDim2.fromScale(1, 1)
 	universeName.ZIndex = 4
 
 	local function setUniverse(state: UniverseHeader)
-		universeHeader.Visible = state.universeName ~= nil
+		local hasLogo = state.universeId ~= nil and UniverseView.SetTitleImage(universeLogo, state.universeId)
+		universeLogo.Visible = hasLogo
+		universeLogo.ScaleType = Enum.ScaleType.Fit
+		universeName.Visible = not hasLogo
 		universeName.Text = string.upper(state.universeName or "")
-		universeLogo.Visible = state.universeId ~= nil and UniverseView.SetTitleImage(universeLogo, state.universeId)
-	end
-
-	local function placeUniverseHeader(viewWidth: number, panelWidth: number, panelTop: number, short: boolean)
-		local h = if short then 23 else 30
-		-- Center the universe strip above the lot, clear of Quit on narrow screens.
-		local w = math.max(1, math.min(panelWidth, viewWidth - 2 * 134))
-		local imageH = h - 4
-		local imageW = math.floor(imageH * UniverseView.TitleRectSize.X / UniverseView.TitleRectSize.Y)
-		local inset = if universeLogo.Visible then imageW + 12 else 6
-		rect(universeHeader, (viewWidth - w) / 2, math.max(4, panelTop - h - 4), w, h)
-		rect(universeLogo, 6, 2, imageW, imageH)
-		rect(universeName, inset, 2, w - inset - 6, h - 4)
+		universeHeader.Visible = hasLogo or universeName.Text ~= ""
 	end
 
 	local lotPill = Style.Panel(root, "LotPill", C.yellow, C.yellowDark, 99)
@@ -329,10 +322,16 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		end
 
 		local sideBySide = short and v.X > v.Y
-		local inlineHeader = sideBySide and v.X >= 500 and universeHeader.Visible
-		local headerSpace = if universeHeader.Visible and not inlineHeader then (if short then 29 else 39) else 5
-		local lotH = if short then 16 else 23
-		local headingH = if inlineHeader then 23 else lotH
+		local titleH = if universeLogo.Visible
+			then math.floor(math.min(128, v.Y * (if short then 0.11 else 0.164)))
+			elseif short then 18
+			else 24
+		local titleW = if universeLogo.Visible
+			then math.min(210, v.X * 0.44, titleH * 1.76)
+			else math.min(320, v.X * 0.54)
+		local titleGap = if short then 5 else 9
+		local headerSpace = if universeHeader.Visible then margin + titleH + titleGap else 5
+		local headingH = if short then 16 else 23
 		local compactInfo = v.Y < 650
 		local captionH = if compactInfo then 13 else 18
 		local amountH = if short then 24 elseif compactInfo then 31 else 44
@@ -350,17 +349,8 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		local cx = v.X / 2
 		local cardY = top + headingH + 5 + cardH / 2
 		local lotW = math.clamp(cardSize * 0.48, 77, 134)
-		if inlineHeader then
-			local width = math.min(v.X - 268, math.max(248, cardSize + 83))
-			local universeW = width - lotW - 8
-			placeUniverseHeader(v.X, universeW, top + headingH + 4, true)
-			local x = cx - width / 2
-			universeHeader.Position = UDim2.fromOffset(x, top)
-			rect(lotPill, x + universeW + 8, top + (headingH - lotH) / 2, lotW, lotH)
-		else
-			placeUniverseHeader(v.X, math.max(220, cardSize), top, short)
-			rect(lotPill, cx - lotW / 2, top, lotW, lotH)
-		end
+		rect(universeHeader, cx - titleW / 2, top - titleH - titleGap, titleW, titleH)
+		rect(lotPill, cx - lotW / 2, top, lotW, headingH)
 		if not flying then
 			rect(hero, cx, cardY, outer, outer)
 		end

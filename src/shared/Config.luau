@@ -4,7 +4,7 @@
 
 local Config = {
 	GameTitle = "BID & BUILD THE STRONGEST!", -- shown on the loading screen
-	StudioOwnerCash = 1000000, -- the owner's cash in Studio playtests (in-memory profile only)
+	OwnerCashReset = 400, -- one-time balance reset for the main experience's owner
 	-- Lobby
 	LobbyOfferRotateSeconds = 4, -- how long each featured offer stays in the right rail's bottom slot
 	FeedbackPromptRetrySeconds = 1, -- ignore repeated activation just after a native prompt finishes
@@ -17,11 +17,6 @@ local Config = {
 	TablePromptActionText = "Sit & Play",
 	TablePromptDistance = 8, -- studs from the seat at which the prompt appears
 	TablePromptCooldown = 0.5, -- seconds a player must wait between two prompt uses
-	PracticeBotIdleRange = 70, -- studs from the viewing camera
-	PracticeBotIdlePeriod = 3.2,
-	PracticeBotHeadBob = 0.045, -- studs
-	PracticeBotHeadTilt = 0.025, -- radians
-	PracticeBotAntennaPulse = 0.09, -- fraction of normal size
 
 	-- Match: universe vote (MatchService)
 	UniverseVoteSeconds = 15, -- time players have to vote
@@ -31,7 +26,7 @@ local Config = {
 	VoteStationScale = 1.4, -- size of the lobby Challenger Vote station (1 = as authored)
 
 	-- Cards
-	CardRarityMinTotals = { legendary = 340, epic = 260, rare = 200 }, -- lower totals are Common
+	CardRarityMinTotals = { legendary = 425, epic = 325, rare = 250 }, -- lower totals are Common
 
 	-- Auction (all money in millions of dollars: 250 = $250M)
 	CardsPerPlayer = 5, -- every player ends the auction with exactly this many cards
@@ -45,15 +40,6 @@ local Config = {
 	SpectatorAuctionPublishInterval = 0.2,
 	BidCooldown = 0.2, -- seconds a player must wait between two bids or passes
 	PaidMatchRequestCooldown = 1, -- seconds between paid match requests
-
-	-- Practice Bot (Match/BotBrain.luau): an expert, so beating it takes a real plan
-	BotFillPercentile = 0.82, -- strength it expects from a slot that is still empty
-	BotDenialWeight = 0.3, -- how much it values keeping a card from its rival
-	BotValueWeight = 1.1, -- how far a card's worth moves its price from budget / empty slots
-	BotMaxBudgetShare = 0.85, -- most of its budget it spends on one card before its last
-	BotJunkScore = -1.2, -- cards worth less than this are left to the rival
-	BotMinimumOffer = 2, -- what it pays for any other card
-	BotRaiseShare = 0.2, -- largest raise, as a share of what it can still add
 
 	-- Placement
 	PlacementRollSeconds = 4, -- cosmetic roll before each choosing window

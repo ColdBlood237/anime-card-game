@@ -28,6 +28,7 @@ type Build = { avg: number, at: number, cards: { RevealedCard } }
 type TowerProgress = { floor: number, earned: number, skips: number, receipts: Flags, operation: string }
 type Profile = {
 	cash: number,
+	ownerCashResetApplied: boolean,
 	wins: number,
 	matches: number,
 	streak: number,
@@ -100,6 +101,7 @@ local RANKED = 25 -- entries kept per board (the world boards scroll past the vi
 local function defaults(): Profile
 	return {
 		cash = Settings.startingCash,
+		ownerCashResetApplied = false,
 		wins = 0,
 		matches = 0,
 		streak = 0,
@@ -364,6 +366,16 @@ local function hasOwnerPerks(player: Player): boolean
 		and player.UserId == OWNER_PERKS_USER_ID
 end
 
+local function applyOwnerProfile(profile: Profile)
+	if not profile.ownerCashResetApplied then
+		profile.cash = Config.OwnerCashReset
+		profile.ownerCashResetApplied = true
+	end
+	for _, skin in Catalog.Skins do
+		profile.skins[skin.id] = true
+	end
+end
+
 local function send(player: Player, record: Record, notice: string?, titleResult: string?)
 	updateTime(record) -- fresh playtime for the PLAYTIME tab's timers
 	local p = record.profile
@@ -380,6 +392,7 @@ local function send(player: Player, record: Record, notice: string?, titleResult
 	local publicProfile = table.clone(p)
 	local data = publicProfile :: any
 	data.tower = nil -- receipt and operation IDs stay on the server
+	data.ownerCashResetApplied = nil
 	data.titleReceipts = nil
 	data.chairReceipts = nil
 	local best = p.bestBuilds[1]
@@ -390,7 +403,6 @@ local function send(player: Player, record: Record, notice: string?, titleResult
 	player:SetAttribute("ChallengerVote", if p.voteWeek == week then p.vote else 0)
 	updated:FireClient(player, {
 		profile = publicProfile,
-		unlimitedCash = hasOwnerPerks(player),
 		serverTime = os.time(), -- the client ticks today's playtime from here
 		friendBoost = record.friendBoost,
 		votes = counts,
@@ -536,6 +548,7 @@ local function loadPlayer(player: Player)
 		return
 	end
 	local profile = defaults()
+	local owner = hasOwnerPerks(player)
 	local loadedAt = os.time()
 	profile.firstSeen = loadedAt
 	if not studio then
@@ -550,6 +563,9 @@ local function loadPlayer(player: Player)
 					return nil
 				end
 				local loaded = normalize(if type(old) == "table" then old.profile else nil)
+				if owner then
+					applyOwnerProfile(loaded)
+				end
 				if loaded.firstSeen == 0 then
 					local created = if keyInfo then math.floor(keyInfo.CreatedTime / 1000) else 0
 					loaded.firstSeen = if created > 0 and created <= loadedAt then created else loadedAt
@@ -569,16 +585,8 @@ local function loadPlayer(player: Player)
 			return
 		end
 		profile = normalize(result.profile)
-	elseif player.UserId == OWNER_PERKS_USER_ID then
-		-- Studio playtests use a fresh in-memory profile; the owner starts rich for testing.
-		profile.cash = Config.StudioOwnerCash
-	end
-	if hasOwnerPerks(player) then
-		for _, skin in Catalog.Skins do
-			if skin.robux then
-				profile.skins[skin.id] = true
-			end
-		end
+	elseif owner then
+		applyOwnerProfile(profile)
 	end
 	local now = os.time()
 	local record = { profile = profile, saving = false, joined = now, lastTick = now, gift = false, friendBoost = 0 }
@@ -605,7 +613,7 @@ local function getItem(items: { any }, id: string): any
 	return nil
 end
 
-local function buy(profile: Profile, id: string, unlimitedCash: boolean): string
+local function buy(profile: Profile, id: string): string
 	local skin = Catalog.GetSkin(id)
 	if skin then
 		if skin.robux then
@@ -615,12 +623,10 @@ local function buy(profile: Profile, id: string, unlimitedCash: boolean): string
 			profile.skin = id
 			return "Chair equipped."
 		end
-		if not unlimitedCash then
-			if profile.cash < skin.price then
-				return "You need more cash for that chair."
-			end
-			profile.cash -= skin.price
+		if profile.cash < skin.price then
+			return "You need more cash for that chair."
 		end
+		profile.cash -= skin.price
 		profile.skins[id] = true
 		profile.skin = id
 		return "Chair purchased and equipped."
@@ -633,15 +639,13 @@ local function buy(profile: Profile, id: string, unlimitedCash: boolean): string
 	if offer and offer.robux then
 		return "This offer is sold for Robux."
 	end
-	if not offer or (not unlimitedCash and profile.cash < offer.price) then
+	if not offer or profile.cash < offer.price then
 		return "Offer unavailable or you need more cash."
 	end
 	if profile.offers[id] then
 		return "You already have this."
 	end
-	if not unlimitedCash then
-		profile.cash -= offer.price
-	end
+	profile.cash -= offer.price
 	-- Everything listed in the offer's contents (titles unlock through offers[id]).
 	profile.offers[id] = true
 	grantBundleContents(profile, offer, true)
@@ -713,7 +717,7 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 	if action == "Snapshot" then
 		updateTime(record)
 	elseif action == "Buy" then
-		message = buy(p, id, hasOwnerPerks(player))
+		message = buy(p, id)
 	elseif action == "VipBundle" then
 		promptVipBundle(player, record)
 		return
@@ -822,9 +826,6 @@ function Progression.RecordMatch(
 	end
 	local p = record.profile
 	rollDay(p)
-	if mode == "Practice" then
-		return
-	end
 	if completed and mode == "Duel" and revealed then
 		local build = validateBuild(revealed, os.time())
 		if build then

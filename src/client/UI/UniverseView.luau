@@ -44,11 +44,12 @@ local TITLE_SLOTS: { [string]: number } = {
 	["anime:Fullmetal Alchemist: Brotherhood"] = 9,
 	["anime:Sword Art Online"] = 10,
 }
--- Public Creator Store wordmarks for the franchise vote tiles.
+-- Standalone wordmark images for franchises outside the title sheet.
 local TITLE_IMAGES: { [string]: string } = {
 	["anime:Dragon Ball"] = "rbxthumb://type=Asset&id=84891464770777&w=420&h=420",
 	["anime:Naruto"] = "rbxthumb://type=Asset&id=32488877&w=420&h=420",
 	["anime:Bleach"] = "rbxthumb://type=Asset&id=7453188091&w=420&h=420",
+	["anime:JoJo's Bizarre Adventure"] = "rbxassetid://90450526428519", -- assets/ui/verse-jojo-title.png
 }
 local TITLE_TINTS: { [string]: Color3 } = {
 	multiverse = Color3.fromHex("492683"),
@@ -62,6 +63,7 @@ local TITLE_TINTS: { [string]: Color3 } = {
 	["anime:Dragon Ball"] = Color3.fromHex("8B471D"),
 	["anime:Naruto"] = Color3.fromHex("A54A21"),
 	["anime:Bleach"] = Color3.fromHex("213C66"),
+	["anime:JoJo's Bizarre Adventure"] = Color3.fromHex("713451"),
 }
 
 type Option = { id: string, name: string }
@@ -73,6 +75,7 @@ export type VoteState = {
 	defaultUniverseId: string?,
 }
 export type ResultState = {
+	options: { Option },
 	universeId: string,
 	universeName: string,
 	auctionStartsAt: number,
@@ -352,37 +355,6 @@ local function ghostTile(tile: Tile, animate: boolean)
 			artwork.TextTransparency = 0.85
 		end
 	end
-end
-
-local function recoverOptions(state: ResultState): { Option }
-	local roster = ReplicatedStorage:FindFirstChild("PublicCardIndex")
-	local cards = if roster then roster:GetChildren() else {}
-	local expected = if roster then roster:GetAttribute("CardCount") else nil
-	local counts: { [string]: number } = {}
-	for _, card in cards do
-		local series = card:GetAttribute("Series")
-		if type(series) == "string" then
-			counts[series] = (counts[series] or 0) + 1
-		end
-	end
-	local hasRoster = type(expected) == "number" and #cards >= expected
-	local needed = math.max(2, #state.players) * Config.CardsPerPlayer
-	local options: { Option } = {}
-	for id in TITLE_SLOTS do
-		local name = if id == "multiverse" then "Multiverse" elseif id == "onepiece" then "One Piece" else id:sub(7)
-		-- Before the card index arrives, use the standard two-seat vote menu.
-		local enoughCards = if hasRoster then (counts[name] or 0) >= needed else #state.players <= 2
-		if id == "multiverse" or id == state.universeId or enoughCards then
-			table.insert(options, { id = id, name = name })
-		end
-	end
-	table.sort(options, function(a, b)
-		return TITLE_SLOTS[a.id] < TITLE_SLOTS[b.id]
-	end)
-	if TITLE_SLOTS[state.universeId] == nil then
-		table.insert(options, { id = state.universeId, name = state.universeName })
-	end
-	return options
 end
 
 function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
@@ -681,7 +653,7 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 		clearReveal()
 		winnerId = state.universeId
 		if count == 0 then
-			buildTiles(recoverOptions(state))
+			buildTiles(state.options)
 		end
 		renderVoters(state.players, state.universeId, false)
 		for id, tile in tiles do
@@ -748,8 +720,7 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 	return view
 end
 
--- The badge art, reused by the card index's series emblems.
-UniverseView.TitleSheet = TITLE_SHEET
+-- The card index uses the sheet slots to identify its existing series emblems.
 UniverseView.TitleSlots = TITLE_SLOTS
 UniverseView.TitleRectSize = TITLE_RECT_SIZE
 

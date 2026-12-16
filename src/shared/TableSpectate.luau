@@ -4,7 +4,7 @@ local Categories = require(script.Parent.ShowdownCategories)
 local Rarity = require(script.Parent.Rarity)
 local Config = require(script.Parent.Config)
 
-export type Mode = "Solo" | "PvP" | "Party"
+export type Mode = "PvP" | "Party"
 export type Card = {
 	id: string,
 	name: string,
@@ -54,7 +54,7 @@ export type Board = Build | Fight | Result | Auction
 local TableSpectate = { MaxBytes = 8192 }
 
 function TableSpectate.Mode(mode: string): Mode
-	return if mode == "Practice" then "Solo" elseif mode == "Party" then "Party" else "PvP"
+	return if mode == "Party" then "Party" else "PvP"
 end
 
 local function integer(value: any, minimum: number, maximum: number): boolean
@@ -230,7 +230,7 @@ function TableSpectate.Read(raw: any): Board?
 		return nil
 	end
 	local ok, value = pcall(HttpService.JSONDecode, HttpService, raw)
-	if not ok or type(value) ~= "table" or (value.mode ~= "Solo" and value.mode ~= "PvP") then
+	if not ok or type(value) ~= "table" or value.mode ~= "PvP" then
 		return nil
 	end
 	if value.phase == "Auction" then

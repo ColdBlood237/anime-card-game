@@ -9,7 +9,15 @@ local Rarity = require(Shared.Rarity)
 
 export type Stats = { strength: number, speed: number, durability: number, ability: number, iq: number }
 export type ImageRect = { x: number, y: number, size: number }
-export type Card = { id: string, name: string, anime: string, image: string, imageRect: ImageRect?, stats: Stats }
+export type Card = {
+	id: string,
+	name: string,
+	anime: string,
+	image: string,
+	imageRect: ImageRect?,
+	stats: Stats,
+	seriesStats: Stats,
+}
 -- What a client may see about a card while its stats are hidden.
 export type PublicCard = {
 	id: string,
@@ -24,10 +32,16 @@ local Characters = require(script.Parent.Characters) :: { Card }
 
 local Cards = {}
 
--- The four fighting stats set the rarity. IQ stays hidden.
+function Cards.ForSeries(card: Card): Card
+	local seriesCard = table.clone(card)
+	seriesCard.stats = card.seriesStats
+	return seriesCard
+end
+
+-- Rarity uses all five values in the active profile. IQ stays hidden.
 function Cards.GetRarity(card: Card): Rarity.Id
 	local stats = card.stats
-	local total = stats.strength + stats.speed + stats.durability + stats.ability
+	local total = stats.strength + stats.speed + stats.durability + stats.ability + stats.iq
 	local minTotals = Config.CardRarityMinTotals
 	if total >= minTotals.legendary then
 		return "legendary"

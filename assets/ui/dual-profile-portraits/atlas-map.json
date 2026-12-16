@@ -1,0 +1,1002 @@
+{
+  "jojo-13": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/8087/Jonathan_Joestar",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/10/182715.jpg"
+  },
+  "jojo-14": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/21959/Caesar_Anthonio_Zeppeli",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/16/372612.jpg"
+  },
+  "jojo-15": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/21966/Kars",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/12/615607.jpg"
+  },
+  "jojo-16": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/8946/Muhammad_Avdol",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/16/325462.jpg"
+  },
+  "jojo-17": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/8945/Noriaki_Kakyouin",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/13/345565.jpg"
+  },
+  "jojo-18": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/21089/Iggy",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/133145.jpg"
+  },
+  "jojo-19": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/28991/Okuyasu_Nijimura",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/8/81102.jpg"
+  },
+  "jojo-20": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/13084/Guido_Mista",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/12/380304.jpg"
+  },
+  "jojo-21": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/11895/Narancia_Ghirga",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/6/496779.jpg"
+  },
+  "jojo-22": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/13083/Pannacotta_Fugo",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/599931.jpg"
+  },
+  "jojo-23": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/27153/Trish_Una",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/11/496774.jpg"
+  },
+  "jojo-24": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/17675/Weather_Report",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/15/495419.jpg"
+  },
+  "jojo-25": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/17676/Enrico_Pucci",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/8/390366.jpg"
+  },
+  "aot-16": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/46486/Connie_Springer",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/16/208109.jpg"
+  },
+  "aot-17": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/149205/Gabi_Braun",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/4/431018.jpg"
+  },
+  "aot-18": {
+    "sheet": "portraits-1.png",
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/46488/Bertolt_Hoover",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/206409.jpg"
+  },
+  "aot-19": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/106521/Kenny_Ackerman",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/8/364347.jpg"
+  },
+  "bc-12": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/144370/Gauche_Adlai",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/338848.jpg"
+  },
+  "bc-13": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/153461/Gordon_Agrippa",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/15/476331.jpg"
+  },
+  "bc-14": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/156206/Grey",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/14/370159.jpg"
+  },
+  "bc-15": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/127049/Magna_Swing",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/14/338846.jpg"
+  },
+  "bl-16": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/1080/Grimmjow_Jaegerjaquez",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/9/529461.jpg"
+  },
+  "bl-17": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/1081/Ulquiorra_Cifer",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/7/529323.jpg"
+  },
+  "bl-18": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://www.bleach.guide/characters/nelliel-tu-odelschwanck",
+    "sourceImage": "https://www.bleach.guide/images/characters/nelliel-tu-odelschwanck.jpg"
+  },
+  "bl-19": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/3845/Retsu_Unohana",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/33252.jpg"
+  },
+  "csm-13": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/174745/Beam",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/4/618422.jpg"
+  },
+  "csm-14": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/177862/Galgali",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/9/467962.jpg"
+  },
+  "csm-15": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/184110/Princi",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/14/497501.jpg"
+  },
+  "csm-16": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/174743/Akane_Sawatari",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/16/497491.jpg"
+  },
+  "db-16": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/2147/Jinzouningen_17-gou",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/16/48582.jpg"
+  },
+  "db-17": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/5499/Tenshinhan",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/8/102021.jpg"
+  },
+  "db-18": {
+    "sheet": "portraits-2.png",
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/6167/Muten-Roushi",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/6/359001.jpg"
+  },
+  "db-19": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/170676/Gotenks",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/9/380617.jpg"
+  },
+  "db-20": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/170671/Vegetto",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/3/498109.jpg"
+  },
+  "ds-16": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/151145/Mitsuri_Kanroji",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/11/514229.jpg"
+  },
+  "ds-17": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/151148/Obanai_Iguro",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/15/466014.jpg"
+  },
+  "ds-18": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/151142/Kanao_Tsuyuri",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/384712.jpg"
+  },
+  "ds-19": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/170152/Douma",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/3/465011.jpg"
+  },
+  "fate-12": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/496/Shirou_Emiya",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/13/173271.jpg"
+  },
+  "fate-13": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/503/Illyasviel_von_Einzbern",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/14/346384.jpg"
+  },
+  "fate-14": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/16022/Lancer",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/11/116250.jpg"
+  },
+  "fate-15": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/2585/Assassin",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/13/268525.jpg"
+  },
+  "fma-16": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/2079/Alex_Louis_Armstrong",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/71066.jpg"
+  },
+  "fma-17": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/69/Maes_Hughes",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/13/73469.jpg"
+  },
+  "fma-18": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/5411/Gluttony",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/74580.jpg"
+  },
+  "fma-19": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/15543/Sloth",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/12/72474.jpg"
+  },
+  "ft-12": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/29493/Levy_McGarden",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/7/186859.jpg"
+  },
+  "ft-13": {
+    "sheet": "portraits-3.png",
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/8296/Cana_Alberona",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/10/107176.jpg"
+  },
+  "ft-14": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/51171/Sting_Eucliffe",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/6/210003.jpg"
+  },
+  "ft-15": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/51153/Rogue_Cheney",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/5/189194.jpg"
+  },
+  "hxh-16": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/43953/Menthuthuyoupi",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/256781.jpg"
+  },
+  "hxh-17": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/5830/Machi_Komachine",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/4/182389.jpg"
+  },
+  "hxh-18": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/5833/Shizuku_Murasaki",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/10/178469.jpg"
+  },
+  "hxh-19": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/5832/Shalnark_Ryuseih",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/7/178463.jpg"
+  },
+  "jjk-16": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/164478/Toge_Inumaki",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/4/521636.jpg"
+  },
+  "jjk-17": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/164476/Panda",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/16/521637.jpg"
+  },
+  "jjk-18": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/179176/Koukichi_Muta",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/13/444206.jpg"
+  },
+  "jjk-19": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/203810/Hiromi_Higuruma",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/3/624189.jpg"
+  },
+  "mha-16": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/149296/Mirio_Toogata",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/15/349440.jpg"
+  },
+  "mha-17": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/149910/Tamaki_Amajiki",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/14/409263.jpg"
+  },
+  "mha-18": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/149909/Nejire_Hadou",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/12/549470.jpg"
+  },
+  "mha-19": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/162596/Rumi_Usagiyama",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/11/602198.jpg"
+  },
+  "mp-12": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/124792/Musashi_Gouda",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/6/369731.jpg"
+  },
+  "mp-13": {
+    "sheet": "portraits-4.png",
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/124786/Tome_Kurata",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/8/306667.jpg"
+  },
+  "mp-14": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/154046/Momozou_Takenaka",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/8/497539.jpg"
+  },
+  "mp-15": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/124800/Yuusuke_Sakurai",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/11/311967.jpg"
+  },
+  "nar-16": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/2767/Tsunade",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/12/523646.jpg"
+  },
+  "nar-17": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/1694/Neji_Hyuuga",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/105538.jpg"
+  },
+  "nar-18": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/1555/Hinata_Hyuuga",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/6/278736.jpg"
+  },
+  "nar-19": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/1902/Deidara",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/9/131319.jpg"
+  },
+  "nar-20": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/18473/Killer_Bee",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/128072.jpg"
+  },
+  "ol-12": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/118351/Yuri_Alpha",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/15/284860.jpg"
+  },
+  "ol-13": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/118353/Lupusregina_Beta",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/15/284859.jpg"
+  },
+  "ol-14": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/118349/CZ2128_Delta",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/8/508333.jpg"
+  },
+  "ol-15": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/118355/Solution_Epsilon",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/3/284858.jpg"
+  },
+  "op-16": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/2072/Ace_Portgas_D",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/72220.jpg"
+  },
+  "op-17": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/32893/Sabo",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/9/287617.jpg"
+  },
+  "op-18": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/150775/Katakuri_Charlotte",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/8/342776.jpg"
+  },
+  "op-19": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/2754/Doflamingo_Donquixote",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/5/349513.jpg"
+  },
+  "op-20": {
+    "sheet": "portraits-5.png",
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/22687/Sakazuki/pics",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/11/105999.jpg"
+  },
+  "opm-16": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/127447/Superalloy_Darkshine",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/4/296465.jpg"
+  },
+  "opm-17": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/86027/Watchdog-man",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/10/294845.jpg"
+  },
+  "opm-18": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/127450/Tanktop_Master",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/9/337260.jpg"
+  },
+  "opm-19": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/86029/Puri-Puri_Prisoner",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/15/296951.jpg"
+  },
+  "sao-15": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 2,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/72903/Eugene",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/8/187201.jpg"
+  },
+  "sao-16": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 230,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/73811/Sakuya",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/7/187205.jpg"
+  },
+  "sao-17": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 458,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/72901/Alicia_Rue",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/14/187203.jpg"
+  },
+  "sao-18": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 686,
+      "y": 230,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/70685/Shouichi_Shinkawa",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/2/260425.jpg"
+  },
+  "sds-12": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 2,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/74285/Gilthunder",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/12/277509.jpg"
+  },
+  "sds-13": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 230,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/86685/Howzer",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/16/373644.jpg"
+  },
+  "sds-14": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 458,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/86677/Dreyfus",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/11/277016.jpg"
+  },
+  "sds-15": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 686,
+      "y": 458,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/86679/Hendrickson",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/11/277033.jpg"
+  },
+  "sl-11": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 2,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/199349/Jin-chul_Woo",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/16/531274.jpg"
+  },
+  "sl-12": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 230,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/241356/Tae-shik_Kang",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/16/540697.jpg"
+  },
+  "sl-13": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 458,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/240877/Chi-yul_Song",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/8/540693.jpg"
+  },
+  "sl-14": {
+    "sheet": "portraits-6.png",
+    "imageRect": {
+      "x": 686,
+      "y": 686,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/173986/Joo-hee_Lee",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/4/540694.jpg"
+  },
+  "tg-15": {
+    "sheet": "portraits-7.png",
+    "imageRect": {
+      "x": 2,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/109995/Akira_Mado",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/9/276517.jpg"
+  },
+  "tg-16": {
+    "sheet": "portraits-7.png",
+    "imageRect": {
+      "x": 230,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/103411/Renji_Yomo",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/6/259329.jpg"
+  },
+  "tg-17": {
+    "sheet": "portraits-7.png",
+    "imageRect": {
+      "x": 458,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/110243/Yakumo_Oomori",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/16/255631.jpg"
+  },
+  "tg-18": {
+    "sheet": "portraits-7.png",
+    "imageRect": {
+      "x": 686,
+      "y": 2,
+      "size": 224
+    },
+    "source": "https://myanimelist.net/character/113669/Noro",
+    "sourceImage": "https://cdn.myanimelist.net/images/characters/9/276497.jpg"
+  }
+}

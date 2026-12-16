@@ -4,7 +4,7 @@ local LobbyCatalog = {}
 
 LobbyCatalog.Settings = {
 	startingCash = 250,
-	winCash = 100,
+	winCash = 75,
 	matchCash = 30,
 	dailyCash = 150,
 	friendPercent = 10,

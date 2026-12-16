@@ -111,14 +111,6 @@ local function withCommas(n: number): string
 	return (s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
 end
 
--- The universe vote's badge art also covers our card series (One Piece has its own key).
-local function seriesSlot(series: string): number?
-	if series == "One Piece" then
-		return UniverseView.TitleSlots.onepiece
-	end
-	return UniverseView.TitleSlots["anime:" .. series]
-end
-
 -- Uncollected portraits are darkened and desaturated; collected ones get their colour back.
 local function tintPortrait(art: Frame, locked: boolean)
 	for _, child in art:GetDescendants() do
@@ -416,9 +408,9 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 		lock.Visible = false
 		lock.ZIndex = 4
 
-		-- Series emblem, from the universe vote's badge sheet when this series has one.
-		local slot = seriesSlot(item.series)
-		if slot then
+		-- Reuse the universe vote artwork for the Index emblems.
+		local universeId = if item.series == "One Piece" then "onepiece" else "anime:" .. item.series
+		if UniverseView.TitleSlots[universeId] ~= nil or item.series == "JoJo's Bizarre Adventure" then
 			local plate = frame(button, "Emblem", UDim2.fromOffset(4, 4), UDim2.fromOffset(52, 30))
 			plate.BackgroundColor3 = Color3.fromRGB(10, 12, 20)
 			plate.BackgroundTransparency = 0.3
@@ -427,9 +419,7 @@ function IndexView.new(parent: Instance, callbacks: Callbacks): View
 			local emblem = Instance.new("ImageLabel")
 			emblem.Name = "Badge"
 			emblem.BackgroundTransparency = 1
-			emblem.Image = UniverseView.TitleSheet
-			emblem.ImageRectOffset = Vector2.new(4 + (slot % 3) * 300, 4 + (slot // 3) * 176)
-			emblem.ImageRectSize = UniverseView.TitleRectSize
+			plate.Visible = UniverseView.SetTitleImage(emblem, universeId)
 			emblem.ScaleType = Enum.ScaleType.Fit
 			emblem.AnchorPoint = Vector2.new(0.5, 0.5)
 			emblem.Position = UDim2.fromScale(0.5, 0.5)

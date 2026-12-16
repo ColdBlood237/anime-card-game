@@ -15,7 +15,6 @@ local MatchService = require(script.Parent.MatchService)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
 local LobbyCatalog = require(ReplicatedStorage.Shared.LobbyCatalog)
-local request = ReplicatedStorage.Remotes.TableAction :: RemoteEvent
 
 local TABLE_TAG = "GameTable"
 -- Extra studs allowed on top of the prompt distance, for movement during network lag.
@@ -24,8 +23,6 @@ local DISTANCE_TOLERANCE = 4
 local TableService = {}
 
 local waitingAt: { [Player]: Model } = {}
-local lastAction: { [Player]: number } = {}
-
 local lastPromptUse: { [Player]: number } = {}
 
 local function getSeats(tableModel: Model): { Seat }
@@ -68,14 +65,8 @@ end
 local function refresh(tableModel: Model)
 	local seated = TableService.GetSeatedPlayers(tableModel)
 	local mode = tableModel:GetAttribute("Mode") or "Duel"
-	local seats = getSeats(tableModel)
-	local count = #seats
+	local count = #getSeats(tableModel)
 	local occupancy = #seated
-	for _, seat in seats do
-		if seat:GetAttribute("PracticeBotReserved") == true then
-			occupancy += 1
-		end
-	end
 	tableModel:SetAttribute("TableSeats", count)
 	tableModel:SetAttribute("TableOccupancy", occupancy)
 	for _, player in seated do
@@ -97,15 +88,8 @@ local function onTableChanged(tableModel: Model)
 	end
 	refresh(tableModel)
 	local seated = TableService.GetSeatedPlayers(tableModel)
-	if #seated == 0 then
-		local original = tableModel:GetAttribute("DefaultArenaMode")
-		if original then
-			tableModel:SetAttribute("Mode", original)
-			refresh(tableModel)
-		end
-	end
 	local mode = tableModel:GetAttribute("Mode") or "Duel"
-	if mode ~= "Practice" and #seated == #getSeats(tableModel) then
+	if #seated == #getSeats(tableModel) then
 		MatchService.StartMatch(tableModel, seated, mode :: string)
 	end
 end
@@ -141,30 +125,6 @@ local function getChairParts(tableModel: Model, seats: { Seat }): { [Seat]: { [B
 	return parts
 end
 
-local function onAction(player: Player, action: unknown)
-	if type(action) ~= "string" or os.clock() - (lastAction[player] or -1) < Config.TablePromptCooldown then
-		return
-	end
-	lastAction[player] = os.clock()
-	local model = waitingAt[player]
-	if not model or MatchService.IsActive(model) then
-		return
-	end
-	local seated = TableService.GetSeatedPlayers(model)
-	if #seated ~= 1 or seated[1] ~= player then
-		return
-	end
-	local capacity = #getSeats(model)
-	if action == "Mode" then
-		local modes = if capacity == 4 then { "Party" } else { "Duel", "Practice" }
-		local current = table.find(modes, model:GetAttribute("Mode") or "Duel") or 0
-		model:SetAttribute("Mode", modes[current % #modes + 1])
-		refresh(model)
-	elseif capacity == 2 and action == "Bot" then
-		MatchService.StartMatch(model, seated, "Practice")
-	end
-end
-
 local function trySit(player: Player, seat: Seat)
 	if player:GetAttribute("InTower") then
 		return
@@ -176,20 +136,8 @@ local function trySit(player: Player, seat: Seat)
 	end
 	lastPromptUse[player] = now
 
-	if
-		seat.Occupant
-		or seat:GetAttribute("PracticeBotReserved") == true
-		or (seat.Parent and seat.Parent:IsA("Model") and MatchService.IsActive(seat.Parent))
-	then
+	if seat.Occupant or (seat.Parent and seat.Parent:IsA("Model") and MatchService.IsActive(seat.Parent)) then
 		return
-	end
-
-	local model = seat.Parent
-	if model and model:IsA("Model") then
-		local mode = model:GetAttribute("Mode")
-		if mode == "Practice" and #TableService.GetSeatedPlayers(model) > 0 then
-			return
-		end
 	end
 
 	local character = player.Character
@@ -222,14 +170,10 @@ local function setupSeat(seat: Seat, tableModel: Model, chairParts: { [BasePart]
 	prompt.RequiresLineOfSight = false
 	prompt.HoldDuration = 0
 	local function updatePrompt()
-		prompt.Enabled = seat.Occupant == nil and seat:GetAttribute("PracticeBotReserved") ~= true
+		prompt.Enabled = seat.Occupant == nil
 	end
 	updatePrompt()
 	prompt.Parent = seat
-	seat:GetAttributeChangedSignal("PracticeBotReserved"):Connect(function()
-		updatePrompt()
-		refresh(tableModel)
-	end)
 
 	prompt.Triggered:Connect(function(player: Player)
 		trySit(player, seat)
@@ -374,12 +318,8 @@ local function setupTable(instance: Instance)
 		warn(`[TableService] {instance:GetFullName()} has no Seat parts`)
 		return
 	end
-	local mode = if #seats == 4
-		then "Party"
-		elseif instance:GetAttribute("Mode") == "Practice" then "Practice"
-		else "Duel"
+	local mode = if #seats == 4 then "Party" else "Duel"
 	instance:SetAttribute("Mode", mode)
-	instance:SetAttribute("DefaultArenaMode", mode)
 	ensureTableCenter(instance)
 	refresh(instance)
 	local chairParts = getChairParts(instance, seats)
@@ -391,10 +331,8 @@ end
 function TableService.Init() end
 
 function TableService.Start()
-	request.OnServerEvent:Connect(onAction)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastPromptUse[player] = nil
-		lastAction[player] = nil
 		local tableModel = waitingAt[player]
 		waitingAt[player] = nil
 		if tableModel then

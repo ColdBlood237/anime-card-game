@@ -205,7 +205,7 @@ local function trackTable(model: Model, playerGui: PlayerGui): () -> ()
 	local function refresh()
 		local public = model:GetAttribute("PublicMatch")
 		local tableMode = model:GetAttribute("Mode")
-		mode.Text = (if type(tableMode) == "string" then tableMode else "Duel") .. " Mode"
+		mode.Text = if tableMode == "Party" then "Party Mode" else "Duel Mode"
 		local occupied = model:GetAttribute("TableOccupancy")
 		local capacity = model:GetAttribute("TableSeats")
 		seats.Text = string.format(
@@ -213,7 +213,6 @@ local function trackTable(model: Model, playerGui: PlayerGui): () -> ()
 			if type(occupied) == "number" then occupied else 0,
 			if type(capacity) == "number" then capacity else 0
 		)
-		reward.Visible = tableMode ~= "Practice"
 		local now = workspace:GetServerTimeNow()
 		local state = snapshot
 		fighting = state ~= nil and state.phase == "Fight" and now >= state.fightAt

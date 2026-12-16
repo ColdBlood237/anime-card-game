@@ -37,7 +37,6 @@ local C = Style.Colors
 local me = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local request = remotes.LobbyRequest :: RemoteEvent
-local tableRequest = remotes.TableAction :: RemoteEvent
 local Lobby = {}
 
 local OFFER_ART: { [string]: { art: string, glow: Color3 } } = {
@@ -798,9 +797,7 @@ end
 function render()
 	local p = state.profile
 	boostLabel.Text = string.format("FRIENDS BOOST: +%d%%", state.friendBoost or 0)
-	if state.unlimitedCash then
-		balanceLabel.Text = "$∞"
-	elseif p then
+	if p then
 		showBalance(p.cash)
 	else
 		balanceLabel.Text = "…"
@@ -848,19 +845,9 @@ function render()
 		and not seatedWaiting
 	rail.Visible = nav.Visible
 	wallet.Visible = not panel.Visible and not rewardsOpen and not profileOpen and not seatedWaiting
-	-- Server rules (TableService.onAction): mode changes and bot practice only work for a
-	-- player alone at a two-seat table.
-	local alone = me:GetAttribute("TableOccupancy") == 1 and me:GetAttribute("TableSeats") == 2
-	tableWait.Set({
-		visible = not panel.Visible
-			and not rewardsOpen
-			and not indexOpen
-			and not titlesOpen
-			and not profileOpen
-			and seatedWaiting,
-		canChangeMode = alone,
-		canPractice = alone,
-	})
+	tableWait.Set(
+		not panel.Visible and not rewardsOpen and not indexOpen and not titlesOpen and not profileOpen and seatedWaiting
+	)
 
 	if not panel.Visible then
 		list:ClearAllChildren()
@@ -1442,15 +1429,9 @@ local function updatePills()
 end
 
 tableWait = TableWaitView.new(gui, {
-	onMode = function()
-		tableRequest:FireServer("Mode") -- cycles Duel / Practice on the server
-	end,
 	onInvite = invite,
 	onLeave = function()
 		(remotes.LeaveTable :: RemoteEvent):FireServer()
-	end,
-	onPractice = function()
-		tableRequest:FireServer("Bot") -- solo practice against the bot
 	end,
 })
 
@@ -1465,7 +1446,7 @@ function Lobby.Start()
 	watchHudLayout(me.PlayerGui)
 	local matchGui = me.PlayerGui:WaitForChild("MatchUI")
 	matchGui:GetPropertyChangedSignal("Enabled"):Connect(render)
-	for _, name in { "WaitingTable", "WaitingMode", "TableOccupancy", "TableSeats", "InCardMatch", "InTower" } do
+	for _, name in { "WaitingTable", "InCardMatch", "InTower" } do
 		me:GetAttributeChangedSignal(name):Connect(render)
 	end
 	-- Popups and notices wait for the loading screen (ReplicatedFirst) to close, so nothing
@@ -1558,7 +1539,7 @@ function Lobby.Start()
 					offer.kind == "bundle"
 					and not offer.robux
 					and not p.offers[offer.id]
-					and (state.unlimitedCash or (p.cash or 0) >= offer.price)
+					and (p.cash or 0) >= offer.price
 				then
 					affordable += 1
 				end

@@ -20,13 +20,16 @@ The match starts with a universe vote, then goes through auction, fighter buildi
 - Before the match, the players at the table **vote for the universe** the cards come from:
   a standalone pool or **Multiverse**, which uses every card from every series.
 - **Standalone options**, in menu order are Attack on Titan, Demon Slayer, Jujutsu Kaisen,
-  My Hero Academia, Hunter x Hunter, One Punch Man, One Piece, Dragon Ball, Naruto, and Bleach.
+  My Hero Academia, Hunter x Hunter, One Punch Man, One Piece, Dragon Ball, Naruto, Bleach,
+  and JoJo's Bizarre Adventure.
 - **Dragon Ball** pools the Dragon Ball anime titles in the roster. **Naruto** pools Naruto
   franchise titles, including Boruto if it is added to the roster. The current pools contain
   Dragon Ball Z / Super and Naruto Shippuden respectively. Cards keep their source anime labels.
   Tokyo Ghoul, Fullmetal Alchemist: Brotherhood, and Sword Art Online remain in Multiverse.
-- **Multiverse** is preselected and draws from the full roster of 293 characters.
+- **Multiverse** is preselected and draws from the full roster of 393 characters.
   Its highlight is a default selection. The server counts explicit votes.
+- A standalone universe uses each card's `seriesStats` for both gameplay and rarity.
+  Multiverse matches, Battle Tower, and the Index use the Multiverse `stats` profile.
 - Universe tiles use title artwork from [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Logos_of_anime_by_name),
   [Aniplex](https://aniplexusa.com/pdf/PR_030719_DemonSlayer_Premiere.pdf),
   [TOPpng](https://toppng.com/show_download/189587/qrirpls-boku-no-hero-academia-logo),
@@ -36,6 +39,7 @@ The match starts with a universe vote, then goes through auction, fighter buildi
   [Dragon Ball](https://create.roblox.com/store/asset/84891464770777),
   [Naruto](https://create.roblox.com/store/asset/32488877), and
   [Bleach](https://create.roblox.com/store/asset/7453188091).
+  JoJo uses the [English wordmark](https://commons.wikimedia.org/wiki/File:Jojo%27s_Bizarre_Adventure_(English_logo).png).
   A wide grid of dark, series-colored tiles places each logo over a soft
   light burst. A green outline marks your vote, and black tags show who picked each
   tile. The heading switches from **Choose the Universe** to your pick. Below the
@@ -94,8 +98,7 @@ The match starts with a universe vote, then goes through auction, fighter buildi
 - STEAL transfers a chosen rival fighter into your empty team slot. The rival keeps
   their original bid spent, gets a notice, and can bid again to fill their vacancy.
   STEAL is available only while the remaining deck can fill every team's vacancies.
-  SWAP exchanges a chosen fighter from each team. Practice supports both actions
-  against the bot. Party lists each rival separately.
+  SWAP exchanges a chosen fighter from each team. Party lists each rival separately.
 - Both actions use the same picker and Roblox checkout. Your bid controls pause while
   the picker is open, and the auction keeps running. Declining returns to confirmation.
   The participants see the transfer in their team rails unless reduced effects are on.
@@ -143,9 +146,9 @@ The match starts with a universe vote, then goes through auction, fighter buildi
 - **Results** show each assigned fighter and stat, the avatar, the existing S/A/B/C
   grade and a five-axis radar. **Flip** switches between winner and runner-up,
   or between the two builds on a draw. Only the winner wears the crown.
-- **Rematch** shows votes and the remaining time. Practice needs one vote and PvP
-  needs every participant. **Leave** or the 30-second timeout frees the seat and
-  returns the player to the Lobby. Tower retains its floor-specific result actions.
+- **Rematch** shows votes and the remaining time. Every participant must vote to
+  rematch. **Leave** or the 30-second timeout frees the seat and returns the player
+  to the Lobby. Tower retains its floor-specific result actions.
 
 ## Screen orientation
 
@@ -184,11 +187,11 @@ Only this, from start to finish:
   chair locker and the Shop. Rankings, the community vote and feedback have no HUD buttons:
   players read the leaderboard monuments and use the vote and feedback stands on the map. There is no spectate page and no lobby confetti
   button (dropped 2026-12-09). Each table has a floating board for nearby spectators.
-  During Solo and PvP builds, it shows the players, the current turn and the cards
+  During PvP builds, it shows the players, the current turn and the cards
   already assigned to each attribute. Unplaced cards and base stats stay private.
   During the fight, the board keeps both completed builds above a brawl cloud with
   comic impacts and quiet punches heard only nearby. Results show the winner or draw.
-  Solo and PvP auctions show the floating lot card, current bid, flame countdown,
+  PvP auctions show the floating lot card, current bid, flame countdown,
   and each seat's remaining budget and cards won. Vote and Party use the match
   status line. Idle tables show seats and the
   win reward where applicable. Players in the match use their own match screen.
@@ -200,7 +203,7 @@ Only this, from start to finish:
   Prism Runner for $3,150; VIP Bundle: Sunforge and the VIP title for 99 Robux).
   Existing bundle owners receive the new chairs and keep their original items.
   **Chair Skins** shows turning 3D previews for the showroom lineup. Ferncraft
-  costs $600, attainable after four $100 wins from the $250 starting wallet before
+  costs $600, attainable after five $75 wins from the $250 starting wallet before
   bonuses. Visual complexity and animation raise cash prices up to $2,400 for
   Prism Runner. Frost & Flame costs 30 Robux. Owned chairs show EQUIP / EQUIPPED.
   Other sections include **Boosts** (one-win 2×
@@ -235,7 +238,7 @@ Only this, from start to finish:
   collected ones show their portrait and N/T, and complete ones get a check and a glow.
   The detail hint cycles between the card's universe, "win it in an auction", "N more to
   go" and "SET COMPLETE". Winning a card in an auction collects one copy after a
-  completed match. Practice and forfeits award no copies. Earned counts in `p.cards`
+  completed match. Forfeits award no copies. Earned counts in `p.cards`
   survive rarity changes, including copies above a card’s new target. New copies
   accumulate up to the current target. The set reward pays once per card ID, with a
   "Set complete" toast. An already paid set stays complete in the Index through
@@ -254,7 +257,7 @@ Only this, from start to finish:
   New saves use their first successful load. Best 3 keeps distinct completed PvP
   builds ranked by average, using only the five values revealed for that player's
   fighter. Rating shows the grade of the best build using the winner screen thresholds.
-  Practice, Tower, and forfeits do not add builds. Collection shares its per-rarity
+  Tower and forfeits do not add builds. Collection shares its per-rarity
   counts with Index. The quest total counts saved claims from the update onward and
   includes claims still present in an older save when it is migrated. The lobby's
   friends boost and the waiting-table Invite control remain available.
@@ -297,24 +300,11 @@ Only this, from start to finish:
   - `Lobby Art/Rankings/RowAnchor` (first board; the row runs toward +X).
   An optional `ArenaLobbyAnchor` part still shifts the fallback positions together.
   Nearby spectators see public match progress and acquired or assigned portraits only.
-- **Duel** is 1v1. **Practice** seats the Practice Bot across from the player and pays no
-  progression rewards. The bot is a glossy blue and navy robot with cyan visor eyes,
-  a yellow antenna and a lightning-bolt chest badge. Its portrait focuses during the
-  auction and build, and reacts to the result. The opponent's chair stays reserved
-  until the match ends. Reduced effects keeps the seated bot still.
-  The bot is an **expert** (`BotBrain`), meant to beat good players most of the time so
-  people would rather play each other. It prices each card by how much it improves its
-  own best build, plus a little to keep it from the player, spends big on the cards that
-  matter, and places every card by planning its whole hand. It knows the stats of every
-  character in the chosen universe, both teams and both budgets, but never the deck order.
-  It follows the same budget and bidding rules as the player and never uses paid tools.
-  The Blender source and portrait generator live in `assets/ui/`, with atlas
-  crops defined by `src/shared/BotAvatar.luau`.
-  **Party** is four-player
+- **Duel** is 1v1 and pays a base $75 per win. **Party** is a four-player
   free-for-all scored by final average; the showdown compares each viewer with their
   strongest rival. Four-player tables offer only pools with at least 20 cards.
-- While waiting, the first seated player can change the table mode, invite friends,
-  leave, or start a solo match at a two-seat table. All current Lobby tables seat two.
+- While waiting, a seated player can invite friends or leave. All current Lobby
+  tables seat two and start a duel when both seats are occupied.
 - SWAP, STEAL, REVEAL ALL and SHUFFLE share one pending checkout. The server records
   receipts in the saved MatchToolWalletV1 wallet and ignores duplicates. If the action
   becomes invalid before it can apply, the buyer keeps one **free retry of that same
@@ -553,24 +543,28 @@ random draws, public card info). Each entry:
   "anime": "Dragon Ball Z / Super",
   "image": "rbxassetid://78294095386785",
   "imageRect": { "x": 2, "y": 2, "size": 224 },
-  "stats": { "strength": 96, "speed": 92, "durability": 70, "ability": 40, "iq": 30 }
+  "stats": { "strength": 96, "speed": 98, "durability": 95, "ability": 86, "iq": 88 },
+  "seriesStats": { "strength": 97, "speed": 99, "durability": 96, "ability": 88, "iq": 93 }
 }
 ```
 
 Balance rules for stats (keep them when adding or editing characters):
 
-- Each stat is an integer from **20–100**, assessed on a shared scale across all
-  universes. Score the specific form represented by the card and assess each attribute
-  separately so specialists can excel in the slots that suit them.
-- The total of strength, speed, durability, and ability sets rarity. **Legendary** starts
-  at 340, **Epic** at 260, and **Rare** at 200. Lower totals are **Common**.
-  IQ stays hidden and does not count toward rarity. The thresholds live in
+- Each stat is an integer from **20–100**. The Multiverse profile compares characters
+  across all universes. The series profile compares characters within their own series.
+  Score the specific form represented by the card and assess each attribute separately.
+- The sum of strength, speed, durability, ability, and IQ for the active profile sets
+  rarity. **Legendary** starts at 425, **Epic** at 325, and **Rare** at 250. Lower totals
+  are **Common**. IQ stays hidden during play. The thresholds live in
   `Config.CardRarityMinTotals`.
 - No character is the best at everything, and some cheaper cards top a category
   (e.g. Levi and Killua for speed), so the auction stays a real choice.
 
 The [Figma portrait gallery](https://www.figma.com/design/6HInjqKNp2KWavmNgjeGJw?node-id=11-2)
 holds the individually exportable 224 × 224 character portraits. New portraits use face-only crops from sourced anime character images.
+The [dual-profile expansion](https://www.figma.com/design/6HInjqKNp2KWavmNgjeGJw?node-id=44-2)
+starts with JoJo. Its Roblox-ready sheets and source references are under
+`assets/ui/dual-profile-portraits/`, with card IDs and crop coordinates in `atlas-map.json`.
 Roblox packs portraits
 into image sheets. The `imageRect` field identifies the square to display on a sheet,
 with `x` and `y` measured in pixels from its top-left corner. For an individual Roblox

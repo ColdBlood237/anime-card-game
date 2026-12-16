@@ -1,5 +1,5 @@
 --!strict
--- The vote offers ten standalone universes and the combined card pool.
+-- The vote offers standalone universes and the combined card pool.
 local Cards = require(script.Parent.Cards)
 
 export type Universe = {
@@ -20,6 +20,7 @@ local selectable = {
 	{ id = "anime:Dragon Ball", name = "Dragon Ball" },
 	{ id = "anime:Naruto", name = "Naruto" },
 	{ id = "anime:Bleach", name = "Bleach" },
+	{ id = "anime:JoJo's Bizarre Adventure", name = "JoJo's Bizarre Adventure" },
 }
 
 local function getStandaloneId(anime: string): string
@@ -43,7 +44,7 @@ end
 for _, card in allCards do
 	local pool = pools[getStandaloneId(card.anime)]
 	if pool then
-		table.insert(pool, card)
+		table.insert(pool, Cards.ForSeries(card))
 	end
 end
 
