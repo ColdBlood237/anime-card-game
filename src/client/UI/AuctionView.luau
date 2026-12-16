@@ -190,35 +190,38 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 	end)
 	popup.ZIndex = 7
 	teams.root.ZIndex = 8
-	local ending, compact, showCards = false, false, false
+	local ending, compact = false, false
 	local railsVisible = true
 	local exitGroup: CanvasGroup? = nil
 	local controls = { bidCaption, amount, statusBar, timerTrack, actions.root }
-	local toggle: Style.Button
 	local nextTeam: Style.Button
+	-- Compact team rails sit directly below these budget panels.
+	local function compactBudget(name: string, tint: Color3, right: boolean)
+		local panel = Style.Panel(root, name, tint, C.navySoft, 9)
+		panel.ZIndex = 3
+		panel.AnchorPoint = Vector2.new(if right then 1 else 0, 0)
+		panel.Position = if right then UDim2.new(1, -8, 0, 5) else UDim2.fromOffset(8, 5)
+		panel.Size = UDim2.fromOffset(96, 40)
+		local owner = label(panel, "Owner", C.white, 14)
+		local cash = label(panel, "Budget", C.yellow, 22)
+		rect(owner, 4, 1, 88, 15)
+		rect(cash, 4, 16, 88, 23)
+		return panel,
+			function(state: PlayerState?, leader: number?)
+				owner.Text = if not right then "YOU" elseif state then state.name else "RIVAL"
+				cash.Text = if state then money(state.budget) else ""
+				cash.TextColor3 = if state and state.userId == leader then C.green else C.yellow
+			end
+	end
+	local myBudget, updateMine = compactBudget("MyBudget", C.blue, false)
+	local rivalBudget, updateRival = compactBudget("RivalBudget", C.red, true)
 	local function showTeams()
-		teams.root.Visible = if ending then railsVisible else not compact or showCards
-		popup.Visible = compact and (if ending then railsVisible else showCards)
+		myBudget.Visible = compact and not ending
+		rivalBudget.Visible = myBudget.Visible
+		teams.root.Visible = not ending or railsVisible
+		popup.Visible = compact and ending and railsVisible
 		teams.root.ZIndex = if popup.Visible then 8 else 3
-		toggle.label.Text = if showCards and compact then "HIDE CARDS" else "CARDS WON"
-		local atBottom = compact and showCards
-		toggle.button.AnchorPoint = Vector2.new(0, if atBottom then 1 else 0)
-		toggle.button.Position = if atBottom then UDim2.new(0, 8, 1, -6) else UDim2.fromOffset(8, 53)
-		local rivalAtBottom = not compact or atBottom
-		nextTeam.button.AnchorPoint = Vector2.new(1, if rivalAtBottom then 1 else 0)
-		nextTeam.button.Position = if rivalAtBottom then UDim2.new(1, -8, 1, -6) else UDim2.new(1, -8, 0, 53)
 	end
-	toggle = Style.Button(root, "CardsWon", "CARDS WON", "purple", function()
-		showCards = not showCards
-		showTeams()
-	end)
-	toggle.button.ZIndex = 9
-	for _, child in toggle.button:GetChildren() do
-		if child:IsA("GuiObject") then
-			child.ZIndex = 10
-		end
-	end
-
 	local otherIndex = 1
 	local lastPlayers: { PlayerState } = {}
 	local currentLeader: number? = nil
@@ -229,7 +232,6 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 	end)
 	nextTeam.button.AnchorPoint = Vector2.new(1, 1)
 	nextTeam.button.Position = UDim2.new(1, -8, 1, -8)
-	nextTeam.button.Size = UDim2.fromOffset(104, 44)
 	nextTeam.button.Visible = false
 	nextTeam.button.ZIndex = 10
 	for _, child in nextTeam.button:GetChildren() do
@@ -247,7 +249,6 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 	local transition = 0
 	local motions: { Tween } = {}
 	local bumpTween: Tween? = nil
-	local arrival: Frame? = nil
 	local function motion(item: Instance, info: TweenInfo, goal: { [string]: any }): Tween
 		local tween = TweenService:Create(item, info, goal)
 		table.insert(motions, tween)
@@ -264,10 +265,6 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		if bumpTween then
 			bumpTween:Cancel()
 			bumpTween = nil
-		end
-		if arrival then
-			arrival:Destroy()
-			arrival = nil
 		end
 		flying = false
 		flightScale.Scale, bumpScale.Scale, entryScale.Scale = 1, 1, 1
@@ -304,12 +301,13 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		local margin = if short then 6 else 12
 		local touch = UserInputService.TouchEnabled
 		local inset = if touch and v.X <= v.Y and v.Y >= 540 then 76 else margin
-		local sideInset = if wideRails then 120 elseif narrowRails then 112 elseif touch and v.X > v.Y then 84 else margin
+		local sideInset = if wideRails then 120 elseif narrowRails then 112 else 104
+		nextTeam.button.Size = UDim2.fromOffset(if compact then 90 else 104, 44)
 		local ay = actions.Layout(v, sideInset, inset)
-		toggle.button.Visible = compact and not ending
-		toggle.button.Size = UDim2.fromOffset(if short then 96 else 106, 44)
 		if wideRails or narrowRails then
 			teams.PlaceRails(v.X, v.Y - 56, narrowRails)
+		elseif not ending then
+			teams.PlaceCompactRails(v.X, v.Y, nextTeam.button.Visible)
 		else
 			-- A shorter landscape viewport fits larger portraits by keeping the list between the top controls.
 			local betweenControls = v.Y < 310 and v.X >= 480
@@ -394,7 +392,6 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 	root:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not root.Visible then
 			resetTransition()
-			showCards = false
 			picker.Hide()
 			actions.Lock()
 			clearCard()
@@ -418,6 +415,8 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			nextTeam.label.Text = string.format("RIVAL %d/%d", otherIndex, #rivals)
 		end
 		teams.SetPlayers(me, rivals[otherIndex], leader)
+		updateMine(me, leader)
+		updateRival(rivals[otherIndex], leader)
 		return me
 	end
 
@@ -446,6 +445,7 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			hero.Visible = true
 			card.Play()
 		end
+		local me = setPlayers(state.players, leader)
 		layout()
 		lot.Text = "LOT " .. state.cardIndex .. "/" .. state.cardCount
 		if newLot and enter and not reduced() then
@@ -465,7 +465,7 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 				end
 			end
 		end
-		return setPlayers(state.players, leader), newLot
+		return me, newLot
 	end
 
 	local STATUS_COLORS: { [string]: { Color3 } } = {
@@ -499,16 +499,6 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			if target then
 				flying = true
 				local center = target.AbsolutePosition - root.AbsolutePosition + target.AbsoluteSize / 2
-				if not teams.root.Visible then
-					local preview = target:Clone()
-					preview.Name = "WinningSlot"
-					preview.AnchorPoint = Vector2.new(0.5, 0.5)
-					preview.Position = UDim2.fromOffset(center.X, center.Y)
-					preview.Size = UDim2.fromOffset(target.AbsoluteSize.X, target.AbsoluteSize.Y)
-					preview.ZIndex = 4
-					preview.Parent = root
-					arrival = preview
-				end
 				motion(hero, info, { Position = UDim2.fromOffset(center.X, center.Y) })
 				tween = motion(flightScale, info, { Scale = math.min(0.6, target.AbsoluteSize.X / cardSize) })
 			else

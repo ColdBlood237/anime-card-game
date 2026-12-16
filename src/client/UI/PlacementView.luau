@@ -379,13 +379,28 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 			return
 		end
 		local compact = h < 440
+		local footerHeight = if compact then 44 else 59
+		local footerY = h - footerHeight - (if compact then 6 else 13)
+		local statusY = footerY - (if compact then 38 else 36)
 		local centerY = h * 0.52
 		local cardEdge = math.min(w * (if compact then 0.195 else 0.18), h * 0.43, 255)
+		local cardCenterY = centerY
 		local cardGap = cardEdge * 0.39
+		local statsY = centerY + cardEdge / 2 + 3
+		if compact then
+			-- Fit the entire rarity frame above the message, including revealed stats.
+			local hasStats = own.stats.Text ~= "" or other.stats.Text ~= ""
+			local bottom = statusY - (if hasStats then 36 else 14)
+			local top = math.min(centerY - cardEdge / 2, 88)
+			local frameEdge = math.clamp(bottom - top, 1, math.max(1, cardEdge * CARD_GROUP_REACH))
+			cardEdge = frameEdge / CARD_GROUP_REACH
+			cardCenterY = bottom - frameEdge / 2
+			statsY = bottom + 3
+		end
 		local titleY, titleH = if compact then 12 else 23, if compact then 27 else 55
 		local timerSideRoom = (cardEdge + cardGap) / 2 - w * 0.14 * (0.5 + 0.12) - 4
 		-- Bound the full motion between the title, the pulsing countdown and the card's reveal pop.
-		local headBottom = centerY - cardEdge * 0.56 - 4
+		local headBottom = cardCenterY - cardEdge * 0.56 - 4
 		local headEdge = math.max(
 			1,
 			math.min(
@@ -401,9 +416,15 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 		local iconEdge = math.clamp(math.floor(slotEdge * 0.52), 17, 33)
 		local railWidth = math.floor(w * 0.252)
 		local headY = headBottom - headEdge * (1 + HEAD_RISE)
-		local footerHeight = if compact then 44 else 59
-		local footerY = h - footerHeight - (if compact then 6 else 13)
+		local railInset = 5
+		local halfButtonGap = 5
 		local purchaseWidth = math.min(w * 0.24, 215)
+		if compact then
+			-- Keep both button outlines clear of the outermost rarity effects.
+			local sideGap = 18
+			local available = w / 2 - halfButtonGap - (railInset + railWidth + sideGap)
+			purchaseWidth = math.clamp(available, 1, math.max(1, purchaseWidth))
+		end
 
 		rect(caption, w * 0.31, 2, w * 0.38, if compact then 12 else 22)
 		rect(title, w * 0.21, titleY, w * 0.58, titleH)
@@ -411,14 +432,14 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 		local badgeWidth = cardEdge * (if compact then 0.45 else 0.51)
 		local badgeScale = badgeWidth / VS_REFERENCE.X
 		vsScale.Scale = badgeScale
-		rect(vs, w / 2, centerY, badgeWidth, VS_REFERENCE.Y * badgeScale)
+		rect(vs, w / 2, cardCenterY, badgeWidth, VS_REFERENCE.Y * badgeScale)
 		local slashWidth = cardEdge * 0.112
 		local angle = math.rad(VS_SLANT)
 		local slashLength = (cardEdge * 1.09 - slashWidth * math.sin(angle)) / math.cos(angle)
-		rect(slash, w / 2, centerY, slashWidth, slashLength)
-		rect(status, w * 0.255, footerY - (if compact then 23 else 36), w * 0.49, if compact then 20 else 32)
+		rect(slash, w / 2, cardCenterY, slashWidth, slashLength)
+		rect(status, w * 0.255, statusY, w * 0.49, if compact then 20 else 32)
 		for index, action in buttons do
-			local x = w / 2 + (if index == 1 then -purchaseWidth - 5 else 5)
+			local x = w / 2 + (if index == 1 then -purchaseWidth - halfButtonGap else halfButtonGap)
 			rect(action.button.hitbox, x, footerY, purchaseWidth, footerHeight)
 		end
 		for _, column in columns do
@@ -430,11 +451,11 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 				then math.clamp((os.clock() - exit - 0.28) / 0.45, 0, 1)
 				else 0
 			local effectsEdge = cardEdge * CARD_GROUP_REACH
-			rect(column.cardGroup, center + sign * slide * w * 0.32, centerY, effectsEdge, effectsEdge)
+			rect(column.cardGroup, center + sign * slide * w * 0.32, cardCenterY, effectsEdge, effectsEdge)
 			column.cardGroup.GroupTransparency = slide
-			rect(column.stats, center - cardEdge * 0.59, centerY + cardEdge / 2 + 3, cardEdge * 1.18, 19)
+			rect(column.stats, center - cardEdge * 0.59, statsY, cardEdge * 1.18, 19)
 			for index, row in column.rows do
-				local x = if column.own then 5 else w - railWidth - 5
+				local x = if column.own then railInset else w - railWidth - railInset
 				rect(row.button, x, rowTop + (index - 1) * rowH, railWidth, rowH)
 				local padding = CardView.SlotEffectPadding(slotEdge)
 				local tileX = if column.own then railWidth - slotEdge - padding else padding

@@ -103,8 +103,9 @@ The match starts with a universe vote, then goes through auction, fighter buildi
   the picker is open, and the auction keeps running. Declining returns to confirmation.
   The participants see the transfer in their team rails unless reduced effects are on.
 - Both players can see their five team slots and the opponent's. As each card is sold
-  or assigned, its portrait and name fill a slot. Wide screens show the teams on
-  opposite sides. On short screens, **Cards Won** opens both teams.
+  or assigned, its portrait and name fill a slot. Both teams stay visible on opposite
+  sides throughout bidding. Short screens use compact portraits and names below
+  each budget, with a team count and space for the Party rival selector.
 - The six-second handoff celebrates the auction, then showcases your team below your
   first build rival, with spending, remaining budgets and rarity totals. The build
   banner sweeps in as the cards fly to the attribute columns. Reduced effects shows

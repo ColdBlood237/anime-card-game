@@ -298,7 +298,8 @@ local function statRow(
 	name: string,
 	category: { id: string, name: string },
 	card: CardView.CardInfo,
-	mirrored: boolean
+	mirrored: boolean,
+	scaleRim: boolean?
 ): Row
 	local row = Instance.new("Frame")
 	row.Name = name
@@ -394,13 +395,17 @@ local function statRow(
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = roundness
 	corner.Parent = portrait
+	-- Fixed desktop rims otherwise fill the gaps between small result portraits.
+	local inner: UIStroke? = nil
+	local glow: Frame? = nil
+	local glowStroke: UIStroke? = nil
 	local outer = Theme.AddStroke(portrait, 3, OUTLINE)
 	outer.BorderStrokePosition = Enum.BorderStrokePosition.Outer
 	if card.rarity ~= "common" then
-		local inner = Theme.AddStroke(portrait, 2, rim)
+		inner = Theme.AddStroke(portrait, 2, rim)
 		inner.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 		-- Soft glow just outside the black outline.
-		local glow = Instance.new("Frame")
+		glow = Instance.new("Frame")
 		glow.Name = "Glow"
 		glow.AnchorPoint = Vector2.new(0.5, 0.5)
 		glow.Position = UDim2.fromScale(0.5, 0.5)
@@ -411,8 +416,21 @@ local function statRow(
 		local glowCorner = Instance.new("UICorner")
 		glowCorner.CornerRadius = roundness
 		glowCorner.Parent = glow
-		local glowStroke = Theme.AddStroke(glow, 4, rim)
+		glowStroke = Theme.AddStroke(glow, 4, rim)
 		glowStroke.Transparency = 0.55
+	end
+	if scaleRim then
+		local function fitRim()
+			local scale = math.clamp(portrait.AbsoluteSize.Y / 60, 0.3, 1)
+			outer.Thickness = math.max(1, 3 * scale)
+			if inner and glow and glowStroke then
+				inner.Thickness = math.max(1, 2 * scale)
+				glow.Size = UDim2.new(1, 8 * scale, 1, 8 * scale)
+				glowStroke.Thickness = 4 * scale
+			end
+		end
+		portrait:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitRim)
+		fitRim()
 	end
 	local image = Instance.new("ImageLabel")
 	image.Name = "Image"
@@ -906,6 +924,7 @@ local function winnerAvatar(parent: GuiObject, tower: boolean, isCurrent: () -> 
 			return
 		end
 		local start = width * 0.347
+		local compact = not tower and height < 420
 		local endAt = width * 0.646
 		local widthLimit = if tower then width * 0.21 else math.max(1, (endAt - start - 44) / 1.22)
 		local edge =
@@ -914,12 +933,13 @@ local function winnerAvatar(parent: GuiObject, tower: boolean, isCurrent: () -> 
 		local y = height * (if tower then 0.30 else 0.255)
 		mount.Position = UDim2.fromOffset(x, y)
 		mount.Size = UDim2.fromOffset(edge, edge)
-		score.Position = UDim2.fromOffset(x, y + edge * 1.03)
+		local scoreGap = if compact then math.min(12, height * 0.05) else edge * 0.03
+		score.Position = UDim2.fromOffset(x, y + edge + scoreGap)
 		score.Size = UDim2.fromOffset(edge, edge * 0.30)
 		if flip then
 			local left = x + edge * 1.22
 			flip.AnchorPoint = Vector2.new(0, 0.5)
-			flip.Position = UDim2.fromOffset(left, y + edge * 0.87)
+			flip.Position = UDim2.fromOffset(left, y + edge * (if compact then 0.55 else 0.87))
 			flip.Size = UDim2.fromOffset(math.min(math.max(44, edge * 0.4), endAt - left), math.max(44, edge * 0.17))
 		end
 	end
@@ -1541,11 +1561,12 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 				slide.BackgroundTransparency = 1
 				-- Keep the portrait rim and the popped value inside the fade group's bounds.
 				local padding = COLUMN_EFFECT_PADDING
-				local restingPosition = UDim2.new(0.06, -padding, 0.24 + (index - 1) * 0.11, -padding)
+				local pitch = if not tower and board.AbsoluteSize.Y < 420 then 0.115 else 0.11
+				local restingPosition = UDim2.new(0.06, -padding, 0.46 + (index - 3) * pitch, -padding)
 				slide.Position = restingPosition
 				slide.Size = UDim2.new(0.275, 2 * padding, 0.11 / 1.12, 2 * padding)
 				slide.Parent = detail
-				local row = statRow(slide, "Row", category, entry.card, false)
+				local row = statRow(slide, "Row", category, entry.card, false, not tower)
 				row.frame.Position = UDim2.fromOffset(padding, padding)
 				row.frame.Size = UDim2.new(1, -2 * padding, 1, -2 * padding)
 				local outcome: "win" | "lose" | "tie" = if clash.winner == nil
@@ -1706,12 +1727,21 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 
 		local function fitDetail()
 			local size = board.AbsoluteSize
+			-- Use the landscape margins without stretching the cards or the radar.
+			if not tower then
+				local margin = math.max(0, (root.AbsoluteSize.X - size.X) / 2 - 8)
+				local spread = if size.Y < 420 then math.min(size.X * 0.10, margin) else 0
+				detail.Position = UDim2.fromOffset(-spread, 0)
+				radarPanel.Position = UDim2.new(0.65, spread, 0.2, 0)
+			end
 			local lowerEdge = if tower then 0.85 else 0.80
 			local available = math.max(0, resultFooterTop(size) - 6)
 			detailLayout.Size = UDim2.new(1, 0, 0, math.min(size.Y, available / lowerEdge))
 		end
 		local resize = board:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitDetail)
+		local viewportResize = root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitDetail)
 		detail.Destroying:Once(function()
+			viewportResize:Disconnect()
 			resize:Disconnect()
 		end)
 		fitDetail()

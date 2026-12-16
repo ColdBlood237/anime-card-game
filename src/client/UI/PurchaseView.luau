@@ -23,6 +23,7 @@ export type PlayerCards = {
 export type View = {
 	root: Frame,
 	SetPlayers: (mine: PlayerCards?, rival: PlayerCards?, leaderId: number?) -> (),
+	PlaceCompactRails: (width: number, height: number, hasRivalButton: boolean) -> (),
 	PlaceRails: (width: number, height: number, narrow: boolean?) -> (),
 	PlaceRows: (x: number, y: number, width: number, height: number) -> (),
 	GetCardSlot: (userId: number, cardId: string) -> Frame?,
@@ -118,11 +119,35 @@ local function placeSlot(slot: Slot, x: number, y: number, edge: number, nameWid
 	rect(slot.name, x + (edge - nameWidth) / 2, y + edge + CardView.SlotEffectPadding(edge) + 1, nameWidth, nameHeight)
 end
 
+local function showHeader(team: Team, visible: boolean)
+	team.name.Visible = visible
+	team.cash.Visible = visible
+end
+
+-- Compact budgets are drawn by AuctionView. Center each roster below its budget.
+local function compactRail(team: Team, width: number, height: number)
+	local w = 96
+	local top = 51
+	rect(team.root, if team.right then width - w - 8 else 8, top, w, height - top)
+	team.avatar.Visible = false
+	showHeader(team, false)
+	team.label.TextXAlignment = Enum.TextXAlignment.Center
+	rect(team.label, 0, 0, w, 14)
+	local pitch = (height - top - 20) / #team.slots
+	local nameHeight = math.clamp(math.floor(pitch * 0.26), 9, 14)
+	local edge = math.clamp(math.floor((pitch - nameHeight - 4) / CardView.SlotEffectReach), 1, 44)
+	local padding = CardView.SlotEffectPadding(edge)
+	for i, slot in team.slots do
+		placeSlot(slot, (w - edge) / 2, 16 + (i - 1) * pitch + padding, edge, w - 8, nameHeight)
+	end
+end
+
 local function rail(team: Team, viewportWidth: number, height: number, narrow: boolean?)
 	local w, y = if narrow then 92 else 193, 59
 	local align = if team.right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 	rect(team.root, if team.right then viewportWidth - w - 12 else 12, y, w, height - y)
 	rect(team.avatar, if team.right then w - 55 else 0, 0, 53, 53)
+	showHeader(team, true)
 	team.avatar.Visible = not narrow
 	team.name.TextXAlignment = align
 	team.cash.TextXAlignment = align
@@ -154,6 +179,7 @@ local function rail(team: Team, viewportWidth: number, height: number, narrow: b
 end
 
 local function row(team: Team, x: number, y: number, width: number, height: number)
+	showHeader(team, true)
 	rect(team.root, x, y, width, height)
 	team.avatar.Visible = false
 	team.name.TextXAlignment = Enum.TextXAlignment.Left
@@ -190,6 +216,10 @@ function PurchaseView.new(parent: Instance): View
 		SetPlayers = function(me: PlayerCards?, opponent: PlayerCards?, leaderId: number?)
 			renderTeam(mine, me, if me then me.name else "You", leaderId)
 			renderTeam(rival, opponent, if opponent then opponent.name else "Opponent", leaderId)
+		end,
+		PlaceCompactRails = function(width: number, height: number, hasRivalButton: boolean)
+			compactRail(mine, width, height)
+			compactRail(rival, width, height - (if hasRivalButton then 54 else 0))
 		end,
 		PlaceRails = function(width: number, height: number, narrow: boolean?)
 			rail(mine, width, height, narrow)
