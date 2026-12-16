@@ -304,9 +304,9 @@ Only this, from start to finish:
   free-for-all scored by final average; the showdown compares each viewer with their
   strongest rival. Four-player tables offer only pools with at least 20 cards.
 - While waiting, a seated player can invite friends, leave, or select **Play With AI**
-  from a two-seat table. Solo AI matches reserve the other seat for the Practice Bot
-  and award no progression. All current Lobby tables seat two and start a duel
-  when both seats are occupied by players.
+  from a two-seat table. Solo AI matches reserve the other seat for the Practice Bot.
+  A win pays $25 and gives no PvP progression. All current Lobby tables seat two
+  and start a duel when both seats are occupied by players.
 - SWAP, STEAL, REVEAL ALL and SHUFFLE share one pending checkout. The server records
   receipts in the saved MatchToolWalletV1 wallet and ignores duplicates. If the action
   becomes invalid before it can apply, the buyer keeps one **free retry of that same

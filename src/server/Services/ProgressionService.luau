@@ -827,6 +827,10 @@ function Progression.RecordMatch(
 	local p = record.profile
 	rollDay(p)
 	if mode == "Practice" then
+		if completed and won then
+			p.cash += Settings.botWinCash
+			send(player, record, "+$" .. Settings.botWinCash .. " match reward")
+		end
 		return
 	end
 	if completed and mode == "Duel" and revealed then

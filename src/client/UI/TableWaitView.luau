@@ -1,8 +1,10 @@
 --!strict
 -- Controls for players waiting at a table.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local LobbyCatalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local Style = require(script.Parent.Style)
 
 local me = Players.LocalPlayer
@@ -62,7 +64,8 @@ local function button(
 	colors: { Color3 },
 	position: UDim2,
 	size: Vector2,
-	onActivate: () -> ()
+	onActivate: () -> (),
+	subtitle: string?
 ): TextButton
 	local hitbox = Instance.new("TextButton")
 	hitbox.Name = name
@@ -110,6 +113,16 @@ local function button(
 	label.Size = UDim2.new(1, -16, 0.62, 0)
 	label.Text = text
 	label.ZIndex = 2
+	if subtitle then
+		label.Position = UDim2.fromScale(0.5, 0.31)
+		label.Size = UDim2.new(1, -16, 0.43, 0)
+		local reward = outlinedText(art, "Reward", Style.Colors.yellow, 2)
+		reward.AnchorPoint = Vector2.new(0.5, 0.5)
+		reward.Position = UDim2.fromScale(0.5, 0.73)
+		reward.Size = UDim2.new(1, -16, 0.33, 0)
+		reward.Text = subtitle
+		reward.ZIndex = 2
+	end
 	local squash = Instance.new("UIScale")
 	squash.Parent = art
 	local motion: Tween? = nil
@@ -168,7 +181,8 @@ function TableWaitView.new(parent: Instance, callbacks: Callbacks): View
 		COLORS.lime,
 		UDim2.fromScale(0.85, 0.47),
 		AI_BUTTON,
-		callbacks.onPlayWithAi
+		callbacks.onPlayWithAi,
+		"WIN +$" .. LobbyCatalog.Settings.botWinCash
 	)
 	local aiScale = Instance.new("UIScale")
 	aiScale.Parent = ai
