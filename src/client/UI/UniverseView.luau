@@ -75,6 +75,7 @@ export type VoteState = {
 	defaultUniverseId: string?,
 }
 export type ResultState = {
+	tutorial: { step: number }?,
 	options: { Option },
 	universeId: string,
 	universeName: string,
@@ -702,6 +703,10 @@ function UniverseView.new(parent: Instance, onVote: (string) -> ()): View
 		end
 
 		local function redraw(): boolean
+			if state.tutorial then
+				heading.Text = "MULTIVERSE"
+				return false
+			end
 			local left = math.max(0, state.auctionStartsAt - workspace:GetServerTimeNow())
 			heading.Text = "Starting in " .. tostring(math.ceil(left)) .. " s"
 			return left > 0

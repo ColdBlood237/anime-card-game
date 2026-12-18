@@ -237,14 +237,14 @@ local pillsGui: ScreenGui? = nil
 local lobbyPillRow: Frame? = nil
 local rail: Frame
 
-local function toast(message: string, aboveWallet: boolean?)
+local function toast(message: string, aboveWallet: boolean?, duration: number?)
 	noticeSeq += 1
 	local seq = noticeSeq
 	notice.Position = if aboveWallet and UserInputService.TouchEnabled
 		then UDim2.fromScale(0.5, 0.22)
 		else UDim2.fromScale(0.53, 0.98)
 	notice.Text = message
-	task.delay(4, function()
+	task.delay(duration or 4, function()
 		if seq == noticeSeq then
 			notice.Text = ""
 		end
@@ -1433,6 +1433,9 @@ tableWait = TableWaitView.new(gui, {
 	onPlayWithAi = function()
 		(remotes:WaitForChild("StartAiMatch") :: RemoteEvent):FireServer()
 	end,
+	onHowToPlay = function()
+		(remotes:WaitForChild("TutorialAction") :: RemoteEvent):FireServer("Replay")
+	end,
 	onInvite = invite,
 	onLeave = function()
 		(remotes.LeaveTable :: RemoteEvent):FireServer()
@@ -1468,8 +1471,14 @@ function Lobby.Start()
 			fn()
 		end)
 	end
-
-	(remotes.LobbyUpdated :: RemoteEvent).OnClientEvent:Connect(function(update)
+	afterLoadingScreen(function()
+		if not me.Character then
+			me.CharacterAdded:Wait()
+		end
+		(remotes:WaitForChild("TutorialAction") :: RemoteEvent):FireServer("Ready")
+	end)
+	local lobbyUpdated = remotes.LobbyUpdated :: RemoteEvent
+	lobbyUpdated.OnClientEvent:Connect(function(update)
 		if update.writeFeedback then
 			writeFeedback()
 			return
@@ -1492,7 +1501,11 @@ function Lobby.Start()
 		end
 		if update.notice then
 			afterLoadingScreen(function()
-				toast(update.notice)
+				toast(
+					update.notice,
+					nil,
+					if update.notice == "Sit at any table to duel players, or tap PLAY WITH AI." then 6 else nil
+				)
 			end)
 		end
 		render()

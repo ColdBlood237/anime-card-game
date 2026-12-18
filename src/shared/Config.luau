@@ -39,6 +39,8 @@ local Config = {
 	StartingBudget = 250, -- each player's budget at the start of a match
 	BidIncrements = { 1, 5, 10, 25, 50 }, -- the raises a player can bid
 	AuctionBidSeconds = 10, -- bidding time per card
+	TutorialBidSeconds = 8,
+	TutorialPlaceSeconds = 12,
 	AuctionBidExtraSeconds = 3, -- added to the timer on every bid, up to AuctionBidSeconds left
 	AuctionSoldSeconds = 2.5, -- pause on "Sold!" before the next card
 	AuctionSummarySeconds = 6, -- how long the end-of-auction summary shows before placement
@@ -46,11 +48,73 @@ local Config = {
 	BidCooldown = 0.2, -- seconds a player must wait between two bids or passes
 	PaidMatchRequestCooldown = 1, -- seconds between paid match requests
 
-	-- Practice Bot (Match/BotBrain.luau): an expert, so beating it takes a real plan
-	BotFillPercentile = 0.82, -- strength it expects from a slot that is still empty
-	BotDenialWeight = 0.3, -- how much it values keeping a card from its rival
-	BotValueWeight = 1.1, -- how far a card's worth moves its price from budget / empty slots
-	BotMaxBudgetShare = 0.85, -- most of its budget it spends on one card before its last
+	-- Practice Bot levels, unlocked by wins against the bot.
+	-- noise is the spread in stat points of its mistaken card estimates.
+	BotLevels = {
+		{
+			wins = 0,
+			noise = 40,
+			valueWeight = 0.2,
+			denialWeight = 0,
+			fillPercentile = 0.50,
+			maxBudgetShare = 0.30,
+			misplace = 0.70,
+		},
+		{
+			wins = 1,
+			noise = 30,
+			valueWeight = 0.3,
+			denialWeight = 0,
+			fillPercentile = 0.55,
+			maxBudgetShare = 0.35,
+			misplace = 0.50,
+		},
+		{
+			wins = 3,
+			noise = 22,
+			valueWeight = 0.55,
+			denialWeight = 0,
+			fillPercentile = 0.64,
+			maxBudgetShare = 0.50,
+			misplace = 0.30,
+		},
+		{
+			wins = 5,
+			noise = 15,
+			valueWeight = 0.75,
+			denialWeight = 0.05,
+			fillPercentile = 0.70,
+			maxBudgetShare = 0.60,
+			misplace = 0.15,
+		},
+		{
+			wins = 8,
+			noise = 10,
+			valueWeight = 0.9,
+			denialWeight = 0.15,
+			fillPercentile = 0.76,
+			maxBudgetShare = 0.70,
+			misplace = 0.07,
+		},
+		{
+			wins = 12,
+			noise = 5,
+			valueWeight = 1.0,
+			denialWeight = 0.25,
+			fillPercentile = 0.80,
+			maxBudgetShare = 0.80,
+			misplace = 0.02,
+		},
+		{
+			wins = 17,
+			noise = 0,
+			valueWeight = 1.1,
+			denialWeight = 0.3,
+			fillPercentile = 0.82,
+			maxBudgetShare = 0.85,
+			misplace = 0,
+		},
+	},
 	BotJunkScore = -1.2, -- cards worth less than this are left to the rival
 	BotMinimumOffer = 2, -- what it pays for any other card
 	BotRaiseShare = 0.2, -- largest raise, as a share of what it can still add
@@ -117,6 +181,17 @@ function Config.BuildGrade(average: number): string
 		return "B"
 	end
 	return "C"
+end
+
+function Config.BotLevel(botWins: number): number
+	local level = 1
+	for index, settings in Config.BotLevels do
+		if botWins < settings.wins then
+			break
+		end
+		level = index
+	end
+	return level
 end
 
 return table.freeze(Config)

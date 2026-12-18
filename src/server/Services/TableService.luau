@@ -8,14 +8,18 @@
 -- into a seat, and leave by jumping.
 
 local CollectionService = game:GetService("CollectionService")
+local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local MatchService = require(script.Parent.MatchService)
+local Progression = require(script.Parent.ProgressionService)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
 local LobbyCatalog = require(ReplicatedStorage.Shared.LobbyCatalog)
 local startAiMatch = ReplicatedStorage.Remotes.StartAiMatch :: RemoteEvent
+local tutorialAction = ReplicatedStorage.Remotes.TutorialAction :: RemoteEvent
+local matchUpdated = ReplicatedStorage.Remotes.MatchUpdated :: RemoteEvent
 
 local TABLE_TAG = "GameTable"
 -- Extra studs allowed on top of the prompt distance, for movement during network lag.
@@ -27,6 +31,8 @@ local waitingAt: { [Player]: Model } = {}
 local lastAiRequest: { [Player]: number } = {}
 
 local lastPromptUse: { [Player]: number } = {}
+local pendingTutorial: { [Player]: boolean } = {}
+local lastTutorialRequest: { [Player]: number } = {}
 
 local function getSeats(tableModel: Model): { Seat }
 	local seats = {}
@@ -148,6 +154,107 @@ local function onStartAiMatch(player: Player)
 	if #seated == 1 and seated[1] == player then
 		MatchService.StartMatch(model, seated, "Practice")
 	end
+end
+
+local function freeTutorialSeat(player: Player): (Model?, Seat?)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return nil, nil
+	end
+	local bestModel: Model? = nil
+	local bestSeat: Seat? = nil
+	local bestDistance = math.huge
+	for _, instance in CollectionService:GetTagged(TABLE_TAG) do
+		if not instance:IsA("Model") or MatchService.IsActive(instance) then
+			continue
+		end
+		local seats = getSeats(instance)
+		if #seats ~= 2 or #TableService.GetSeatedPlayers(instance) > 0 then
+			continue
+		end
+		if
+			seats[1].Occupant
+			or seats[2].Occupant
+			or seats[1]:GetAttribute("PracticeBotReserved")
+			or seats[2]:GetAttribute("PracticeBotReserved")
+		then
+			continue
+		end
+		local distance = (seats[1].Position - root.Position).Magnitude
+		if distance < bestDistance then
+			bestModel, bestSeat, bestDistance = instance, seats[1], distance
+		end
+	end
+	return bestModel, bestSeat
+end
+
+local function onTutorialAction(player: Player, action: unknown)
+	if action ~= "Ready" and action ~= "Replay" then
+		return
+	end
+	local at = os.clock()
+	if at - (lastTutorialRequest[player] or -math.huge) < 0.5 then
+		return
+	end
+	lastTutorialRequest[player] = at
+	if action == "Replay" then
+		pendingTutorial[player] = nil
+		local model = waitingAt[player]
+		if model and #getSeats(model) == 2 and not MatchService.IsActive(model) then
+			local seated = TableService.GetSeatedPlayers(model)
+			if #seated == 1 and seated[1] == player and not player:GetAttribute("InTower") then
+				MatchService.StartMatch(model, seated, "Tutorial", true)
+			end
+		end
+		return
+	end
+	if pendingTutorial[player] then
+		return
+	end
+	pendingTutorial[player] = true
+	task.spawn(function()
+		while player.Parent == Players and pendingTutorial[player] do
+			local status = Progression.GetTutorial(player)
+			if status and status ~= "new" then
+				break
+			end
+			if status == "new" and not (player:GetAttribute("TutorialJoinedLogged") == true) then
+				player:SetAttribute("TutorialJoinedLogged", true)
+				pcall(function()
+					AnalyticsService:LogOnboardingFunnelStepEvent(player, 1, "Joined")
+				end)
+			end
+			if status == "new" and not player:GetAttribute("InCardMatch") and not player:GetAttribute("InTower") then
+				local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+				if humanoid and humanoid.Health > 0 and not humanoid.SeatPart then
+					local model, seat = freeTutorialSeat(player)
+					if model and seat then
+						seat:Sit(humanoid)
+						task.wait(0.25)
+						local seated = TableService.GetSeatedPlayers(model)
+						if
+							seat.Occupant == humanoid
+							and #seated == 1
+							and seated[1] == player
+							and not MatchService.IsActive(model)
+						then
+							MatchService.StartMatch(model, { player }, "Tutorial")
+							if player:GetAttribute("InCardMatch") then
+								break
+							end
+						end
+					else
+						matchUpdated:FireClient(
+							player,
+							{ phase = "TutorialWaiting", message = "Finding a table for your first match…" }
+						)
+					end
+				end
+			end
+			task.wait(3)
+		end
+		pendingTutorial[player] = nil
+	end)
 end
 
 local function trySit(player: Player, seat: Seat)
@@ -364,7 +471,10 @@ function TableService.Init() end
 
 function TableService.Start()
 	startAiMatch.OnServerEvent:Connect(onStartAiMatch)
+	tutorialAction.OnServerEvent:Connect(onTutorialAction)
 	Players.PlayerRemoving:Connect(function(player: Player)
+		pendingTutorial[player] = nil
+		lastTutorialRequest[player] = nil
 		lastPromptUse[player] = nil
 		lastAiRequest[player] = nil
 		local tableModel = waitingAt[player]

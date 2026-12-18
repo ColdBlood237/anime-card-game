@@ -38,6 +38,7 @@ type Snapshot = UniverseHeader & {
 	cardCount: number,
 }
 export type BiddingState = Snapshot & {
+	tutorial: { waitFor: string }?,
 	highestBid: number,
 	highestBidderUserId: number?,
 	highestBidderName: string?,
@@ -496,6 +497,7 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 	view.root = root
 	view.PaidAuctionPurchaseResult = picker.PurchaseResult
 	function view.ShowBidding(state: BiddingState, isCurrent: () -> boolean)
+		actions.SetTutorial(state.tutorial ~= nil, if state.tutorial then state.tutorial.waitFor else nil)
 		local exchange = state.paidAction
 		if exchange then
 			if exchange.buyer == player.UserId then
@@ -580,6 +582,11 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 		end
 
 		local function redraw(): boolean
+			if state.tutorial and state.tutorial.waitFor ~= "" then
+				timer.Text = "PAUSED"
+				timerFill.Size = UDim2.fromScale(1, 1)
+				return false
+			end
 			local left = math.max(0, state.endsAt - workspace:GetServerTimeNow())
 			timer.Text = tostring(math.ceil(left)) .. "s"
 			timerFill.Size = UDim2.fromScale(math.clamp(left / Config.AuctionBidSeconds, 0, 1), 1)
@@ -603,6 +610,10 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 	end
 
 	function view.ShowSold(state: SoldState)
+		actions.SetTutorial(
+			(state :: any).tutorial ~= nil,
+			if (state :: any).tutorial then (state :: any).tutorial.waitFor else nil
+		)
 		if state.winnerUserId and state.winnerUserId ~= player.UserId and not state.automatic then
 			chooseRival(state.players, state.winnerUserId)
 		end

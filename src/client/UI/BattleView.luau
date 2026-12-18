@@ -78,9 +78,9 @@ export type TowerResult = {
 	reward: number,
 	nextReward: number?,
 }
-export type ResultState = { result: Result, rematch: RematchState?, tower: TowerResult? }
+export type ResultState = { result: Result, rematch: RematchState?, tower: TowerResult?, tutorial: { step: number }? }
 export type ForfeitState = { opponentName: string, endsAt: number }
-export type Callbacks = { onRematch: () -> (), onLeave: () -> () }
+export type Callbacks = { onRematch: () -> (), onLeave: () -> (), onTutorialNext: (() -> ())? }
 
 type Row = { frame: Frame, portrait: Frame, value: TextLabel, valueScale: UIScale, flash: Frame }
 type Column = {
@@ -1289,7 +1289,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		end
 	end
 
-	local function showIntro(lineup: { Fighter }, fightAt: number, isCurrent: () -> boolean)
+	local function showIntro(lineup: { Fighter }, fightAt: number, isCurrent: () -> boolean, paused: boolean?)
 		clearBoard()
 		fighters = lineup
 		revealed = {}
@@ -1361,6 +1361,11 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		end)
 		task.spawn(function()
 			while isCurrent() and clash.Parent do
+				if paused then
+					clash.Text = "PAUSED"
+					task.wait(0.1)
+					continue
+				end
 				local seconds = math.ceil(fightAt - workspace:GetServerTimeNow())
 				if seconds <= 0 then
 					startFight(isCurrent, Players.LocalPlayer:GetAttribute("ReduceArenaEffects") ~= true)
@@ -1506,10 +1511,10 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		end
 	end
 
-	local function buildWinnerScreen(result: Result, isCurrent: () -> boolean, tower: TowerResult?)
+	local function buildWinnerScreen(result: Result, isCurrent: () -> boolean, tower: TowerResult?, tutorial: boolean?)
 		clearBoard()
 		local winner = result.winner
-		local shownSide = if tower then 1 else winner or (if fighters[2].userId == myUserId then 2 else 1)
+		local shownSide = if tower or tutorial then 1 else winner or (if fighters[2].userId == myUserId then 2 else 1)
 		local detailLayout = Theme.MakeFrame(board, "ResultDetail", nil, 0)
 		detailLayout.Size = UDim2.fromScale(1, 1)
 		local detail = Instance.new("CanvasGroup")
@@ -1536,6 +1541,9 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 			local fighter = fighters[shownSide]
 
 			local headingText = if not winner then "DRAW" elseif shownSide == winner then "WINNER" else "RUNNER-UP"
+			if tutorial and winner ~= 1 then
+				headingText = "ALMOST!"
+			end
 			local nameText = fighter.name
 			if tower then
 				-- The player's side: DEFEATED / FLOOR N CLEARED! / TOWER COMPLETE! over their
@@ -1633,16 +1641,18 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 			end
 		end)
 
-		local actionLabel = if not tower
-			then "REMATCH"
+		local actionLabel = if tutorial
+			then (if winner == 1 then "CONTINUE" else "TRY AGAIN")
+			elseif not tower then "REMATCH"
 			elseif not tower.saved then "RETRY SAVE"
 			elseif not tower.won then "RETRY"
 			else "NEXT FLOOR"
 		local again, againLabel = button(board, "Rematch", "amber", actionLabel)
 		local leave = button(board, "Leave", "red", "LEAVE")
+		leave.Visible = not tutorial
 		if tower then
 			again.Visible = not (tower.complete and tower.saved)
-		else
+		elseif not tutorial then
 			rect(againLabel, 0.05, 0.37, 0.9, 0.49)
 			local status = Theme.MakeFrame(again, "Status", nil, 0)
 			rect(status, 0.05, 0.08, 0.9, 0.29)
@@ -1713,6 +1723,12 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 
 		again.Activated:Connect(function()
 			if again.Interactable then
+				if tutorial then
+					if callbacks.onTutorialNext then
+						callbacks.onTutorialNext()
+					end
+					return
+				end
 				if not tower then
 					lockRematch(again, false)
 				end
@@ -1786,7 +1802,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		end
 		task.delay(Config.BattleEliminationSeconds, function()
 			if isCurrent() then
-				buildWinnerScreen(state.result, isCurrent, state.tower)
+				buildWinnerScreen(state.result, isCurrent, state.tower, state.tutorial ~= nil)
 			end
 		end)
 	end

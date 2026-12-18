@@ -30,6 +30,8 @@ type Profile = {
 	cash: number,
 	ownerCashResetApplied: boolean,
 	wins: number,
+	botWins: number,
+	tutorial: string,
 	matches: number,
 	streak: number,
 	bestStreak: number,
@@ -103,6 +105,8 @@ local function defaults(): Profile
 		cash = Settings.startingCash,
 		ownerCashResetApplied = false,
 		wins = 0,
+		botWins = 0,
+		tutorial = "new",
 		matches = 0,
 		streak = 0,
 		bestStreak = 0,
@@ -239,10 +243,23 @@ local function normalize(value: any): Profile
 			(fresh :: any)[key] = value[key]
 		end
 	end
+	if fresh.botWins ~= fresh.botWins or fresh.botWins < 0 or fresh.botWins == math.huge then
+		fresh.botWins = 0
+	else
+		fresh.botWins = math.floor(fresh.botWins)
+	end
 	if type(value.tower) ~= "table" then
 		fresh.tower.floor = fresh.floor -- migrate legacy table Tower progress
 	end
 	fresh.floor = fresh.tower.floor
+	if value.tutorial ~= "new" and value.tutorial ~= "done" and value.tutorial ~= "skipped" then
+		fresh.tutorial = if (value.matches or 0) > 0
+				or fresh.botWins > 0
+				or fresh.tower.floor > 0
+				or fresh.cash ~= Settings.startingCash
+			then "done"
+			else "new"
+	end
 	fresh.skins.classic = true
 	local boosts: { [string]: number } = {}
 	for id, count in fresh.boosts :: any do
@@ -466,18 +483,19 @@ local function syncEntitlements(profile: Profile, stored: Profile)
 	end
 end
 
-local function save(player: Player, release: boolean)
+local function save(player: Player, release: boolean): boolean
 	local record = records[player]
 	if not record then
-		return
+		return false
 	end
 	while record.saving do
 		task.wait(0.1)
 	end
 	if records[player] ~= record then
-		return
+		return false
 	end
 	record.saving = true
+	local saved = studio
 	updateTime(record)
 	if not studio then
 		local snapshot = HttpService:JSONEncode(record.profile)
@@ -497,6 +515,7 @@ local function save(player: Player, release: boolean)
 			records[player] = nil
 			updated:FireClient(player, { notice = "Progress is locked by another session. Rejoin to continue." })
 		elseif ok and result then
+			saved = true
 			syncTower(record.profile, result.profile.tower)
 			syncEntitlements(record.profile, result.profile)
 			if not release and player.Parent then
@@ -516,6 +535,7 @@ local function save(player: Player, release: boolean)
 		records[player] = nil
 	end
 	record.saving = false
+	return saved
 end
 
 local vipPrompts: { [Player]: boolean } = {}
@@ -828,8 +848,12 @@ function Progression.RecordMatch(
 	rollDay(p)
 	if mode == "Practice" then
 		if completed and won then
+			local previousLevel = Config.BotLevel(p.botWins)
+			p.botWins += 1
 			p.cash += Settings.botWinCash
-			send(player, record, "+$" .. Settings.botWinCash .. " match reward")
+			local level = Config.BotLevel(p.botWins)
+			local progress = if level > previousLevel then "Bot level up! Level " .. level else "Bot level " .. level
+			send(player, record, "+$" .. Settings.botWinCash .. " match reward · " .. progress)
 		end
 		return
 	end
@@ -891,6 +915,43 @@ end
 function Progression.GetTower(player: Player): (number?, number)
 	local record = records[player]
 	return if record then record.profile.floor else nil, if record then record.profile.tower.skips else 0
+end
+
+function Progression.GetBotWins(player: Player): number?
+	local record = records[player]
+	return if record then record.profile.botWins else nil
+end
+
+function Progression.GetTutorial(player: Player): string?
+	local record = records[player]
+	return if record then record.profile.tutorial else nil
+end
+
+function Progression.CompleteTutorial(player: Player): boolean
+	local record = records[player]
+	if not record or record.profile.tutorial ~= "new" then
+		return false
+	end
+	record.profile.tutorial = "done"
+	record.profile.cash += Settings.tutorialCash
+	send(player, record, "Tutorial complete! +$" .. Settings.tutorialCash)
+	return save(player, false)
+end
+
+function Progression.SkipTutorial(player: Player)
+	local record = records[player]
+	if record and record.profile.tutorial == "new" then
+		record.profile.tutorial = "skipped"
+		send(player, record, "Tutorial skipped")
+		save(player, false)
+	end
+end
+
+function Progression.TutorialLobbyNotice(player: Player)
+	local record = records[player]
+	if record then
+		send(player, record, "Sit at any table to duel players, or tap PLAY WITH AI.")
+	end
 end
 
 type TowerChange = { floor: number?, reward: number?, receipt: string?, consume: boolean? }

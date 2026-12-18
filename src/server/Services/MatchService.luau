@@ -19,6 +19,7 @@
 local HttpService = game:GetService("HttpService")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local AnalyticsService = game:GetService("AnalyticsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -32,6 +33,7 @@ local Battle = require(script.Parent.Parent.Match.Battle)
 local BotBrain = require(script.Parent.Parent.Match.BotBrain)
 local Contestant = require(script.Parent.Parent.Match.Contestant)
 local PracticeBot = require(script.Parent.Parent.Match.PracticeBot)
+local TutorialMatch = require(script.Parent.Parent.Match.TutorialMatch)
 local Progression = require(script.Parent.ProgressionService)
 local Checkout = require(script.Parent.CheckoutService)
 type Entry = Contestant.Contestant
@@ -47,6 +49,7 @@ local PaidBuildRequest = Remotes:WaitForChild("PaidBuildRequest") :: RemoteEvent
 local MatchUpdated = Remotes:WaitForChild("MatchUpdated") :: RemoteEvent
 local PaidAuctionRequest = Remotes:WaitForChild("PaidAuctionRequest") :: RemoteEvent
 local PaidMatchResult = Remotes:WaitForChild("PaidMatchResult") :: RemoteEvent
+local TutorialAction = Remotes:WaitForChild("TutorialAction") :: RemoteEvent
 
 type Match = {
 	tableModel: Model,
@@ -64,6 +67,8 @@ type Match = {
 	opponentLeft: boolean, -- someone left during the result: no rematch possible
 	rematched: boolean,
 	ended: boolean,
+	tutorial: any?,
+	firstTutorial: boolean,
 }
 
 local MatchService = {}
@@ -72,6 +77,24 @@ local matchesByTable: { [Model]: Match } = {}
 local matchByPlayer: { [Player]: Match } = {}
 local lastRequest: { [Player]: number } = {}
 local rng = Random.new()
+
+local FUNNEL_NAMES = {
+	"Joined",
+	"Seated",
+	"First Bid",
+	"Auction Done",
+	"First Placement",
+	"Showdown",
+	"Tutorial Complete",
+	"Back In Lobby",
+}
+local function funnel(player: Player, step: number)
+	if step > 0 then
+		pcall(function()
+			AnalyticsService:LogOnboardingFunnelStepEvent(player, step, FUNNEL_NAMES[step])
+		end)
+	end
+end
 
 local function setSpectate(match: Match, phase: string, board: TableSpectate.Board?)
 	local public = board or { phase = phase, mode = TableSpectate.Mode(match.mode) }
@@ -129,6 +152,9 @@ end
 
 local function finish(match: Match)
 	match.ended = true
+	if match.tutorial then
+		match.tutorial.stopped = true
+	end
 	match.tableModel:SetAttribute("PublicMatch", nil)
 	match.tableModel:SetAttribute("Spectate", nil)
 	if match.auction then
@@ -373,7 +399,11 @@ local function runMatch(match: Match, universe: Universes.Universe?, auctionStar
 	print(`[MatchService] {match.tableModel.Name}: auction started, deck of {#deck} cards`)
 
 	-- The bot knows the universe's characters, not the order of the deck.
-	local brain = if match.mode == "Practice" then BotBrain.new(pool) else nil
+	local brain: BotBrain.Brain? = nil
+	if match.mode == "Practice" then
+		local level = Config.BotLevel(Progression.GetBotWins(match.players[1]) or 0)
+		brain = BotBrain.new(pool, level)
+	end
 	if not Auction.Run(auction, brain) or match.ended then
 		return
 	end
@@ -398,13 +428,22 @@ local function runMatch(match: Match, universe: Universes.Universe?, auctionStar
 		rollPool[i] = Cards.ToPublic(card)
 	end
 	local publicBuild: TableSpectate.Build? = nil
-	local placement = Placement.new(match.contestants, auction.won, rng, match.mode, rollPool, function(player, state)
-		sendToPlayer(player, state)
-	end, function(state)
-		local mode = TableSpectate.Mode(match.mode)
-		publicBuild = TableSpectate.Build(mode, state.round, state.phase == "PlacementRolling", state.sides)
-		setSpectate(match, "Build", publicBuild)
-	end)
+	local placement = Placement.new(
+		match.contestants,
+		auction.won,
+		rng,
+		brain,
+		match.mode,
+		rollPool,
+		function(player, state)
+			sendToPlayer(player, state)
+		end,
+		function(state)
+			local mode = TableSpectate.Mode(match.mode)
+			publicBuild = TableSpectate.Build(mode, state.round, state.phase == "PlacementRolling", state.sides)
+			setSpectate(match, "Build", publicBuild)
+		end
+	)
 	match.phase = "Placement"
 	match.tableModel:SetAttribute("PublicMatch", match.mode .. " · Building fighters")
 	match.placement = placement
@@ -523,6 +562,45 @@ local function runMatch(match: Match, universe: Universes.Universe?, auctionStar
 	task.delay(math.max(0, match.resultEndsAt - workspace:GetServerTimeNow()), closeResult, match)
 end
 
+local function runTutorial(match: Match)
+	local player = match.players[1]
+	while not match.ended do
+		local session = TutorialMatch.new(player, match.contestants[2], function(state)
+			match.phase = if state.phase == "Auction" or state.phase == "AuctionSold"
+				then "Auction"
+				elseif string.sub(state.phase, 1, 9) == "Placement" then "Placement"
+				elseif state.phase == "BattleIntro" or state.phase == "BattleClash" then "Battle"
+				else state.phase
+			sendToPlayer(player, state)
+		end, function()
+			return not match.ended and matchByPlayer[player] == match and getSeatAt(player, match.tableModel) ~= nil
+		end, function(step)
+			if match.firstTutorial then
+				funnel(player, step)
+			end
+		end, function()
+			if match.firstTutorial and Progression.CompleteTutorial(player) then
+				funnel(player, 7)
+			end
+		end, match.firstTutorial)
+		match.tutorial = session
+		local won = TutorialMatch.Run(session)
+		if match.ended or won == nil then
+			return
+		end
+		if won then
+			finish(match)
+			sendToPlayer(player, { phase = "Closed" })
+			standUp(player)
+			if match.firstTutorial then
+				funnel(player, 8)
+			end
+			Progression.TutorialLobbyNotice(player)
+			return
+		end
+	end
+end
+
 local function endVote(match: Match)
 	if match.ended or match.phase ~= "UniverseVote" then
 		return
@@ -549,12 +627,12 @@ local function endVote(match: Match)
 	task.spawn(runMatch, match, universe, auctionStartsAt)
 end
 
-function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: string?)
+function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: string?, replay: boolean?)
 	mode = mode or "Duel"
-	if mode ~= "Duel" and mode ~= "Party" and mode ~= "Practice" then
+	if mode ~= "Duel" and mode ~= "Party" and mode ~= "Practice" and mode ~= "Tutorial" then
 		return
 	end
-	local count = if mode == "Party" then 4 elseif mode == "Practice" then 1 else 2
+	local count = if mode == "Party" then 4 elseif mode == "Practice" or mode == "Tutorial" then 1 else 2
 	if #players ~= count or matchesByTable[tableModel] then
 		return
 	end
@@ -586,6 +664,8 @@ function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: s
 		opponentLeft = false,
 		rematched = false,
 		ended = false,
+		tutorial = nil,
+		firstTutorial = mode == "Tutorial" and replay ~= true and Progression.GetTutorial(players[1]) == "new",
 	}
 	matchesByTable[tableModel] = match
 	for _, player in players do
@@ -593,7 +673,7 @@ function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: s
 		setJumpLocked(player, true)
 		player:SetAttribute("InCardMatch", true)
 	end
-	if mode == "Practice" then
+	if mode == "Practice" or mode == "Tutorial" then
 		local seat = PracticeBot.Reserve(tableModel)
 		if seat then
 			match.botSeat = seat
@@ -604,6 +684,15 @@ function MatchService.StartMatch(tableModel: Model, players: { Player }, mode: s
 		end
 	end
 
+	if mode == "Tutorial" then
+		match.phase = "UniverseResult"
+		match.tableModel:SetAttribute("PublicMatch", "Tutorial · First match")
+		if match.firstTutorial then
+			funnel(players[1], 2)
+		end
+		task.spawn(runTutorial, match)
+		return
+	end
 	print(`[MatchService] {tableModel.Name}: match started, universe vote open`)
 	sendToMatch(match, getVoteState(match))
 	task.delay(Config.UniverseVoteSeconds, endVote, match)
@@ -721,6 +810,10 @@ end
 
 local paidRequestedAt: { [Player]: number } = {}
 local function onPaidAuctionRequest(player: Player, request: unknown)
+	local tutorial = matchByPlayer[player]
+	if tutorial and tutorial.mode == "Tutorial" then
+		return
+	end
 	if type(request) ~= "table" then
 		return
 	end
@@ -824,6 +917,11 @@ local function onPlaceBid(player: Player, increment: unknown)
 		return
 	end
 	local auction = getAuction(player)
+	local match = matchByPlayer[player]
+	if match and match.mode == "Tutorial" and match.tutorial then
+		TutorialMatch.Bid(match.tutorial, increment)
+		return
+	end
 	if auction then
 		Auction.Bid(auction, player, increment)
 	end
@@ -834,6 +932,11 @@ local function onPassCard(player: Player)
 		return
 	end
 	local auction = getAuction(player)
+	local match = matchByPlayer[player]
+	if match and match.mode == "Tutorial" and match.tutorial then
+		TutorialMatch.Pass(match.tutorial)
+		return
+	end
 	if auction then
 		Auction.Pass(auction, player)
 	end
@@ -852,6 +955,11 @@ local function onPlaceCard(player: Player, cardId: unknown, categoryId: unknown)
 		return
 	end
 	local placement = getPlacement(player)
+	local match = matchByPlayer[player]
+	if match and match.mode == "Tutorial" and match.tutorial then
+		TutorialMatch.Place(match.tutorial, cardId, categoryId)
+		return
+	end
 	if placement then
 		Placement.Place(placement, player, cardId, categoryId)
 	end
@@ -899,6 +1007,10 @@ function MatchService.IsActive(tableModel: Model): boolean
 end
 
 local function onBuildRequest(player: Player, kind: unknown, rivalId: unknown)
+	local tutorial = matchByPlayer[player]
+	if tutorial and tutorial.mode == "Tutorial" then
+		return
+	end
 	if kind ~= "revealAll" and kind ~= "shuffle" then
 		return
 	end
@@ -957,6 +1069,37 @@ function MatchService.Start()
 	PlaceCard.OnServerEvent:Connect(onPlaceCard)
 	RequestRematch.OnServerEvent:Connect(onRequestRematch)
 	LeaveTable.OnServerEvent:Connect(onLeaveTable)
+	TutorialAction.OnServerEvent:Connect(function(player: Player, action: unknown)
+		if action ~= "Next" and action ~= "Skip" then
+			return
+		end
+		if isTooSoon(player, 0.1) then
+			return
+		end
+		local match = matchByPlayer[player]
+		if action == "Skip" then
+			if match and match.mode == "Tutorial" then
+				local step = if match.tutorial then match.tutorial.step else 0
+				if match.firstTutorial then
+					Progression.SkipTutorial(player)
+					pcall(function()
+						AnalyticsService:LogCustomEvent(player, "TutorialSkipped", step)
+					end)
+				end
+				finish(match)
+				sendToPlayer(player, { phase = "Closed" })
+				standUp(player)
+			elseif Progression.GetTutorial(player) == "new" then
+				Progression.SkipTutorial(player)
+				pcall(function()
+					AnalyticsService:LogCustomEvent(player, "TutorialSkipped", 0)
+				end)
+				sendToPlayer(player, { phase = "Closed" })
+			end
+		elseif match and match.mode == "Tutorial" and match.tutorial then
+			TutorialMatch.Next(match.tutorial)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastRequest[player] = nil
 		paidRequestedAt[player] = nil

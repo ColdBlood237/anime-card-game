@@ -26,6 +26,7 @@ local COLORS: { [string]: { Color3 } } = {
 
 export type Callbacks = {
 	onPlayWithAi: () -> (),
+	onHowToPlay: () -> (),
 	onInvite: () -> (),
 	onLeave: () -> (),
 }
@@ -186,6 +187,17 @@ function TableWaitView.new(parent: Instance, callbacks: Callbacks): View
 	)
 	local aiScale = Instance.new("UIScale")
 	aiScale.Parent = ai
+	local howTo = button(
+		root,
+		"HowToPlay",
+		"HOW TO PLAY",
+		COLORS.yellow,
+		UDim2.fromScale(0.85, 0.60),
+		Vector2.new(186, 48),
+		callbacks.onHowToPlay
+	)
+	local howScale = Instance.new("UIScale")
+	howScale.Parent = howTo
 
 	-- Fit to the screen: reference proportions, scaled by height, with a floor so every
 	-- action stays tappable on a small landscape phone.
@@ -197,7 +209,11 @@ function TableWaitView.new(parent: Instance, callbacks: Callbacks): View
 		local s = math.clamp(size.Y / DESIGN_HEIGHT, MIN_SCALE, MAX_SCALE)
 		stackScale.Scale = s
 		aiScale.Scale = s
+		howScale.Scale = s
 		ai.Position = UDim2.new(0, math.min(size.X * 0.85, size.X - AI_BUTTON.X * s / 2 - 8), 0.47, 0)
+		local aiX = math.min(size.X * 0.85, size.X - AI_BUTTON.X * s / 2 - 8)
+		local howX = math.max(186 * s / 2 + 8, aiX - (AI_BUTTON.X + 186) * s / 2 - 8)
+		howTo.Position = UDim2.new(0, howX, 0.47, 0)
 		stack.Position = UDim2.new(0.5, 0, 1, -math.floor(STACK_BOTTOM * s))
 	end
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
@@ -208,6 +224,7 @@ function TableWaitView.new(parent: Instance, callbacks: Callbacks): View
 	function view.Set(visible: boolean, canPlayWithAi: boolean)
 		root.Visible = visible
 		ai.Visible = canPlayWithAi
+		howTo.Visible = canPlayWithAi
 		if visible then
 			layout()
 		end

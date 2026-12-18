@@ -35,6 +35,7 @@ export type View = {
 	ShowBidding: (highestBid: number, maxBid: number, canBid: boolean, animate: boolean) -> (),
 	Lock: () -> (),
 	SetPaidAction: (mode: Kind?, swapReason: string?, stealReason: string?) -> (),
+	SetTutorial: (boolean, string?) -> (),
 }
 type Mode = "active" | "disabled" | "unaffordable"
 type Button = { hitbox: TextButton, visual: Frame, label: TextLabel, SetMode: (Mode) -> () }
@@ -242,6 +243,12 @@ function AuctionActions.new(parent: Instance, callbacks: Callbacks): View
 	end
 
 	local view = {} :: View
+	local tutorialWait: string? = nil
+	function view.SetTutorial(enabled: boolean, waitFor: string?)
+		tutorialWait = if enabled then waitFor else nil
+		steal.hitbox.Visible = not enabled
+		swap.hitbox.Visible = not enabled
+	end
 	view.root = root
 	function view.Layout(v: Vector2, sideInset: number, bottomInset: number): number
 		local short = v.Y < 420
@@ -284,14 +291,21 @@ function AuctionActions.new(parent: Instance, callbacks: Callbacks): View
 		locked = false
 		lastBid, lastMaxBid, lastCanBid = highestBid, maxBid, canBid
 		canBid = canBid and mode == nil
-		pass.SetMode(if canBid then "active" else "disabled")
+		pass.SetMode(
+			if canBid and (tutorialWait == nil or tutorialWait == "" or tutorialWait == "pass")
+				then "active"
+				else "disabled"
+		)
 		renderPaid()
 		for _, bid in bids do
 			local price = highestBid + bid.increment
 			local affordable = price <= maxBid
 			local display = Theme.FormatMoney(price)
 			local changed = bid.price.Text ~= display
-			bid.button.SetMode(if not canBid then "disabled" elseif affordable then "active" else "unaffordable")
+			local guided = tutorialWait == nil or tutorialWait == "" or tutorialWait == "bid:" .. bid.increment
+			bid.button.SetMode(
+				if not canBid or not guided then "disabled" elseif affordable then "active" else "unaffordable"
+			)
 			bid.price.Visible = canBid
 			bid.price.Text = display
 			bid.price.TextColor3 = if affordable then WHITE else RED

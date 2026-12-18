@@ -32,6 +32,7 @@ export type State = {
 	rollPool: { Card }?,
 	revealedStats: { [string]: Stats }?,
 	used: { [Kind]: boolean }?,
+	tutorial: { waitFor: string, bestSlot: string? }?,
 }
 type Row = {
 	key: string,
@@ -488,11 +489,29 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 				and not side.ready
 				and not assigned
 				and canChoose(snapshot)
+			if
+				open
+				and snapshot
+				and snapshot.tutorial
+				and snapshot.tutorial.waitFor == "place:best"
+				and row.key ~= snapshot.tutorial.bestSlot
+			then
+				open = false
+			end
 			row.button.Interactable = open
 			row.button.Selectable = open
 			row.plus.Visible = assigned == nil
 			row.plus.Text = if open then "+" else "?"
 			row.plus.TextColor3 = if open then C.white else C.grey
+			local outline = row.slot:FindFirstChildOfClass("UIStroke")
+			if outline then
+				local highlighted = snapshot ~= nil
+					and snapshot.tutorial ~= nil
+					and snapshot.tutorial.waitFor == "place:best"
+					and row.key == snapshot.tutorial.bestSlot
+				outline.Color = if highlighted then C.yellow else C.white
+				outline.Thickness = if highlighted then 4 else 2
+			end
 			row.note.Text = if assigned then assigned.name elseif open then "Please Select…" else ""
 			row.note.TextColor3 = if assigned then C.white else Color3.fromHex("B7BACC")
 			local base = if stats and assigned then stats[assigned.id] else nil
@@ -658,6 +677,10 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 				end
 			end
 		elseif current.phase == "Placement" then
+			if current.tutorial and current.tutorial.waitFor ~= "" then
+				timer.Text = "PAUSED"
+				return
+			end
 			local seconds = math.max(0, math.ceil(current.endsAt - rightNow))
 			if seconds ~= lastTick then
 				lastTick = seconds
@@ -730,7 +753,7 @@ function PlacementView.new(parent: GuiObject, onPlace: (string, string) -> (), o
 			end
 		end
 		for _, action in buttons do
-			action.button.hitbox.Visible = not done
+			action.button.hitbox.Visible = not done and nextState.mode ~= "Tutorial"
 		end
 		updateButtons()
 		layout()

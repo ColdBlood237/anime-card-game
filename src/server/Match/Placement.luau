@@ -30,6 +30,7 @@ export type Placement = {
 	used: { [Entry]: { [string]: boolean } },
 	stopped: boolean,
 	rng: Random,
+	brain: BotBrain.Brain?,
 	sendToPlayer: SendToPlayer,
 	sendToSpectators: SendToSpectators,
 }
@@ -199,6 +200,7 @@ function Placement.new(
 	players: { Entry },
 	hands: { [Entry]: { Cards.Card } },
 	rng: Random,
+	brain: BotBrain.Brain?,
 	mode: string,
 	rollPool: { Cards.PublicCard },
 	sendToPlayer: SendToPlayer,
@@ -221,6 +223,7 @@ function Placement.new(
 		used = {},
 		stopped = false,
 		rng = rng,
+		brain = brain,
 		sendToPlayer = sendToPlayer,
 		sendToSpectators = sendToSpectators,
 	}
@@ -242,14 +245,15 @@ function Placement.Run(placement: Placement): boolean
 		placement.open = true
 		broadcast(placement, "Placement")
 		for _, player in placement.players do
-			if not Contestant.AsPlayer(player) then
+			local brain = placement.brain
+			if not Contestant.AsPlayer(player) and brain then
 				task.delay(1.0, function()
 					if placement.round ~= round or not placement.open or placement.stopped then
 						return
 					end
 					-- Plan the whole remaining hand, again each round: SHUFFLE may have moved cards.
 					local rest = table.move(placement.hands[player], round, #Categories, 1, {})
-					local slot = BotBrain.ChooseSlot(rest, available(placement, player))
+					local slot = BotBrain.ChooseSlot(brain, rest, available(placement, player))
 					Placement.Place(placement, player, rest[1].id, slot)
 				end)
 			end

@@ -14,6 +14,7 @@ local PhaseTransition = require(UI.PhaseTransition)
 local PlacementView = require(UI.PlacementView)
 local Style = require(UI.Style)
 local UniverseView = require(UI.UniverseView)
+local TutorialOverlay = require(UI.TutorialOverlay)
 
 local player = Players.LocalPlayer
 
@@ -34,6 +35,12 @@ gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Enabled = false
 
+local tutorialView = TutorialOverlay.new(gui, function()
+	fire("TutorialAction", "Next")
+end, function()
+	fire("TutorialAction", "Skip")
+end)
+
 local universeView = UniverseView.new(gui, function(universeId: string)
 	fire("CastUniverseVote", universeId)
 end)
@@ -43,6 +50,9 @@ local battleView = BattleView.new(gui, {
 	end,
 	onLeave = function()
 		fire("LeaveTable")
+	end,
+	onTutorialNext = function()
+		fire("TutorialAction", "Next")
 	end,
 })
 
@@ -198,7 +208,12 @@ local function onMatchUpdated(state: { [string]: any })
 		placementView.Show(state :: PlacementView.State)
 	elseif state.phase == "BattleIntro" then
 		showContent(battleView.root)
-		battleView.ShowIntro(state.fighters, state.fightAt, isCurrent)
+		battleView.ShowIntro(
+			state.fighters,
+			state.fightAt,
+			isCurrent,
+			state.tutorial ~= nil and state.tutorial.waitFor == "next"
+		)
 	elseif state.phase == "BattleClash" then
 		showContent(battleView.root)
 		battleView.ShowClash(state.index, state.clash, isCurrent)
@@ -212,8 +227,28 @@ local function onMatchUpdated(state: { [string]: any })
 		showContent(cancelled)
 		reason.Text = state.reason
 		hideLater(myVersion, Config.MatchMessageSeconds)
+	elseif state.phase == "TutorialWaiting" then
+		for _, area in { universeView.root, auctionView.root, placementPanel, battleView.root, cancelled } do
+			area.Visible = false
+		end
 	else
 		gui.Enabled = false
+	end
+	if state.phase == "TutorialWaiting" then
+		tutorialView.Show({
+			step = -1,
+			text = state.message or "Finding a table for your first match…",
+			target = "none",
+			waitFor = "",
+		}, nil)
+	elseif gui.Enabled then
+		local content: GuiObject? = if auctionView.root.Visible
+			then auctionView.root
+			elseif placementPanel.Visible then placementPanel
+			else nil
+		tutorialView.Show(state.tutorial, content)
+	else
+		tutorialView.Show(nil, nil)
 	end
 end
 
@@ -246,6 +281,7 @@ function MatchController.Start()
 			"LeaveTable",
 			"PaidBuildRequest",
 			"PaidAuctionRequest",
+			"TutorialAction",
 		}
 	do
 		remotes[name] = remotesFolder:WaitForChild(name) :: RemoteEvent

@@ -308,6 +308,27 @@ Only this, from start to finish:
   from a two-seat table. Solo AI matches reserve the other seat for the Practice Bot.
   A win pays $25 and gives no PvP progression. All current Lobby tables seat two
   and start a duel when both seats are occupied by players.
+- The Practice Bot has seven per-player levels based only on completed wins against it.
+  Levels unlock at 0, 1, 3, 5, 8, 12 and 17 bot wins, never go down, and each win's
+  reward notice shows the current level or a level-up. New and existing players start
+  at level 1. Level 7 uses the previous expert settings; earlier levels misjudge card
+  stats and sometimes place a card in a random free stat. Bot losses, ties and
+  abandoned matches do not advance the level.
+
+### Tutorial
+
+- On a new player's first join, the client waits for the loading screen and character,
+  then the server finds a free two-seat table and starts a guided Multiverse match
+  against the Practice Bot. If every table is occupied, the player sees a waiting
+  message with SKIP and the server retries every three seconds.
+- The lesson pauses for the universe introduction, first bid, sold card, outbid,
+  pass, rarity explanation, first two build picks and showdown introduction. Later
+  lots and build picks are free play. The bot takes weak cards and arranges its hand
+  for its lowest total; unsold strong cards fill the player's team.
+- Completing the lesson pays $250 once and saves `tutorial = "done"`. SKIP pays
+  nothing and saves `"skipped"`; leaving halfway leaves `"new"` for the next join.
+  Tutorial matches do not give Practice or PvP progress. HOW TO PLAY beside PLAY
+  WITH AI at a two-seat table replays the lesson without changing progress or cash.
 - SWAP, STEAL, REVEAL ALL and SHUFFLE share one pending checkout. The server records
   receipts in the saved MatchToolWalletV1 wallet and ignores duplicates. If the action
   becomes invalid before it can apply, the buyer keeps one **free retry of that same

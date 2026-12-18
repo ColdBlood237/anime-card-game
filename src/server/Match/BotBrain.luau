@@ -1,6 +1,6 @@
 --!strict
 -- The Practice Bot's decisions: what a card is worth, how to raise, where to place it.
--- Pure functions: no remotes and no waiting. The bot plays hard but fair. It knows the
+-- No remotes and no waiting. The bot plays hard but fair. It knows the
 -- stats of every card in the chosen universe, both teams and both budgets. It is never
 -- given the deck, so it can't know which card comes next.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,10 +10,22 @@ local Categories = require(ReplicatedStorage.Shared.Categories)
 local Cards = require(script.Parent.Parent.Data.Cards)
 
 type Card = Cards.Card
+type Settings = {
+	wins: number,
+	noise: number,
+	valueWeight: number,
+	denialWeight: number,
+	fillPercentile: number,
+	maxBudgetShare: number,
+	misplace: number,
+}
 
 export type Brain = {
 	fill: { [string]: number }, -- expected value of a stat whose slot is still empty
 	spread: number, -- typical difference in worth between two cards of this pool
+	settings: Settings,
+	rng: Random,
+	perceived: { [string]: { [string]: number } },
 }
 export type Team = {
 	won: { Card },
@@ -27,13 +39,33 @@ local BotBrain = {}
 local INCREMENTS = table.clone(Config.BidIncrements)
 table.sort(INCREMENTS)
 
-local function statOf(card: Card, stat: string): number
-	return (card.stats :: any)[stat]
+local allStats: { string } = {}
+for _, category in Categories do
+	table.insert(allStats, category.id)
+end
+
+local function normal(rng: Random): number
+	local u1 = math.max(rng:NextNumber(), 1e-12)
+	local u2 = rng:NextNumber()
+	return math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
+end
+
+local function statOf(brain: Brain, card: Card, stat: string): number
+	local seen = brain.perceived[card.id]
+	if not seen then
+		seen = {}
+		for _, id in allStats do
+			local value = (card.stats :: any)[id] :: number
+			seen[id] = value + (if brain.settings.noise > 0 then normal(brain.rng) * brain.settings.noise else 0)
+		end
+		brain.perceived[card.id] = seen
+	end
+	return seen[stat]
 end
 
 -- Tries every way to give each card its own stat. Returns the highest total over `base`,
 -- and the stat the first card takes there.
-local function assign(cards: { Card }, stats: { string }, base: { [string]: number }?): (number, string?)
+local function assign(brain: Brain, cards: { Card }, stats: { string }, base: { [string]: number }?): (number, string?)
 	local taken: { [string]: boolean } = {}
 	local function try(index: number): (number, string?)
 		local card = cards[index]
@@ -44,7 +76,7 @@ local function assign(cards: { Card }, stats: { string }, base: { [string]: numb
 		for _, stat in stats do
 			if not taken[stat] then
 				taken[stat] = true
-				local total = statOf(card, stat) - (if base then base[stat] else 0) + try(index + 1)
+				local total = statOf(brain, card, stat) - (if base then base[stat] else 0) + try(index + 1)
 				taken[stat] = nil
 				if total > best then
 					best, choice = total, stat
@@ -54,11 +86,6 @@ local function assign(cards: { Card }, stats: { string }, base: { [string]: numb
 		return best, choice
 	end
 	return try(1)
-end
-
-local allStats: { string } = {}
-for _, category in Categories do
-	table.insert(allStats, category.id)
 end
 
 local function percentile(sorted: { number }, fraction: number): number
@@ -72,21 +99,29 @@ end
 local function gain(brain: Brain, won: { Card }, card: Card): number
 	local with = table.clone(won)
 	table.insert(with, card)
-	return (assign(with, allStats, brain.fill)) - (assign(won, allStats, brain.fill))
+	return (assign(brain, with, allStats, brain.fill)) - (assign(brain, won, allStats, brain.fill))
 end
 
 -- `pool` is every card of the match's universe, in any order.
-function BotBrain.new(pool: { Card }): Brain
+function BotBrain.new(pool: { Card }, level: number): Brain
+	local settings: Settings = Config.BotLevels[level]
+	local brain: Brain = {
+		fill = {},
+		spread = 1,
+		settings = settings,
+		rng = Random.new(),
+		perceived = {},
+	}
 	local fill = {}
 	for _, stat in allStats do
 		local values = {}
 		for _, card in pool do
-			table.insert(values, statOf(card, stat))
+			table.insert(values, statOf(brain, card, stat))
 		end
 		table.sort(values)
-		fill[stat] = percentile(values, Config.BotFillPercentile)
+		fill[stat] = percentile(values, settings.fillPercentile)
 	end
-	local brain: Brain = { fill = fill, spread = 1 }
+	brain.fill = fill
 
 	local gains, mean = {}, 0
 	for _, card in pool do
@@ -116,11 +151,11 @@ function BotBrain.Limit(brain: Brain, card: Card, own: Team, rivals: { Team }): 
 			rivalMax = math.max(rivalMax, rival.maxBid)
 		end
 	end
-	local z = (gain(brain, own.won, card) + Config.BotDenialWeight * denial) / brain.spread
+	local z = (gain(brain, own.won, card) + brain.settings.denialWeight * denial) / brain.spread
 
-	local limit = own.budget / own.slots * (1 + Config.BotValueWeight * z)
+	local limit = own.budget / own.slots * (1 + brain.settings.valueWeight * z)
 	if own.slots > 1 then
-		limit = math.min(limit, own.budget * Config.BotMaxBudgetShare)
+		limit = math.min(limit, own.budget * brain.settings.maxBudgetShare)
 	end
 	limit = math.min(limit, rivalMax + 1) -- beyond this nobody can answer
 	if z > Config.BotJunkScore then
@@ -145,8 +180,11 @@ function BotBrain.Raise(current: number, limit: number): number?
 end
 
 -- Building: the free stat for `hand[1]` in the best assignment of the whole remaining hand.
-function BotBrain.ChooseSlot(hand: { Card }, freeStats: { string }): string?
-	local _, stat = assign(hand, freeStats)
+function BotBrain.ChooseSlot(brain: Brain, hand: { Card }, freeStats: { string }): string?
+	local _, stat = assign(brain, hand, freeStats)
+	if stat and brain.settings.misplace > 0 and brain.rng:NextNumber() < brain.settings.misplace then
+		return freeStats[brain.rng:NextInteger(1, #freeStats)]
+	end
 	return stat
 end
 
