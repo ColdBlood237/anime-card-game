@@ -119,44 +119,40 @@ local function placeSlot(slot: Slot, x: number, y: number, edge: number, nameWid
 	rect(slot.name, x + (edge - nameWidth) / 2, y + edge + CardView.SlotEffectPadding(edge) + 1, nameWidth, nameHeight)
 end
 
-local function showHeader(team: Team, visible: boolean)
-	team.name.Visible = visible
-	team.cash.Visible = visible
+-- Scale the desktop header inward while keeping the slots centered on their rail.
+local function placeHeader(team: Team, width: number, scale: number)
+	local align = if team.right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+	local headerWidth = 193 * scale
+	local x = if team.right then width - headerWidth else 0
+	local labelX = x + (if team.right then 0 else 61 * scale)
+	team.avatar.Visible = true
+	team.name.TextXAlignment = align
+	team.cash.TextXAlignment = align
+	team.label.TextXAlignment = align
+	rect(team.avatar, if team.right then width - 55 * scale else 0, 0, 53 * scale, 53 * scale)
+	rect(team.name, labelX, 2 * scale, 132 * scale, 22 * scale)
+	rect(team.cash, labelX, 24 * scale, 132 * scale, 29 * scale)
+	rect(team.label, x, 63 * scale, headerWidth, 20 * scale)
 end
 
--- Compact budgets are drawn by AuctionView. Center each roster below its budget.
 local function compactRail(team: Team, width: number, height: number)
 	local w = 96
-	local top = 51
-	rect(team.root, if team.right then width - w - 8 else 8, top, w, height - top)
-	team.avatar.Visible = false
-	showHeader(team, false)
-	team.label.TextXAlignment = Enum.TextXAlignment.Center
-	rect(team.label, 0, 0, w, 14)
-	local pitch = (height - top - 20) / #team.slots
+	local firstSlot = 61
+	rect(team.root, if team.right then width - w - 8 else 8, 6, w, height - 6)
+	placeHeader(team, w, math.min(0.70, width * 0.21 / 193))
+	local pitch = (height - firstSlot - 10) / #team.slots
 	local nameHeight = math.clamp(math.floor(pitch * 0.26), 9, 14)
 	local edge = math.clamp(math.floor((pitch - nameHeight - 4) / CardView.SlotEffectReach), 1, 44)
 	local padding = CardView.SlotEffectPadding(edge)
 	for i, slot in team.slots do
-		placeSlot(slot, (w - edge) / 2, 16 + (i - 1) * pitch + padding, edge, w - 8, nameHeight)
+		placeSlot(slot, (w - edge) / 2, firstSlot + (i - 1) * pitch + padding, edge, w - 8, nameHeight)
 	end
 end
 
 local function rail(team: Team, viewportWidth: number, height: number, narrow: boolean?)
 	local w, y = if narrow then 92 else 193, 59
-	local align = if team.right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 	rect(team.root, if team.right then viewportWidth - w - 12 else 12, y, w, height - y)
-	rect(team.avatar, if team.right then w - 55 else 0, 0, 53, 53)
-	showHeader(team, true)
-	team.avatar.Visible = not narrow
-	team.name.TextXAlignment = align
-	team.cash.TextXAlignment = align
-	team.label.TextXAlignment = align
-	local labelX = if team.right or narrow then 0 else 61
-	local labelWidth = if narrow then w else w - 61
-	rect(team.name, labelX, 2, labelWidth, if narrow then 14 else 22)
-	rect(team.cash, labelX, if narrow then 17 else 24, labelWidth, if narrow then 16 else 29)
-	rect(team.label, 0, if narrow then 35 else 63, w, if narrow then 14 else 20)
+	placeHeader(team, w, if narrow then 0.58 else 1)
 	local firstSlot = if narrow then 51 else 89
 	local nameHeight = if narrow then 13 else 17
 	local pitch = math.max(nameHeight + 8, math.floor((height - y - firstSlot - 4) / #team.slots))
@@ -179,7 +175,6 @@ local function rail(team: Team, viewportWidth: number, height: number, narrow: b
 end
 
 local function row(team: Team, x: number, y: number, width: number, height: number)
-	showHeader(team, true)
 	rect(team.root, x, y, width, height)
 	team.avatar.Visible = false
 	team.name.TextXAlignment = Enum.TextXAlignment.Left

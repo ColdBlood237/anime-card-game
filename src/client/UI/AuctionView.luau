@@ -195,29 +195,7 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 	local exitGroup: CanvasGroup? = nil
 	local controls = { bidCaption, amount, statusBar, timerTrack, actions.root }
 	local nextTeam: Style.Button
-	-- Compact team rails sit directly below these budget panels.
-	local function compactBudget(name: string, tint: Color3, right: boolean)
-		local panel = Style.Panel(root, name, tint, C.navySoft, 9)
-		panel.ZIndex = 3
-		panel.AnchorPoint = Vector2.new(if right then 1 else 0, 0)
-		panel.Position = if right then UDim2.new(1, -8, 0, 5) else UDim2.fromOffset(8, 5)
-		panel.Size = UDim2.fromOffset(96, 40)
-		local owner = label(panel, "Owner", C.white, 14)
-		local cash = label(panel, "Budget", C.yellow, 22)
-		rect(owner, 4, 1, 88, 15)
-		rect(cash, 4, 16, 88, 23)
-		return panel,
-			function(state: PlayerState?, leader: number?)
-				owner.Text = if not right then "YOU" elseif state then state.name else "RIVAL"
-				cash.Text = if state then money(state.budget) else ""
-				cash.TextColor3 = if state and state.userId == leader then C.green else C.yellow
-			end
-	end
-	local myBudget, updateMine = compactBudget("MyBudget", C.blue, false)
-	local rivalBudget, updateRival = compactBudget("RivalBudget", C.red, true)
 	local function showTeams()
-		myBudget.Visible = compact and not ending
-		rivalBudget.Visible = myBudget.Visible
 		teams.root.Visible = not ending or railsVisible
 		popup.Visible = compact and ending and railsVisible
 		teams.root.ZIndex = if popup.Visible then 8 else 3
@@ -415,8 +393,6 @@ function AuctionView.new(parent: Instance, callbacks: Callbacks): View
 			nextTeam.label.Text = string.format("RIVAL %d/%d", otherIndex, #rivals)
 		end
 		teams.SetPlayers(me, rivals[otherIndex], leader)
-		updateMine(me, leader)
-		updateRival(rivals[otherIndex], leader)
 		return me
 	end
 
