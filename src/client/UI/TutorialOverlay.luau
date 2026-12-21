@@ -195,7 +195,21 @@ function TutorialOverlay.new(parent: ScreenGui, onNext: () -> (), onSkip: () -> 
 			for _, shade in shades do
 				shade.Visible = false
 			end
-			outline.Visible, pointer.Visible = false, false
+			-- A free-play hint may point at a control, without dimming or blocking anything.
+			local hint = if current and current.target ~= "none" then findTarget() else nil
+			if hint and hint.AbsoluteSize.X > 0 then
+				local p = hint.AbsolutePosition - root.AbsolutePosition
+				local x, y = math.max(0, p.X - 5), math.max(0, p.Y - 5)
+				rect(outline, x, y, hint.AbsoluteSize.X + 10, hint.AbsoluteSize.Y + 10)
+				pointer.Position = UDim2.fromOffset(
+					math.clamp(x - 45, 0, size.X - 45),
+					math.clamp(y + hint.AbsoluteSize.Y / 2 - 20, 0, size.Y - 50)
+				)
+				pointer.Size = UDim2.fromOffset(42, 48)
+				outline.Visible, pointer.Visible = true, true
+			else
+				outline.Visible, pointer.Visible = false, false
+			end
 			speech.Visible = current ~= nil and (current.text ~= "" or current.step == 15 or current.step == 0)
 			speech.Size = UDim2.fromOffset(math.min(size.X - 20, 520), 50)
 			speech.Position = UDim2.new(0.5, 0, 0, 62)

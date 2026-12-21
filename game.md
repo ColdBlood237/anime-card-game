@@ -325,6 +325,14 @@ Only this, from start to finish:
   pass, rarity explanation, first two build picks and showdown introduction. Later
   lots and build picks are free play. The bot takes weak cards and arranges its hand
   for its lowest total; unsold strong cards fill the player's team.
+- The free lots end as soon as their result is settled, so the auction takes about
+  30–40 seconds after the last tip. A lot the player leads sells after one second; a
+  weak card the bot leads sells two seconds after its bid unless the player outbids or
+  passes. If nobody bids on a strong card, a hint points at +$10M after four seconds
+  (without pausing), and when the timer ends it goes to the player as an automatic fill
+  for $1M. SOLD pauses 1.2 s, and once the player has five cards the bot gets its last
+  cards half a second apart. The counter reads LOT x/10, counting sold cards. These
+  timings are tutorial-only (`Config.Tutorial*`); other auctions are unchanged.
 - Completing the lesson pays $250 once and saves `tutorial = "done"`. SKIP pays
   nothing and saves `"skipped"`; leaving halfway leaves `"new"` for the next join.
   Tutorial matches do not give Practice or PvP progress. HOW TO PLAY beside PLAY

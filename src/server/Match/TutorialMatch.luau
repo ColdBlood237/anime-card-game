@@ -29,7 +29,7 @@ local STEPS = {
 		waitFor = "pass",
 	},
 	[9] = {
-		text = "Rarity: Common → Rare → Epic → Legendary. Buy strong ones, pass weak ones. Fill your 5 slots!",
+		text = "Now fill your team! Bid on strong cards, PASS on grey ones. 5 fighters each.",
 		target = "card",
 		waitFor = "next",
 	},
@@ -41,7 +41,10 @@ local STEPS = {
 	[12] = { text = "Your turn: pick the best slot.", target = "slot:any", waitFor = "place:any" },
 	[13] = { text = "In real matches stats are hidden. Learn your fighters!", target = "none", waitFor = "" },
 	[14] = { text = "Showdown! Stats clash one by one. Highest average wins.", target = "none", waitFor = "next" },
+	-- Non-blocking hint on an unbid strong card: pointer and outline, no dimming or pause.
+	[16] = { text = "Strong fighter! Bid to grab it.", target = "bid:10", waitFor = "" },
 }
+local NUDGE_STEP = 16
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -171,8 +174,8 @@ local function auctionState(session: any, phase: string, extra: { [string]: any 
 		mode = "Tutorial",
 		universeId = Universes.MultiverseId,
 		universeName = "Multiverse",
-		cardIndex = session.lot,
-		cardCount = 16,
+		cardIndex = session.lot, -- cards sold so far + 1
+		cardCount = 2 * Config.CardsPerPlayer, -- only the two teams' cards are ever sold
 		card = Cards.ToPublic(session.card),
 		highestBid = session.highestBid,
 		highestBidderUserId = if session.leader == 0
@@ -232,7 +235,12 @@ function TutorialMatch.Bid(session: any, increment: unknown)
 	if session.waitFor ~= "" then
 		session.action = session.waitFor
 	else
-		session.endsAt = math.min(session.endsAt + Config.AuctionBidExtraSeconds, now() + Config.TutorialBidSeconds)
+		-- Free lots: the bot never answers the player, so the lot is settled. Sell it after
+		-- a short beat; another bid in that beat restarts it.
+		session.endsAt = now() + Config.TutorialSettleSeconds
+		if session.step == NUDGE_STEP then
+			session.step = 10
+		end
 	end
 	auctionState(session, "Auction")
 end
@@ -251,8 +259,12 @@ function TutorialMatch.Pass(session: any)
 	auctionState(session, "Auction")
 end
 
-local function openLot(session: any, card: Cards.Card, index: number)
-	session.phase, session.lot, session.card = "Auction", index, card
+local function soldCount(session: any): number
+	return #session.hands[1] + #session.hands[2]
+end
+
+local function openLot(session: any, card: Cards.Card)
+	session.phase, session.lot, session.card = "Auction", soldCount(session) + 1, card
 	session.highestBid, session.leader, session.passed = 0, 0, false
 	session.endsAt = now() + Config.TutorialBidSeconds
 	session.step, session.waitFor = 10, ""
@@ -291,7 +303,16 @@ local function auction(session: any): boolean
 		if allFull(session) then
 			break
 		end
-		openLot(session, card, index)
+		if #session.hands[1] >= Config.CardsPerPlayer then
+			-- The player's team is full: the bot gets its remaining cards one after another.
+			session.phase, session.lot, session.card = "AuctionSold", soldCount(session) + 1, card
+			session.highestBid, session.leader, session.passed = 0, 0, false
+			session.step, session.waitFor = 10, ""
+			sell(session, 2, true)
+			task.wait(Config.TutorialAutoFillSeconds)
+			continue
+		end
+		openLot(session, card)
 		if index == 1 then
 			session.endsAt = now() + 3600
 			setStep(session, 3, "next", function()
@@ -332,6 +353,7 @@ local function auction(session: any): boolean
 		end
 		if index ~= 1 and index ~= 3 then
 			local botAt = now() + 1
+			local nudgeAt = now() + Config.TutorialNudgeSeconds
 			local scriptedOutbid = false
 			while session.active() and not session.stopped and now() < session.endsAt do
 				if index == 2 and not scriptedOutbid and session.leader == 1 then
@@ -345,16 +367,32 @@ local function auction(session: any): boolean
 					if not waitAction(session, "bid:5") then
 						return false
 					end
+					-- The player leads again: settled, as for any free lot.
 					session.step, session.waitFor = 10, ""
-					session.endsAt = now() + Config.TutorialBidSeconds
+					session.endsAt = now() + Config.TutorialSettleSeconds
 					auctionState(session, "Auction")
 				end
 				if not strong[card.id] and now() >= botAt and session.leader == 0 and #session.hands[2] < 5 then
+					-- The bot takes a weak card; it sells shortly unless the player outbids.
 					session.highestBid, session.leader = session.rng:NextInteger(1, 3), 2
+					session.endsAt = now() + Config.TutorialBotHoldSeconds
 					auctionState(session, "Auction")
 					botAt = math.huge
 				end
-				if session.passed and session.leader ~= 0 then
+				if
+					strong[card.id]
+					and session.leader == 0
+					and session.step == 10
+					and session.waitFor == ""
+					and now() >= nudgeAt
+				then
+					session.step = NUDGE_STEP -- hint on the bid button until the lot ends
+					auctionState(session, "Auction")
+					nudgeAt = math.huge
+				end
+				-- The player passed and nobody else will bid: sell now.
+				local botWillBid = not strong[card.id] and #session.hands[2] < 5
+				if session.passed and (session.leader ~= 0 or not botWillBid) then
 					break
 				end
 				task.wait(0.1)
@@ -390,7 +428,7 @@ local function auction(session: any): boolean
 				return false
 			end
 		else
-			task.wait(Config.AuctionSoldSeconds)
+			task.wait(Config.TutorialSoldSeconds)
 		end
 	end
 	return allFull(session)
