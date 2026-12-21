@@ -8,12 +8,12 @@
 -- into a seat, and leave by jumping.
 
 local CollectionService = game:GetService("CollectionService")
-local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local MatchService = require(script.Parent.MatchService)
 local Progression = require(script.Parent.ProgressionService)
+local Analytics = require(script.Parent.Parent.Analytics)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ChairModels = require(ReplicatedStorage.Shared.ChairModels)
 local LobbyCatalog = require(ReplicatedStorage.Shared.LobbyCatalog)
@@ -220,9 +220,7 @@ local function onTutorialAction(player: Player, action: unknown)
 			end
 			if status == "new" and not (player:GetAttribute("TutorialJoinedLogged") == true) then
 				player:SetAttribute("TutorialJoinedLogged", true)
-				pcall(function()
-					AnalyticsService:LogOnboardingFunnelStepEvent(player, 1, "Joined")
-				end)
+				Analytics.Onboarding(player, 1)
 			end
 			if status == "new" and not player:GetAttribute("InCardMatch") and not player:GetAttribute("InTower") then
 				local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")

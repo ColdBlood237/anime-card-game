@@ -13,6 +13,7 @@ local MatchTools = require(ReplicatedStorage.Shared.MatchTools)
 local Categories = require(ReplicatedStorage.Shared.Categories)
 local Settings = Catalog.Settings
 local Cards = require(script.Parent.Parent.Data.Cards)
+local Analytics = require(script.Parent.Parent.Analytics)
 local Remotes = ReplicatedStorage.Remotes
 local request = Remotes.LobbyRequest :: RemoteEvent
 local updated = Remotes.LobbyUpdated :: RemoteEvent
@@ -215,14 +216,18 @@ local function keepBuild(builds: { Build }, candidate: Build)
 	end
 end
 
-local function grantBundleContents(profile: Profile, offer: Catalog.Offer, grantCash: boolean)
+-- Returns the cash it added.
+local function grantBundleContents(profile: Profile, offer: Catalog.Offer, grantCash: boolean): number
+	local added = 0
 	for _, item in offer.contents or {} do
 		if item.skin and Catalog.IsCashSkin(item.skin) then
 			profile.skins[item.skin] = true
 		elseif grantCash and item.cash then
 			profile.cash += item.cash
+			added += item.cash
 		end
 	end
+	return added
 end
 
 local vipOffer: Catalog.Offer? = nil
@@ -633,7 +638,7 @@ local function getItem(items: { any }, id: string): any
 	return nil
 end
 
-local function buy(profile: Profile, id: string): string
+local function buy(player: Player, profile: Profile, id: string): string
 	local skin = Catalog.GetSkin(id)
 	if skin then
 		if skin.robux then
@@ -649,6 +654,7 @@ local function buy(profile: Profile, id: string): string
 		profile.cash -= skin.price
 		profile.skins[id] = true
 		profile.skin = id
+		Analytics.CashSink(player, skin.price, profile.cash, "Shop", "chair-" .. id)
 		return "Chair purchased and equipped."
 	end
 
@@ -666,21 +672,24 @@ local function buy(profile: Profile, id: string): string
 		return "You already have this."
 	end
 	profile.cash -= offer.price
+	Analytics.CashSink(player, offer.price, profile.cash, "Shop", "offer-" .. id)
 	-- Everything listed in the offer's contents (titles unlock through offers[id]).
 	profile.offers[id] = true
-	grantBundleContents(profile, offer, true)
+	local bundled = grantBundleContents(profile, offer, true)
+	Analytics.CashSource(player, bundled, profile.cash, "Shop", "bundle-" .. id)
 	return "Purchased!"
 end
 
 -- Pays one daily streak day (cash, or the chair skin on the chair day).
-local function grantDaily(p: Profile, streak: number): string
+-- Also returns the cash paid and the chair unlocked, if any.
+local function grantDaily(p: Profile, streak: number): (string, number, string?)
 	local cash, skin = Catalog.DailyPrize(streak, p.skins)
 	p.cash += cash
 	if skin then
 		p.skins[skin] = true
-		return "New chair unlocked!"
+		return "New chair unlocked!", cash, skin
 	end
-	return "Daily cash claimed!"
+	return "Daily cash claimed!", cash, nil
 end
 
 -- GROUP tab: once per account, for members of Config.GroupId only.
@@ -705,6 +714,7 @@ local function claimGroup(player: Player, record: Record)
 	elseif member then
 		p.groupClaimed = true
 		p.cash += Settings.groupCash
+		Analytics.CashSource(player, Settings.groupCash, p.cash, "TimedReward", "group")
 		send(player, record, "Group reward claimed!")
 	else
 		updated:FireClient(player, { notice = "Join the group first!", joinGroup = true })
@@ -737,7 +747,7 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 	if action == "Snapshot" then
 		updateTime(record)
 	elseif action == "Buy" then
-		message = buy(p, id)
+		message = buy(player, p, id)
 	elseif action == "VipBundle" then
 		promptVipBundle(player, record)
 		return
@@ -779,7 +789,12 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 	elseif action == "Daily" and p.lastDaily ~= p.day then
 		p.dailyStreak = if p.lastDaily == p.day - 1 then p.dailyStreak + 1 else 1
 		p.lastDaily = p.day
-		message = grantDaily(p, p.dailyStreak)
+		local cash: number, chair: string?
+		message, cash, chair = grantDaily(p, p.dailyStreak)
+		Analytics.CashSource(player, cash, p.cash, "TimedReward", "daily")
+		if chair then
+			Analytics.ChairUnlocked(player, "Daily")
+		end
 	elseif action == "Playtime" and type(argument) == "number" then
 		-- The old one-shot "Gift" is retired: playtime tiers replace it.
 		local index = argument :: number
@@ -790,8 +805,10 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 				p.playtimeClaims[tostring(index)] = true
 				local cash, skin, bonus = Catalog.PlaytimePrize(index, p.skins)
 				p.cash += cash
+				Analytics.CashSource(player, cash, p.cash, "TimedReward", "playtime-" .. index)
 				if skin then
 					p.skins[skin] = true
+					Analytics.ChairUnlocked(player, "Playtime")
 				end
 				if bonus then
 					p.boosts[bonus] = p.boosts[bonus] or 1
@@ -805,6 +822,7 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 			p.claims[id] = true
 			p.questsClaimed += 1
 			p.cash += quest.cash
+			Analytics.CashSource(player, quest.cash, p.cash, "Gameplay", "quest-" .. id)
 			message = "Quest reward claimed!"
 		end
 	elseif
@@ -851,7 +869,11 @@ function Progression.RecordMatch(
 			local previousLevel = Config.BotLevel(p.botWins)
 			p.botWins += 1
 			p.cash += Settings.botWinCash
+			Analytics.CashSource(player, Settings.botWinCash, p.cash, "Gameplay", "bot-win")
 			local level = Config.BotLevel(p.botWins)
+			if level > previousLevel then
+				Analytics.BotLevelUp(player, level)
+			end
 			local progress = if level > previousLevel then "Bot level up! Level " .. level else "Bot level " .. level
 			send(player, record, "+$" .. Settings.botWinCash .. " match reward · " .. progress)
 		end
@@ -881,6 +903,7 @@ function Progression.RecordMatch(
 			if count >= set.target and not p.cardRewards[id] then
 				p.cardRewards[id] = true
 				p.cash += set.cash
+				Analytics.CashSource(player, set.cash, p.cash, "Gameplay", "index-" .. id)
 				table.insert(completedSets, set)
 			end
 		end
@@ -904,7 +927,9 @@ function Progression.RecordMatch(
 	elseif won == false then
 		p.streak = 0
 	end
-	p.cash += math.floor(payout * (1 + record.friendBoost / 100))
+	local paid = math.floor(payout * (1 + record.friendBoost / 100))
+	p.cash += paid
+	Analytics.CashSource(player, paid, p.cash, "Gameplay", if won then "match-win" else "match-play")
 	local message = "+$" .. payout .. " match reward"
 	for _, set in completedSets do
 		message ..= "\nSet complete: " .. set.name .. "! +$" .. withCommas(set.cash)
@@ -934,6 +959,7 @@ function Progression.CompleteTutorial(player: Player): boolean
 	end
 	record.profile.tutorial = "done"
 	record.profile.cash += Settings.tutorialCash
+	Analytics.CashSource(player, Settings.tutorialCash, record.profile.cash, "Onboarding", "tutorial")
 	send(player, record, "Tutorial complete! +$" .. Settings.tutorialCash)
 	return save(player, false)
 end
@@ -1007,8 +1033,12 @@ local function writeTower(player: Player, change: TowerChange): boolean
 		return true
 	end
 
+	-- Analytics: what the confirmed write added to the live profile (read right around the
+	-- live change, never inside UpdateAsync, which can run more than once).
+	local earnedBefore = 0
 	local confirmed
 	if studio then
+		earnedBefore = record.profile.tower.earned
 		confirmed = change.receipt == nil and mutate(record.profile)
 	else
 		local snapshot = HttpService:JSONEncode(record.profile)
@@ -1029,11 +1059,22 @@ local function writeTower(player: Player, change: TowerChange): boolean
 		end)
 		confirmed = ok and result ~= nil
 		if confirmed then
+			earnedBefore = record.profile.tower.earned
 			syncTower(record.profile, result.profile.tower)
 			syncEntitlements(record.profile, result.profile)
 		end
 	end
 	record.saving = false
+	if confirmed then
+		local earned = record.profile.tower.earned - earnedBefore
+		Analytics.CashSource(
+			player,
+			earned,
+			record.profile.cash,
+			if change.consume then "IAP" else "Gameplay",
+			if change.consume then "tower-skip" else "tower-clear"
+		)
+	end
 	if confirmed and player.Parent then
 		send(player, record)
 	end
@@ -1137,6 +1178,26 @@ local function applyProduct(profile: Profile, kind: string, purchaseId: string):
 	return true
 end
 
+-- Analytics for a confirmed product: the cash and daily chairs it added to the live profile.
+local function logProduct(player: Player, profile: Profile, kind: string, cashBefore: number, skinsBefore: Flags)
+	local daily = kind == "SkipDay" or kind == "ClaimAll"
+	local sku = if string.sub(kind, 1, 9) == "CashPack:"
+		then "cashpack-" .. string.sub(kind, 10)
+		elseif daily then "daily"
+		elseif kind == "VipBundle" then "bundle-vip"
+		else nil
+	if sku then
+		Analytics.CashSource(player, profile.cash - cashBefore, profile.cash, "IAP", sku)
+	end
+	if daily then
+		for id in profile.skins do
+			if not skinsBefore[id] then
+				Analytics.ChairUnlocked(player, "Daily")
+			end
+		end
+	end
+end
+
 function Progression.GrantRewardProduct(player: Player, kind: string, purchaseId: string): boolean
 	local record = records[player]
 	if not record then
@@ -1151,7 +1212,11 @@ function Progression.GrantRewardProduct(player: Player, kind: string, purchaseId
 	record.saving = true
 	local confirmed
 	if studio then
+		local cash, skins = record.profile.cash, table.clone(record.profile.skins)
 		confirmed = applyProduct(record.profile, kind, purchaseId)
+		if confirmed then
+			logProduct(player, record.profile, kind, cash, skins)
+		end
 	else
 		updateTime(record)
 		local snapshot = HttpService:JSONEncode(record.profile)
@@ -1176,7 +1241,9 @@ function Progression.GrantRewardProduct(player: Player, kind: string, purchaseId
 		confirmed = ok and result ~= nil
 		if confirmed then
 			syncEntitlements(record.profile, result.profile)
+			local cash, skins = record.profile.cash, table.clone(record.profile.skins)
 			applyProduct(record.profile, kind, purchaseId)
+			logProduct(player, record.profile, kind, cash, skins)
 		end
 	end
 	record.saving = false

@@ -9,6 +9,7 @@ local Cards = require(script.Parent.Parent.Data.Cards)
 local Battle = require(script.Parent.Parent.Match.Battle)
 local Tower = require(script.Parent.Parent.Match.Tower)
 local Progression = require(script.Parent.ProgressionService)
+local Analytics = require(script.Parent.Parent.Analytics)
 local Checkout = require(script.Parent.CheckoutService)
 local Tools = require(ReplicatedStorage.Shared.MatchTools)
 
@@ -263,6 +264,7 @@ local function playFloor(player: Player, session: Session, run: Tower.Run)
 	end
 
 	local won = result.winner == 1
+	Analytics.TowerFloor(player, run.floor, if won then "Clear" else "Loss") -- a tie counts as a loss
 	session.phase = if won then "Saving" else "Results"
 	local saved = not won or finishWin(player, session, run)
 	if sessions[player] ~= session then
@@ -375,6 +377,9 @@ local function onAction(player: Player, action: unknown, revision: unknown, card
 		end
 		session.phase = "Skipping"
 		local used = Progression.UseTowerSkip(player, floor + 1)
+		if used then
+			Analytics.TowerFloor(player, floor + 1, "Skip")
+		end
 		if sessions[player] == session then
 			preview(player, session)
 			send(player, {

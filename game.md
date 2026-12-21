@@ -432,6 +432,40 @@ Only this, from start to finish:
   redemption, advancement and reward together. Verify checkout and persistence in a
   private published test before offering the new product.
 
+## Analytics
+
+All `AnalyticsService` calls go through `src/server/Analytics.luau` (server only, wrapped in
+`pcall`, logged after the change is real). Roblox records them only from the published game;
+they appear about a day later under Creator Dashboard → Analytics. Never rename an event, a
+step or a field value: renaming splits the dashboard history. Roblox already tracks joins,
+DAU, session length, retention, Robux revenue, developer product sales and join source.
+
+- **Economy:** one currency, `Cash` (amount always positive, balance after the change).
+  - Sources: `daily`, `playtime-<tier>`, `group` (TimedReward); `quest-<id>`, `match-win`,
+    `match-play`, `bot-win`, `index-<cardId>`, `tower-clear` (Gameplay); `tutorial`
+    (Onboarding); `tower-skip`, `cashpack-<id>`, and `daily` from the Skip Day / Claim All
+    products (IAP); `bundle-<offerId>` (Shop, cash inside an offer bought with cash).
+  - Sinks: `chair-<id>`, `offer-<id>` (Shop).
+  - Not logged: the Tower ledger merge on save, the Studio owner cash reset and auction
+    budgets (per-match money). The Tower and Robux product writes log once, after the save
+    is confirmed.
+- **Funnels:** the onboarding funnel (the tutorial: 1 Joined, 2 Seated, 3 First Bid,
+  4 Auction Done, 5 First Placement, 6 Showdown, 7 Tutorial Complete, 8 Back In Lobby) and
+  the recurring `Match` funnel for every human player in Duel, Party and Play With AI (one
+  session ID per player per match): 1 Match Started, 2 Auction Started, 3 Build Started,
+  4 Showdown Started, 5 Result Seen, 6 Rematch Pressed. Fields: `Mode - Duel / AI / Party`,
+  `BotLevel - <n>` or `BotLevel - none`, `Universe - <name>` (`pending` on step 1).
+- **Custom events:**
+  - `MatchResult` (value: the build average, 0 for a forfeit): mode,
+    `Outcome - Win / Loss / Tie / ForfeitWin`, bot level.
+  - `BotLevelUp` (value: the new level): `Level - <n>`.
+  - `TowerFloor` (value: the floor): `Outcome - Clear / Loss / Skip` (a tie is a loss),
+    `Band - 1-10 / 11-25 / 26-50 / 51-75 / 76-100`.
+  - `SessionMatches` (value: matches finished this visit, logged on leaving if at least 1):
+    mode of the last match.
+  - `ChairUnlocked` (a daily or playtime prize that is a chair): `Source - Daily / Playtime`.
+  - `TutorialSkipped` (value: the tutorial step).
+
 ## Rules for building it
 
 - **The server runs the match.** It owns the votes, the random card draw, the budgets,
