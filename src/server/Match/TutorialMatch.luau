@@ -304,7 +304,20 @@ local function auction(session: any): boolean
 			break
 		end
 		if #session.hands[1] >= Config.CardsPerPlayer then
-			-- The player's team is full: the bot gets its remaining cards one after another.
+			-- The player's team is full: the bot gets its remaining cards one after another,
+			-- weak ones first. A strong card is skipped while enough weak cards remain later in
+			-- the deck, so the bot never ends up with the player's kind of fighter.
+			if strong[card.id] then
+				local weakLeft = 0
+				for later = index + 1, #deck do
+					if not strong[deck[later].id] then
+						weakLeft += 1
+					end
+				end
+				if weakLeft >= Config.CardsPerPlayer - #session.hands[2] then
+					continue
+				end
+			end
 			session.phase, session.lot, session.card = "AuctionSold", soldCount(session) + 1, card
 			session.highestBid, session.leader, session.passed = 0, 0, false
 			session.step, session.waitFor = 10, ""
