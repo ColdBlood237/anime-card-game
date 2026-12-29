@@ -122,6 +122,7 @@ local function process(player: Player, p: State, job: Job, check: boolean)
 			return
 		end
 		p.reminderId, p.reminderAt = "", 0
+		job.check = true -- the claimed day's reminder is gone: schedule the next one
 	end
 	if not check or p.reminderId ~= "" or p.reminderDay >= Catalog.UtcDay() then
 		return

@@ -450,7 +450,8 @@ reminderId (empty string) and reminderAt (Unix seconds, default 0). The last
 three stay server-only. ReminderService checks Roblox opt-in after eligible results
 and prompt closure. It schedules DailyReminder 24 hours ahead once per UTC day,
 checks for an existing scheduled reminder, and cancels a pending reminder when
-its reward day is claimed early, including paid daily claims. Expired IDs clear
+its reward day is claimed early, including paid daily claims, then schedules the
+next one. Expired IDs clear
 locally. A daily-reminder launch opens Daily once in the loaded lobby if unclaimed,
 after onboarding. The card works independently of HTTP configuration.
 
