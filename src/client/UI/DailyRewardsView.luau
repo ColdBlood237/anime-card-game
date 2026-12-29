@@ -32,6 +32,7 @@ local Tools = require(ReplicatedStorage.Shared.MatchTools)
 local ChairPreview = require(script.Parent.ChairPreview)
 local OfferSlot = require(script.Parent.OfferSlot)
 local PopupKit = require(script.Parent.PopupKit)
+local OptIn = require(script.Parent.NotificationOptIn)
 local RewardArt = require(script.Parent.RewardArt)
 local Style = require(script.Parent.Style)
 
@@ -263,17 +264,7 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 	alertLabel.Rotation = -8
 	alertLabel.Text = "TURN ON ALERTS!"
 	alertLabel.Visible = false
-	local bell = chunky(header, "Bell", "", YELLOW, 10, BUTTON_HOVER, function()
-		task.spawn(function()
-			local ExperienceNotificationService = game:GetService("ExperienceNotificationService")
-			local ok, can = pcall(ExperienceNotificationService.CanPromptOptInAsync, ExperienceNotificationService)
-			if ok and can then
-				pcall(ExperienceNotificationService.PromptOptIn, ExperienceNotificationService)
-			else
-				callbacks.onNotice("Alerts are unavailable right now.")
-			end
-		end)
-	end)
+	local bell = chunky(header, "Bell", "", YELLOW, 10, BUTTON_HOVER, OptIn.Prompt)
 	bell.hitbox.AnchorPoint = Vector2.new(1, 0.5)
 	bell.hitbox.Position = UDim2.new(1, -86, 0.5, 0)
 	bell.hitbox.Size = UDim2.fromOffset(58, 58)
@@ -284,21 +275,7 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 	bellArt.Position = UDim2.fromScale(0.5, 0.5)
 	bellArt.Size = UDim2.fromScale(0.86, 0.86)
 	bellArt.ZIndex = 3
-	local canAlert = false
-	task.spawn(function()
-		local ExperienceNotificationService = game:GetService("ExperienceNotificationService")
-		local ok, can = pcall(ExperienceNotificationService.CanPromptOptInAsync, ExperienceNotificationService)
-		canAlert = ok and can == true
-		pcall(function()
-			ExperienceNotificationService.OptInPromptClosed:Connect(function()
-				local again, still =
-					pcall(ExperienceNotificationService.CanPromptOptInAsync, ExperienceNotificationService)
-				canAlert = again and still == true
-				alertLabel.Visible = canAlert and alertLabel.Visible
-				bell.hitbox.Visible = canAlert and bell.hitbox.Visible
-			end)
-		end)
-	end)
+	-- The bell and the return card share one Roblox prompt.
 
 	-- Body
 	local body = frame(popup, "Body", UDim2.fromOffset(3, HEADER), UDim2.new(1, -6, 0, BODY_H - 3))
@@ -319,6 +296,12 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 	local lastState: { [string]: any } = {}
 	local tab: Tab = "playtime"
 	local open = false
+	local function updateBell()
+		alertLabel.Visible = tab == "daily" and OptIn.Available()
+		bell.hitbox.Visible = alertLabel.Visible
+	end
+	OptIn.Changed:Connect(updateBell)
+	OptIn.Refresh()
 
 	-- =============================================================== DAILY page
 	local daily = frame(body, "Daily", UDim2.new(), UDim2.fromScale(1, 1))
@@ -857,8 +840,7 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 			then "Come back every day for bigger rewards"
 			elseif tab == "group" then "Like + join = free cash!"
 			else "Resets in " .. clock(untilMidnight())
-		alertLabel.Visible = tab == "daily" and canAlert
-		bell.hitbox.Visible = tab == "daily" and canAlert
+		updateBell()
 		daily.Visible = tab == "daily"
 		group.Visible = tab == "group"
 		playtime.Visible = tab == "playtime"
@@ -975,6 +957,9 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 			settle()
 		end
 		tab = newTab
+		if tab == "daily" then
+			OptIn.Refresh()
+		end
 		lastState = state
 		open = true
 		root.Visible = true

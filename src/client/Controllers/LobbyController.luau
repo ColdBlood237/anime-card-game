@@ -18,6 +18,8 @@ local CardView = require(script.Parent.Parent.UI.CardView)
 local MenuTile = require(script.Parent.Parent.UI.MenuTile)
 local MobileLobbyLayout = require(script.Parent.Parent.UI.MobileLobbyLayout)
 local DailyRewardsView = require(script.Parent.Parent.UI.DailyRewardsView)
+local OptIn = require(script.Parent.Parent.UI.NotificationOptIn)
+local ComeBackCard = require(script.Parent.Parent.UI.ComeBackCard)
 local ShopView = require(script.Parent.Parent.UI.ShopView)
 local SkinsView = require(script.Parent.Parent.UI.SkinsView)
 local TitlesView = require(script.Parent.Parent.UI.TitlesView)
@@ -251,7 +253,14 @@ local function toast(message: string, aboveWallet: boolean?, duration: number?)
 	end)
 end
 
+local inviting = false
+SocialService.GameInvitePromptClosed:Connect(function(player: Player)
+	if player == me then
+		inviting = false
+	end
+end)
 local function invite()
+	inviting = true
 	local ok, allowed = pcall(SocialService.CanSendGameInviteAsync, SocialService, me)
 	if ok and allowed then
 		local openedPrompt = pcall(SocialService.PromptGameInvite, SocialService, me)
@@ -259,6 +268,7 @@ local function invite()
 			return
 		end
 	end
+	inviting = false
 	toast("Invites are unavailable here.")
 end
 
@@ -307,7 +317,11 @@ local function markCardRewardsSeen()
 	end
 end
 
+local card = ComeBackCard.new(gui)
 local function openPage(page: string?, focus: ShopView.Focus?)
+	if page and card.root.Visible then
+		card.Close()
+	end
 	if profileView and page ~= "Profile" then
 		profileView.Close()
 	end
@@ -494,9 +508,23 @@ profileView = ProfileView.new(gui, {
 
 local titlePrompt: number? = nil
 local boostPrompt: number? = nil
+local buying: number? = nil
+local joiningGroup = false
+local function purchase(id: number)
+	buying = id
+	if not pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, me, id) then
+		buying = nil
+	end
+end
 MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number, productId: number)
 	if userId ~= me.UserId then
 		return
+	end
+	if productId == MatchTools.TowerSkipProductId then
+		me:SetAttribute("TowerCheckoutOpen", nil)
+	end
+	if buying == productId then
+		buying = nil
 	end
 	if productId == titlePrompt then
 		titlePrompt = nil
@@ -576,7 +604,7 @@ shopView = ShopView.new(gui, {
 		elseif productId <= 0 then
 			toast("Not available yet.")
 		else
-			pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, me, productId)
+			purchase(productId)
 		end
 	end,
 	onClose = function()
@@ -605,12 +633,14 @@ dailyView = DailyRewardsView.new(gui, {
 		elseif not Config.RewardProductsEnabled or id <= 0 then
 			toast("Not available yet.")
 		else
-			pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, me, id)
+			purchase(id)
 		end
 	end,
 	onJoinGroup = function()
 		task.spawn(function()
+			joiningGroup = true
 			local ok, status = pcall(GroupService.PromptJoinAsync, GroupService, Config.GroupId)
+			joiningGroup = false
 			if
 				ok
 				and (status == Enum.GroupMembershipStatus.Joined or status == Enum.GroupMembershipStatus.AlreadyMember)
@@ -1442,6 +1472,90 @@ tableWait = TableWaitView.new(gui, {
 	end,
 })
 
+-- Wait for a continuous stretch of clear lobby time, including the result exit animation.
+local function watchReturn(matchGui: Instance)
+	local clearSince: number? = nil
+	local shown = -1
+	local routed = false
+	local function blocked(): boolean
+		local tower = me.PlayerGui:FindFirstChild("BattleTower")
+		local vote = me.PlayerGui:FindFirstChild("LikeVote")
+		local humanoid = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+		return not gui.Enabled
+			or (matchGui :: ScreenGui).Enabled
+			or not me:GetAttribute("LoadingDone")
+			or not humanoid
+			or humanoid.Health <= 0
+			or humanoid.Sit
+			or humanoid.SeatPart ~= nil
+			or me:GetAttribute("WaitingTable") ~= nil
+			or me:GetAttribute("InCardMatch") == true
+			or me:GetAttribute("InTower") == true
+			or (tower ~= nil and tower:IsA("ScreenGui") and tower.Enabled)
+			or (vote ~= nil and vote:IsA("ScreenGui") and vote.Enabled)
+			or opened ~= nil
+			or not nav.Visible
+			or GuiService.MenuIsOpen
+			or feedbackOpen
+			or inviting
+			or me:GetAttribute("TowerCheckoutOpen") == true
+			or titlePrompt ~= nil
+			or boostPrompt ~= nil
+			or buying ~= nil
+			or joiningGroup
+			or OptIn.Busy()
+			or me:GetAttribute("PaidMatchPurchasePending") == true
+			or me:GetAttribute("LobbyPurchasePending") == true
+	end
+	task.spawn(function()
+		while gui.Parent do
+			task.wait(0.1)
+			local p = state.profile
+			if not p then
+				continue
+			end
+			local join = state.reminderJoin and not routed and p.lastDaily ~= p.day and p.tutorial ~= "new"
+			local due = state.comeBack and shown ~= p.day
+			if not join and not due and not card.root.Visible then
+				clearSince = nil
+				continue
+			end
+			if
+				card.root.Visible
+				and OptIn.Busy()
+				and gui.Enabled
+				and not me:GetAttribute("WaitingTable")
+				and not me:GetAttribute("InTower")
+			then
+				continue
+			end
+			if blocked() then
+				clearSince = nil
+				if card.root.Visible then
+					card.Close()
+				end
+			elseif card.root.Visible then
+				if p.day ~= shown then
+					card.Close()
+				end
+			else
+				clearSince = clearSince or os.clock()
+				if os.clock() - clearSince >= Config.ComeBackDelaySeconds then
+					clearSince = nil
+					if join then
+						routed = true
+						request:FireServer("ReminderOpened")
+						openPage("Daily")
+					elseif due then
+						shown = p.day
+						card.Show(p)
+					end
+				end
+			end
+		end
+	end)
+end
+
 function Lobby.Start()
 	CollectionService:GetInstanceAddedSignal("ArenaBillboard"):Connect(updateBillboard)
 	gui.Parent = me.PlayerGui
@@ -1453,6 +1567,7 @@ function Lobby.Start()
 	watchHudLayout(me.PlayerGui)
 	local matchGui = me.PlayerGui:WaitForChild("MatchUI")
 	matchGui:GetPropertyChangedSignal("Enabled"):Connect(render)
+	watchReturn(matchGui)
 	for _, name in { "WaitingTable", "TableOccupancy", "TableSeats", "InCardMatch", "InTower" } do
 		me:GetAttributeChangedSignal(name):Connect(render)
 	end
@@ -1485,6 +1600,7 @@ function Lobby.Start()
 		end
 		if update.profile then
 			state = update
+			card.Update(update.profile, update.notice)
 			ChairShowcase.UpdateProfile(update.profile)
 			state.receivedAt = os.time() -- the popup ticks today's playtime on from here
 			me:SetAttribute("LobbyReady", true) -- the loading screen's last milestone

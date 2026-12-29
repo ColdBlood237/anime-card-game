@@ -432,7 +432,46 @@ Only this, from start to finish:
   redemption, advancement and reward together. Verify checkout and persistence in a
   private published test before offering the new product.
 
+## Daily return card and reminder
+
+After a completed Duel, Party, Play With AI match (including a loss or draw), or
+first tutorial completion, the server queues a card for the next clear lobby visit.
+The client waits 0.8 seconds after the results close. Tables, Tower, menus and
+checkout delay it. Forfeits, cancellations, Tower, tutorial skips and replays
+do not qualify. The server records the display once per UTC day. X, back or
+gamepad B dismisses it. CLAIM uses the regular Daily request and waits for
+confirmation. Both previews use the Daily prize catalog, including streak resets,
+Ferncraft and the cash substitution for an owned chair. Once claimed, tomorrow’s
+reward is featured. REMIND ME and the Daily bell share Roblox's opt-in prompt.
+Roblox controls eligibility. Opt-in grants no reward.
+
+The existing profile saves comeBackDay and reminderDay (UTC days, default -1),
+reminderId (empty string) and reminderAt (Unix seconds, default 0). The last
+three stay server-only. ReminderService checks Roblox opt-in after eligible results
+and prompt closure. It schedules DailyReminder 24 hours ahead once per UTC day,
+checks for an existing scheduled reminder, and cancels a pending reminder when
+its reward day is claimed early, including paid daily claims. Expired IDs clear
+locally. A daily-reminder launch opens Daily once in the loaded lobby if unclaimed,
+after onboarding. The card works independently of HTTP configuration.
+
+### Reminder setup
+
+1. In Creator Dashboard, select the experience → Engagement → Notifications.
+   Create **DailyReminder** with “Your daily reward is ready! Claim it and build a new fighter.”
+2. Copy the Asset ID into Config.ReminderMessageId as a string.
+3. Create an Open Cloud API key scoped to this experience with only
+   user.user-notification:read and user.user-notification:write.
+4. Store it as NOTIFICATIONS_API_KEY in the experience secrets store for apis.roblox.com.
+5. In Studio → Experience Settings → Security enable Allow HTTP Requests.
+6. Publish. Test the profile changes on a separate published place first. Studio
+   disables scheduling. Check opt-in, delivery, cancellation and rejoin in a published
+   test experience with its own message and secret. See the [Roblox guide](https://create.roblox.com/docs/production/promotion/experience-notifications).
+
 ## Analytics
+
+- **ComeBackCard** records daily streak with Result - Shown / Claimed / RemindPressed
+  once each per card. **ReminderScheduled** counts API-confirmed creations (1).
+  **ReminderJoin** records the daily streak on a daily-reminder launch.
 
 All `AnalyticsService` calls go through `src/server/Analytics.luau` (server only, wrapped in
 `pcall`, logged after the change is real). Roblox records them only from the published game;

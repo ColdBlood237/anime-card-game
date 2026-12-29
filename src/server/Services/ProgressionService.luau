@@ -14,6 +14,7 @@ local Categories = require(ReplicatedStorage.Shared.Categories)
 local Settings = Catalog.Settings
 local Cards = require(script.Parent.Parent.Data.Cards)
 local Analytics = require(script.Parent.Parent.Analytics)
+local Reminder = require(script.Parent.ReminderService)
 local Remotes = ReplicatedStorage.Remotes
 local request = Remotes.LobbyRequest :: RemoteEvent
 local updated = Remotes.LobbyUpdated :: RemoteEvent
@@ -52,6 +53,10 @@ type Profile = {
 	titleReceipts: Flags,
 	chairReceipts: Flags,
 	lastDaily: number,
+	comeBackDay: number,
+	reminderDay: number,
+	reminderId: string,
+	reminderAt: number,
 	day: number,
 	dailyStreak: number,
 	lastGift: number,
@@ -70,8 +75,21 @@ type Profile = {
 	groupClaimed: boolean, -- the one-time GROUP reward
 	rewardReceipts: Flags, -- PurchaseIds already granted through the reward checkout
 }
-type Record =
-	{ profile: Profile, saving: boolean, joined: number, lastTick: number, gift: boolean, friendBoost: number }
+type Record = {
+	profile: Profile,
+	saving: boolean,
+	joined: number,
+	lastTick: number,
+	gift: boolean,
+	friendBoost: number,
+	cardDue: boolean,
+	reminderJoin: boolean,
+	claimed: boolean,
+	pressed: boolean,
+	lastPrompt: number,
+	retryNotice: boolean?,
+	shownThisVisit: boolean?,
+}
 
 local Progression = {}
 local records: { [Player]: Record } = {}
@@ -127,6 +145,10 @@ local function defaults(): Profile
 		titleReceipts = {},
 		chairReceipts = {},
 		lastDaily = -1,
+		comeBackDay = -1,
+		reminderDay = -1,
+		reminderId = "",
+		reminderAt = 0,
 		day = -1,
 		dailyStreak = 0,
 		lastGift = 0,
@@ -247,6 +269,9 @@ local function normalize(value: any): Profile
 		if type(value[key]) == type(initial) then
 			(fresh :: any)[key] = value[key]
 		end
+	end
+	if fresh.reminderAt <= os.time() or fresh.reminderId == "" then
+		fresh.reminderAt, fresh.reminderId = 0, ""
 	end
 	if fresh.botWins ~= fresh.botWins or fresh.botWins < 0 or fresh.botWins == math.huge then
 		fresh.botWins = 0
@@ -414,6 +439,7 @@ local function send(player: Player, record: Record, notice: string?, titleResult
 	local publicProfile = table.clone(p)
 	local data = publicProfile :: any
 	data.tower = nil -- receipt and operation IDs stay on the server
+	data.reminderId, data.reminderAt, data.reminderDay = nil, nil, nil
 	data.ownerCashResetApplied = nil
 	data.titleReceipts = nil
 	data.chairReceipts = nil
@@ -425,6 +451,8 @@ local function send(player: Player, record: Record, notice: string?, titleResult
 	player:SetAttribute("ChallengerVote", if p.voteWeek == week then p.vote else 0)
 	updated:FireClient(player, {
 		profile = publicProfile,
+		comeBack = record.cardDue and p.comeBackDay < p.day,
+		reminderJoin = record.reminderJoin and p.lastDaily ~= p.day,
 		serverTime = os.time(), -- the client ticks today's playtime from here
 		friendBoost = record.friendBoost,
 		votes = counts,
@@ -544,6 +572,14 @@ local function save(player: Player, release: boolean): boolean
 end
 
 local vipPrompts: { [Player]: boolean } = {}
+local function promptCheckout(player: Player, productId: number): boolean
+	player:SetAttribute("LobbyPurchasePending", true)
+	local ok = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, productId)
+	if not ok then
+		player:SetAttribute("LobbyPurchasePending", nil)
+	end
+	return ok
+end
 local function promptVipBundle(player: Player, record: Record)
 	if
 		not vipOffer
@@ -561,7 +597,7 @@ local function promptVipBundle(player: Player, record: Record)
 	end
 
 	vipPrompts[player] = true
-	local opened = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, productId)
+	local opened = promptCheckout(player, productId)
 	if not opened then
 		vipPrompts[player] = nil
 		send(player, record, "Roblox couldn't open VIP checkout.")
@@ -614,12 +650,32 @@ local function loadPlayer(player: Player)
 		applyOwnerProfile(profile)
 	end
 	local now = os.time()
-	local record = { profile = profile, saving = false, joined = now, lastTick = now, gift = false, friendBoost = 0 }
+	local okJoin, join = pcall(player.GetJoinData, player)
+	local fromReminder = okJoin
+		and type(join) == "table"
+		and join.LaunchData == "daily-reminder"
+		and profile.lastDaily ~= Catalog.UtcDay()
+	local record: Record = {
+		profile = profile,
+		saving = false,
+		joined = now,
+		lastTick = now,
+		gift = false,
+		friendBoost = 0,
+		cardDue = false,
+		reminderJoin = fromReminder,
+		claimed = false,
+		pressed = false,
+		lastPrompt = -math.huge,
+	}
 	records[player] = record
 	if left[player] or not player.Parent or shuttingDown then
 		save(player, true)
 		left[player] = nil
 		return
+	end
+	if fromReminder then
+		Analytics.ReminderJoin(player, profile.dailyStreak)
 	end
 	rollWeek()
 	if profile.voteWeek == week and (profile.vote == 1 or profile.vote == 2) then
@@ -721,8 +777,74 @@ local function claimGroup(player: Player, record: Record)
 	end
 end
 
+local function eligibleResult(player: Player, record: Record)
+	local p = record.profile
+	record.cardDue = p.comeBackDay < Catalog.UtcDay()
+	Reminder.Check(player, p)
+end
+
+local function dailyClaimed(player: Player, record: Record)
+	local p = record.profile
+	record.reminderJoin = false
+	Reminder.Claimed(player, p)
+end
+
+-- Keep UI acknowledgments independent of the reward cooldown. No client-supplied
+-- streak, time, opt-in decision or notification identifier is accepted.
 local function onRequest(player: Player, action: unknown, argument: unknown)
+	local active = records[player]
+	if active and argument == nil then
+		local profile = active.profile
+		if action == "CardShown" then
+			local day = Catalog.UtcDay()
+			if
+				active.cardDue
+				and profile.comeBackDay < day
+				and not player:GetAttribute("InCardMatch")
+				and not player:GetAttribute("InTower")
+				and not player:GetAttribute("WaitingTable")
+			then
+				profile.comeBackDay = day
+				active.cardDue, active.claimed, active.pressed = false, false, false
+				active.shownThisVisit = true
+				Analytics.ComeBackCard(player, profile.dailyStreak, "Shown")
+			end
+			return
+		elseif action == "ReminderOpened" then
+			active.reminderJoin = false
+			return
+		elseif action == "RemindPressed" then
+			if
+				not active.pressed
+				and active.shownThisVisit
+				and profile.comeBackDay == Catalog.UtcDay()
+				and profile.lastDaily == profile.comeBackDay
+			then
+				active.pressed = true
+				Analytics.ComeBackCard(player, profile.dailyStreak, "RemindPressed")
+			end
+			return
+		elseif action == "OptInClosed" then
+			if os.clock() - active.lastPrompt >= Config.ReminderPromptCooldown then
+				active.lastPrompt = os.clock()
+				Reminder.Check(player, profile)
+			end
+			return
+		end
+	end
 	if type(action) ~= "string" or os.clock() - (lastRequest[player] or -1) < Settings.actionCooldown then
+		if
+			action == "Daily"
+			and active
+			and active.profile.comeBackDay == Catalog.UtcDay()
+			and not active.retryNotice
+		then
+			active.retryNotice = true
+			send(player, active, "Please wait a moment and try again.")
+			task.delay(Settings.actionCooldown, function()
+				active.retryNotice = false
+			end)
+		end
 		return
 	end
 	lastRequest[player] = os.clock()
@@ -765,7 +887,7 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 		elseif not productId or productId <= 0 then
 			message = "This chair isn't available yet."
 		else
-			local ok = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, productId)
+			local ok = promptCheckout(player, productId)
 			if not ok then
 				message = "Roblox couldn't open the purchase prompt."
 			end
@@ -791,6 +913,11 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 		p.lastDaily = p.day
 		local cash: number, chair: string?
 		message, cash, chair = grantDaily(p, p.dailyStreak)
+		if argument == "ComeBack" and record.shownThisVisit and p.comeBackDay == p.day and not record.claimed then
+			record.claimed = true
+			Analytics.ComeBackCard(player, p.dailyStreak, "Claimed")
+		end
+		dailyClaimed(player, record)
 		Analytics.CashSource(player, cash, p.cash, "TimedReward", "daily")
 		if chair then
 			Analytics.ChairUnlocked(player, "Daily")
@@ -864,7 +991,13 @@ function Progression.RecordMatch(
 	end
 	local p = record.profile
 	rollDay(p)
+	if completed and (mode == "Practice" or mode == "Duel" or mode == "Party") then
+		eligibleResult(player, record)
+	end
 	if mode == "Practice" then
+		if completed and not won then
+			send(player, record)
+		end
 		if completed and won then
 			local previousLevel = Config.BotLevel(p.botWins)
 			p.botWins += 1
@@ -958,6 +1091,7 @@ function Progression.CompleteTutorial(player: Player): boolean
 		return false
 	end
 	record.profile.tutorial = "done"
+	eligibleResult(player, record)
 	record.profile.cash += Settings.tutorialCash
 	Analytics.CashSource(player, Settings.tutorialCash, record.profile.cash, "Onboarding", "tutorial")
 	send(player, record, "Tutorial complete! +$" .. Settings.tutorialCash)
@@ -1181,6 +1315,10 @@ end
 -- Analytics for a confirmed product: the cash and daily chairs it added to the live profile.
 local function logProduct(player: Player, profile: Profile, kind: string, cashBefore: number, skinsBefore: Flags)
 	local daily = kind == "SkipDay" or kind == "ClaimAll"
+	local record = records[player]
+	if daily and record and record.profile == profile then
+		dailyClaimed(player, record)
+	end
 	local sku = if string.sub(kind, 1, 9) == "CashPack:"
 		then "cashpack-" .. string.sub(kind, 10)
 		elseif daily then "daily"
@@ -1324,6 +1462,10 @@ function Progression.Start()
 	request.OnServerEvent:Connect(onRequest)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(
 		function(userId: number, productId: number, bought: boolean)
+			local buyer = Players:GetPlayerByUserId(userId)
+			if buyer then
+				buyer:SetAttribute("LobbyPurchasePending", nil)
+			end
 			if productId == MatchTools.VipBundleProductId and not bought then
 				local player = Players:GetPlayerByUserId(userId)
 				if player then

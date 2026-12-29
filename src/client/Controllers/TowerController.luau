@@ -88,8 +88,10 @@ local function skip()
 	if (player:GetAttribute("TowerSkipCredits") or 0) > 0 then
 		request:FireServer("Skip", previewFloor)
 	elseif purchasesAvailable() then
+		player:SetAttribute("TowerCheckoutOpen", true)
 		local ok = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, Tools.TowerSkipProductId)
 		if not ok then
+			player:SetAttribute("TowerCheckoutOpen", nil)
 			toast("Could not open Roblox checkout.")
 		end
 	else

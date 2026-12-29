@@ -6,6 +6,10 @@ local Config = {
 	GameTitle = "BID & BUILD THE STRONGEST!", -- shown on the loading screen
 	OwnerCashReset = 400, -- one-time balance reset for the main experience's owner
 	-- Lobby
+	ReminderMessageId = "173f5dc7-f456-4741-ae97-22e9d30486d1",
+	ReminderDelaySeconds = 86400,
+	ReminderPromptCooldown = 10,
+	ComeBackDelaySeconds = 0.8,
 	LobbyOfferRotateSeconds = 4, -- how long each featured offer stays in the right rail's bottom slot
 	FeedbackPromptRetrySeconds = 1, -- ignore repeated activation just after a native prompt finishes
 	ChallengerVotingEnabled = false,

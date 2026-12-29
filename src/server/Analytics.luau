@@ -235,4 +235,28 @@ function Analytics.TowerFloor(player: Player, floor: number, outcome: "Clear" | 
 	end)
 end
 
+function Analytics.ComeBackCard(player: Player, streak: number, result: "Shown" | "Claimed" | "RemindPressed")
+	if valid(player) and count(streak) then
+		call(function()
+			AnalyticsService:LogCustomEvent(player, "ComeBackCard", streak, fields("Result - " .. result))
+		end)
+	end
+end
+
+function Analytics.ReminderScheduled(player: Player)
+	if valid(player) then
+		call(function()
+			AnalyticsService:LogCustomEvent(player, "ReminderScheduled", 1)
+		end)
+	end
+end
+
+function Analytics.ReminderJoin(player: Player, streak: number)
+	if valid(player) and count(streak) then
+		call(function()
+			AnalyticsService:LogCustomEvent(player, "ReminderJoin", streak)
+		end)
+	end
+end
+
 return Analytics
