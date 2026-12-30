@@ -219,6 +219,8 @@ Only this, from start to finish:
   server's equip-only `Equip` action (ownership checked, never spends cash). There are no
   prices or purchases there; new chairs come from the Shop, bundles and rewards. The
   Skins tile badge counts chairs gained this session that the player hasn't seen there yet.
+  On short screens (phones in landscape) the unlocked counter moves into a slim header
+  and each row fits as many smaller cards as the width allows.
 - The **Titles** tile opens **TITLES**, a cyan-header locker with a green scrolling wins
   ladder. It opens near the equipped title and updates rows in place when progress changes.
   The badge counts unlocked titles other than the one equipped. The server confirms equip
