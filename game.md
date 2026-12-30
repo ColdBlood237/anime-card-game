@@ -457,8 +457,9 @@ next one. Expired IDs clear
 locally. A daily-reminder launch opens Daily once in the loaded lobby if unclaimed,
 after onboarding. The card works independently of HTTP configuration.
 On joining and after each check the server publishes the player's real preference as the
-NotificationsOn attribute; the bell and REMIND ME hide when it is on, or once the prompt
-was answered this session. Failed API calls warn once per problem and server, prefixed
+NotificationsOn attribute; the bell and REMIND ME hide when it is on. The bell stays for
+everyone whose notifications are off, including after a no; if Roblox won't show its prompt
+again yet, pressing it explains where to turn them on. Failed API calls warn once per problem and server, prefixed
 [Reminder], and appear in Creator Dashboard → Monitoring → Error report.
 
 ### Reminder setup

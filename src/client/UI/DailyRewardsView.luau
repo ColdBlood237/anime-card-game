@@ -264,7 +264,11 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 	alertLabel.Rotation = -8
 	alertLabel.Text = "TURN ON ALERTS!"
 	alertLabel.Visible = false
-	local bell = chunky(header, "Bell", "", YELLOW, 10, BUTTON_HOVER, OptIn.Prompt)
+	local bell = chunky(header, "Bell", "", YELLOW, 10, BUTTON_HOVER, function()
+		OptIn.Prompt(function()
+			callbacks.onNotice("Turn on notifications from this game's Roblox page.")
+		end)
+	end)
 	bell.hitbox.AnchorPoint = Vector2.new(1, 0.5)
 	bell.hitbox.Position = UDim2.new(1, -86, 0.5, 0)
 	bell.hitbox.Size = UDim2.fromOffset(58, 58)
@@ -297,7 +301,7 @@ function DailyRewardsView.new(parent: Instance, callbacks: Callbacks): View
 	local tab: Tab = "playtime"
 	local open = false
 	local function updateBell()
-		alertLabel.Visible = tab == "daily" and OptIn.Available()
+		alertLabel.Visible = tab == "daily" and OptIn.ShowBell()
 		bell.hitbox.Visible = alertLabel.Visible
 	end
 	OptIn.Changed:Connect(updateBell)
