@@ -317,7 +317,7 @@ local function markCardRewardsSeen()
 	end
 end
 
-local card = ComeBackCard.new(gui)
+local card = ComeBackCard.new()
 local function openPage(page: string?, focus: ShopView.Focus?)
 	if page and card.root.Visible then
 		card.Close()
@@ -1560,6 +1560,7 @@ function Lobby.Start()
 	CollectionService:GetInstanceAddedSignal("ArenaBillboard"):Connect(updateBillboard)
 	gui.Parent = me.PlayerGui
 	viewport.Parent = me.PlayerGui
+	card.gui.Parent = me.PlayerGui
 	SoundButton.mount(me.PlayerGui)
 	if pillsGui then
 		pillsGui.Parent = me.PlayerGui

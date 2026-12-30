@@ -61,13 +61,24 @@ local function reward(
 	return tile
 end
 
-function Card.new(parent: ScreenGui)
-	local root = Kit.frame(parent, "ComeBack", UDim2.new(), UDim2.fromScale(1, 1))
+function Card.new()
+	-- Its own ScreenGui: the lobby's uses Global ZIndex, where a raised backdrop
+	-- draws over its own children and swallows every press on the buttons.
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "ComeBackCard"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 4 -- above the lobby (2) and its top bar pills (3)
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ClipToDeviceSafeArea = false -- the backdrop covers the whole screen
+	local root = Kit.frame(gui, "ComeBack", UDim2.new(), UDim2.fromScale(1, 1))
 	root.Visible = false
-	root.Active = true
-	root.BackgroundColor3 = C.navy
-	root.BackgroundTransparency = 0.42
-	root.ZIndex = 50
+	root.BackgroundTransparency = 1
+	local backdrop = Kit.frame(root, "Backdrop", UDim2.fromScale(-0.5, -0.5), UDim2.fromScale(2, 2))
+	backdrop.Active = true
+	backdrop.BackgroundColor3 = C.navy
+	backdrop.BackgroundTransparency = 0.42
+	backdrop.ZIndex = 0
 	local panel = Kit.frame(root, "Card", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(480, 370))
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.BackgroundColor3 = C.navySoft
@@ -238,7 +249,7 @@ function Card.new(parent: ScreenGui)
 			draw(p)
 		end
 	end
-	return { root = root, Show = show, Update = update, Close = close }
+	return { gui = gui, root = root, Show = show, Update = update, Close = close }
 end
 
 return Card
