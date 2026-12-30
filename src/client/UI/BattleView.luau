@@ -1103,16 +1103,40 @@ local function winnerAvatar(parent: GuiObject, tower: boolean, isCurrent: () -> 
 	}
 end
 
+local SHADE = 0.86 -- transparency of the shade behind the fight and the result
+
 function BattleView.new(parent: Instance, callbacks: Callbacks)
 	local root = Instance.new("Frame")
 	root.Name = "Battle"
 	root.Size = UDim2.fromScale(1, 1)
-	root.BackgroundColor3 = S.navy
-	root.BackgroundTransparency = 0.86
+	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.Visible = false
 	root.ClipsDescendants = true
 	root.Parent = parent
+
+	-- The match screens stay clear of the notch and top bar, so the shade behind them needs
+	-- its own ScreenGui to fill the whole screen.
+	local screen = parent :: ScreenGui
+	local shadeGui = Instance.new("ScreenGui")
+	shadeGui.Name = screen.Name .. "Shade"
+	shadeGui.ResetOnSpawn = false
+	shadeGui.DisplayOrder = screen.DisplayOrder - 1
+	shadeGui.ScreenInsets = Enum.ScreenInsets.None
+	shadeGui.Enabled = false
+	local shade = Instance.new("Frame")
+	shade.Name = "Shade"
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.BackgroundColor3 = S.navy
+	shade.BackgroundTransparency = SHADE
+	shade.BorderSizePixel = 0
+	shade.Parent = shadeGui
+	local function updateShade()
+		shadeGui.Enabled = screen.Enabled and root.Visible
+	end
+	screen:GetPropertyChangedSignal("Enabled"):Connect(updateShade)
+	root:GetPropertyChangedSignal("Visible"):Connect(updateShade)
+	shadeGui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	local faceOff = Theme.MakeFrame(root, "FaceOff", nil, 0)
 	faceOff.Size = UDim2.fromScale(1, 1)
@@ -1160,7 +1184,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		rematchButton, updateRematchStatus = nil, nil
 		layoutFaceOff = nil
 		faceOff:ClearAllChildren()
-		root.BackgroundTransparency = 0.86
+		shade.BackgroundTransparency = SHADE
 		for _, child in board:GetChildren() do
 			if child:IsA("GuiObject") then
 				child:Destroy()
@@ -1238,7 +1262,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		fightStarted = true
 		stopHeadMotion()
 		layoutFaceOff = nil
-		root.BackgroundTransparency = 0.86
+		shade.BackgroundTransparency = SHADE
 		if showdownTitle then
 			showdownTitle.Parent = board
 			rect(showdownTitle, 0.3, 0, 0.4, 0.1)
@@ -1294,7 +1318,7 @@ function BattleView.new(parent: Instance, callbacks: Callbacks)
 		fighters = lineup
 		revealed = {}
 		totals = { 0, 0 }
-		root.BackgroundTransparency = 1
+		shade.BackgroundTransparency = 1
 
 		local titleShadow = titleLabel(faceOff, "TitleShadow", 54, COLORS.ink)
 		titleShadow.Text = "SHOWDOWN"
