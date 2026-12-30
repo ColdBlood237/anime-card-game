@@ -456,6 +456,10 @@ its reward day is claimed early, including paid daily claims, then schedules the
 next one. Expired IDs clear
 locally. A daily-reminder launch opens Daily once in the loaded lobby if unclaimed,
 after onboarding. The card works independently of HTTP configuration.
+On joining and after each check the server publishes the player's real preference as the
+NotificationsOn attribute; the bell and REMIND ME hide when it is on, or once the prompt
+was answered this session. Failed API calls warn once per problem and server, prefixed
+[Reminder], and appear in Creator Dashboard → Monitoring → Error report.
 
 ### Reminder setup
 

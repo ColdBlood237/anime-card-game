@@ -674,6 +674,7 @@ local function loadPlayer(player: Player)
 		left[player] = nil
 		return
 	end
+	Reminder.Joined(player)
 	if fromReminder then
 		Analytics.ReminderJoin(player, profile.dailyStreak)
 	end
@@ -827,7 +828,7 @@ local function onRequest(player: Player, action: unknown, argument: unknown)
 		elseif action == "OptInClosed" then
 			if os.clock() - active.lastPrompt >= Config.ReminderPromptCooldown then
 				active.lastPrompt = os.clock()
-				Reminder.Check(player, profile)
+				Reminder.Check(player, profile, true)
 			end
 			return
 		end

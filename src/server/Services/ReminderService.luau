@@ -7,12 +7,24 @@ local Catalog = require(Shared.LobbyCatalog)
 local Analytics = require(script.Parent.Parent.Analytics)
 
 export type State = { reminderDay: number, reminderId: string, reminderAt: number, lastDaily: number }
-type Job = { check: boolean, claim: boolean, running: boolean, reconciled: boolean }
+type Job = { check: boolean, prompted: boolean, claim: boolean, running: boolean, reconciled: boolean }
 local jobs: { [Player]: Job } = setmetatable({}, { __mode = "k" }) :: any
 local Reminder = {}
 local key: Secret? = nil
 local category = "DailyReminder"
 local universe = "universes/" .. game.GameId
+-- Roblox can take a moment to save the answer after its prompt closes.
+local PROMPT_WAITS = { 0, 2, 4, 8 }
+local warned: { [string]: boolean } = {}
+
+-- Once per problem and server, so failures show in the Error report without flooding it.
+-- Never pass request headers or user IDs here.
+local function report(problem: string, detail: string?)
+	if not warned[problem] then
+		warned[problem] = true
+		warn("[Reminder] " .. problem .. (if detail then ": " .. string.sub(detail, 1, 200) else ""))
+	end
+end
 
 function Reminder.Init()
 	if not game:GetService("RunService"):IsStudio() and Config.ReminderMessageId ~= "" then
@@ -35,11 +47,15 @@ local function request(method: string, route: string, body: string?): (any, bool
 			Body = body,
 		})
 	end)
+	-- The first path segment names the call without the IDs that follow it.
+	local call = method .. " " .. (string.match(route, "^[%a%-]+") or "request")
 	if not ok then
+		report(call .. " could not be sent", tostring(response))
 		return nil, false
 	end
 	if not response.Success then
 		local status = response.StatusCode
+		report(call .. " failed with HTTP " .. status, response.Body)
 		return nil, status == 429 or (status >= 500 and status < 600)
 	end
 	local decoded, result = pcall(Http.JSONDecode, Http, response.Body)
@@ -98,15 +114,34 @@ local function reconcile(p: State, user: string): boolean
 	return true
 end
 
-local function process(player: Player, p: State, job: Job, check: boolean)
+-- Also tells the client (NotificationsOn), which can't read the preference itself.
+local function isOptedIn(player: Player): boolean
+	local user = Http:UrlEncode("users/" .. player.UserId)
+	local opt = fetch("GET", "notification-opt-in?user=" .. user .. "&universe=" .. Http:UrlEncode(universe))
+	if not opt then
+		return false
+	end
+	local on = opt.isOptedIn == true
+	player:SetAttribute("NotificationsOn", on)
+	return on
+end
+
+local function process(player: Player, p: State, job: Job, check: boolean, prompted: boolean)
 	local user = "users/" .. player.UserId
 	clearExpired(p)
 	if check then
-		local opt = fetch(
-			"GET",
-			"notification-opt-in?user=" .. Http:UrlEncode(user) .. "&universe=" .. Http:UrlEncode(universe)
-		)
-		if not opt or opt.isOptedIn ~= true then
+		local on = false
+		for _, seconds in if prompted then PROMPT_WAITS else { 0 } do
+			task.wait(seconds)
+			if not player.Parent then
+				return
+			end
+			on = isOptedIn(player)
+			if on then
+				break
+			end
+		end
+		if not on then
 			return
 		end
 	end
@@ -161,14 +196,15 @@ local function process(player: Player, p: State, job: Job, check: boolean)
 	end
 end
 
-local function enqueue(player: Player, profile: State, check: boolean)
+local function enqueue(player: Player, profile: State, check: boolean, prompted: boolean)
 	if not key then
 		return
 	end
-	local job = jobs[player] or { check = false, claim = false, running = false, reconciled = false }
+	local job = jobs[player] or { check = false, prompted = false, claim = false, running = false, reconciled = false }
 	jobs[player] = job
 	if check then
 		job.check = true
+		job.prompted = job.prompted or prompted
 	else
 		job.claim = true
 	end
@@ -179,23 +215,34 @@ local function enqueue(player: Player, profile: State, check: boolean)
 	task.defer(function()
 		while job.claim or job.check do
 			local schedule = not job.claim
+			local afterPrompt = schedule and job.prompted
 			if schedule then
-				job.check = false
+				job.check, job.prompted = false, false
 			else
 				job.claim = false
 			end
-			pcall(process, player, profile, job, schedule)
+			local ok, err = pcall(process, player, profile, job, schedule, afterPrompt)
+			if not ok then
+				report("Unexpected error", tostring(err))
+			end
 		end
 		job.running = false
 	end)
 end
 
-function Reminder.Check(player: Player, profile: State)
-	enqueue(player, profile, true)
+-- On joining: lets the client hide its reminder buttons if notifications are already on.
+function Reminder.Joined(player: Player)
+	if key then
+		task.spawn(isOptedIn, player)
+	end
+end
+
+function Reminder.Check(player: Player, profile: State, prompted: boolean?)
+	enqueue(player, profile, true, prompted == true)
 end
 
 function Reminder.Claimed(player: Player, profile: State)
-	enqueue(player, profile, false)
+	enqueue(player, profile, false, false)
 end
 
 return Reminder
