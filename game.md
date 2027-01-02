@@ -561,8 +561,13 @@ chair skins as the showroom. `src/shared/ChairBlueprints.json` holds
 the Roblox preview and equipped-chair geometry. The chair names are cosmetic,
 so existing ownership and prices still use the same IDs.
 The chair showcase has cash-priced skins from `assets/ui/showcase-chairs.blend`
-and **Frost & Flame**, the first Robux-priced chair. Its original ice mesh and fire
-sit on opposite sides, and the Shop and showcase offer the same 30 Robux purchase.
+and **Frost & Flame**, the first Robux-priced chair. It is a block armchair
+with a solid ice mesh on one side and solid glowing flame meshes on the other. Small
+fire puffs, sparks, faint mist and a flickering light come off it in the showcase and
+at tables (off with reduced effects; previews show only the solid meshes). Table seats
+use a version with shorter legs. Its meshes come from
+`assets/ui/frostflame-v2-meshes.fbx`, and the place keeps them in
+`ReplicatedStorage.ChairMeshes`. The Shop and showcase offer the same 30 Robux purchase.
 The server saves ownership and equips it when it confirms the developer-product
 receipt. The chair appears in the Skins locker once owned.
 The chairs float with their cushions

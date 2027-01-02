@@ -80,8 +80,14 @@ end
 
 local function startChairMotion()
 	local function setFireEffect(effect: Instance)
-		if effect:IsA("Fire") or effect:IsA("PointLight") then
-			effect.Enabled = player:GetAttribute("ReduceArenaEffects") ~= true
+		local enabled = player:GetAttribute("ReduceArenaEffects") ~= true
+		if effect:IsA("ParticleEmitter") then
+			effect.Enabled = enabled
+			if not enabled then
+				effect:Clear()
+			end
+		elseif effect:IsA("PointLight") then
+			effect.Enabled = enabled
 		end
 	end
 	local function refreshFireEffects()
@@ -123,8 +129,9 @@ local function startChairMotion()
 			local pivot = animation.pivot
 			local moving = camera ~= nil and not reduced and (camera.CFrame.Position - pivot.Position).Magnitude <= 55
 			for i, entry in animation.lights do
-				local pulse = 0.13 * math.sin(elapsed * 2.4 + i * 0.8)
-				entry.light.Brightness = if moving then entry.brightness + pulse else entry.brightness
+				-- An uneven flicker, different for each flame.
+				local flicker = 1 + 0.55 * math.noise(elapsed * 3.1, i * 7.3)
+				entry.light.Brightness = if moving then entry.brightness * flicker else entry.brightness
 			end
 			if not moving then
 				if animation.moving then
